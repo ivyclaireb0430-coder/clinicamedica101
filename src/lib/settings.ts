@@ -23,6 +23,8 @@ export const SETTING_DEFAULTS = {
   consultPtrNo: "", // PTR number, printed on the e-reseta
   consultS2No: "", // S2 license (optional); dangerous drugs are never prescribed through online konsulta
   consultFeeNote: "", // e.g. "Libre muna ang online konsulta" (shown to patients and known to the AI)
+  consultMeetLink: "", // the doctor's own Google Meet link for konsulta video calls
+  consultZoomLink: "", // the doctor's own Zoom link for konsulta video calls
   consultDailyLimit: "300", // max AI calls per day for online konsulta (cost cap)
   consultUsage: "", // "YYYY-MM-DD:count"
   lastConsultNotifyAt: "",

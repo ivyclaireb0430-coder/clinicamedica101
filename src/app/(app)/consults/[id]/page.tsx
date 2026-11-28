@@ -5,11 +5,12 @@ import { audit } from "@/lib/audit";
 import { decrypt, decryptOptional } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { can } from "@/lib/roles";
-import { formatDateTime, todayManila } from "@/lib/time";
+import { formatDateTime, manilaTimeString, todayManila } from "@/lib/time";
+import { getSetting } from "@/lib/settings";
 import { ageFromBirthDate } from "@/lib/consult/ai";
-import { CONSULT_STATUS_LABELS, consultDoctorName, readPrescription, readSummary } from "@/lib/consult/store";
+import { CONSULT_STATUS_LABELS, consultDoctorName, readPrescription, readSummary, VIDEO_LABELS } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { askPatient, closeConsult } from "../actions";
+import { askPatient, cancelVideoCall, closeConsult, scheduleVideoCall } from "../actions";
 import { DoctorReplyForm } from "./DoctorReplyForm";
 
 function List({ title, items }: { title: string; items: string[] }) {
@@ -32,9 +33,18 @@ function Field({ title, text }: { title: string; text: string }) {
   );
 }
 
-export default async function ConsultDetailPage({ params }: { params: Promise<{ id: string }> }) {
+const VIDEO_NOTICES: Record<string, string> = {
+  invalid: "Paki-check ang petsa at oras ng video call.",
+  past: "Lumipas na ang oras na iyon. Pumili ng oras ngayon o mamaya.",
+  link: "Hindi tama ang link. Dapat nagsisimula sa https://",
+  nolink: "Wala pang naka-save na link para diyan. Ilagay muna sa More → Online konsulta settings, o pumili ng Jitsi.",
+  "notify-failed": "Naka-schedule na, pero hindi naipadala ang abiso. Tawagan o i-text ang pasyente.",
+};
+
+export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string }> }) {
   const user = await requirePermission("consult:review");
   const { id } = await params;
+  const { video } = await searchParams;
   const s = await db.consultSession.findUnique({
     where: { id },
     include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } } },
@@ -48,6 +58,10 @@ export default async function ConsultDetailPage({ params }: { params: Promise<{ 
   const draft = decryptOptional(s.draftNoteEnc);
   const sentNote = decryptOptional(s.doctorNoteEnc);
   const canReply = s.status === "SUBMITTED" || s.status === "EMERGENCY";
+  const videoUrl = decryptOptional(s.videoUrlEnc);
+  const canVideo = s.status === "ACTIVE" || s.status === "SUBMITTED" || s.status === "SENT";
+  const [meetLink, zoomLink] = await Promise.all([getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
+  const nextHour = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
 
   return (
     <>
@@ -164,6 +178,53 @@ export default async function ConsultDetailPage({ params }: { params: Promise<{ 
           ) : s.status === "ACTIVE" ? (
             <section className="card text-sm">Kausap pa ng pasyente ang AI. Lalabas ito sa &quot;Para kay Doc&quot; kapag pinindot niya ang &quot;Ipadala kay Doc&quot;.</section>
           ) : null}
+
+          {canVideo && (
+            <section className="card space-y-2 text-sm">
+              <h2 className="font-semibold">📹 Video call</h2>
+              {video?.startsWith("sent-") && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naabisuhan ang pasyente ({video.slice(5)}).</p>}
+              {video && VIDEO_NOTICES[video] && <p className="rounded bg-red-50 p-2 text-red-700">{VIDEO_NOTICES[video]}</p>}
+              {s.videoAt && videoUrl ? (
+                <>
+                  <p>
+                    Naka-schedule: <b>{formatDateTime(s.videoAt)}</b>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <a className="btn" href={videoUrl} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
+                    <form action={cancelVideoCall.bind(null, s.id)}>
+                      <button className="btn-secondary">I-cancel</button>
+                    </form>
+                  </div>
+                  <p className="muted">Para baguhin ang oras, i-cancel muna at mag-schedule ulit.</p>
+                </>
+              ) : (
+                <form action={scheduleVideoCall.bind(null, s.id)} className="space-y-2">
+                  <p className="muted">
+                    Para sa pasyenteng malayo at hindi makakapunta sa clinic. Hindi nito napapalitan ang physical exam. Makikita ng pasyente ang oras at isang
+                    &quot;Sumali sa video call&quot; button sa konsulta page niya, at aabisuhan siya.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input className="input" type="date" name="date" required defaultValue={todayManila()} min={todayManila()} aria-label="Petsa" />
+                    <input className="input" type="time" name="time" required defaultValue={manilaTimeString(nextHour)} aria-label="Oras" />
+                  </div>
+                  <fieldset className="space-y-1">
+                    {(["MEET", "ZOOM", "JITSI", "OTHER"] as const).map((k) => (
+                      <label key={k} className="flex items-center gap-2">
+                        <input type="radio" name="kind" value={k} required defaultChecked={k === (meetLink ? "MEET" : zoomLink ? "ZOOM" : "JITSI")} />
+                        <span>
+                          {VIDEO_LABELS[k]}
+                          {k === "MEET" && !meetLink && <span className="muted"> (wala pang link sa settings)</span>}
+                          {k === "ZOOM" && !zoomLink && <span className="muted"> (wala pang link sa settings)</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <input className="input" name="link" type="url" maxLength={500} placeholder="Kung Ibang link: i-paste dito (https://…)" />
+                  <button className="btn-secondary w-full">Mag-schedule ng video call</button>
+                </form>
+              )}
+            </section>
+          )}
 
           {s.status === "SUBMITTED" && (
             <form action={askPatient.bind(null, s.id)} className="card space-y-2 text-sm">

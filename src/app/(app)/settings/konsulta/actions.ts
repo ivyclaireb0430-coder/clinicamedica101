@@ -9,7 +9,7 @@ import { setSetting } from "@/lib/settings";
 
 export async function saveKonsultaSettings(formData: FormData) {
   const user = await requirePermission("settings:manage");
-  const d = z
+  const parsed = z
     .object({
       consultEnabled: z.enum(["0", "1"]),
       consultDoctorName: z.string().trim().max(80),
@@ -17,9 +17,13 @@ export async function saveKonsultaSettings(formData: FormData) {
       consultPtrNo: z.string().trim().max(40),
       consultS2No: z.string().trim().max(40),
       consultFeeNote: z.string().trim().max(300),
+      consultMeetLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
+      consultZoomLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
       consultDailyLimit: z.coerce.number().int().min(0).max(5000),
     })
-    .parse({ consultEnabled: formData.get("consultEnabled") === "1" ? "1" : "0", ...Object.fromEntries(["consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultDailyLimit"].map((k) => [k, formData.get(k) ?? ""])) });
+    .safeParse({ consultEnabled: formData.get("consultEnabled") === "1" ? "1" : "0", ...Object.fromEntries(["consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultDailyLimit"].map((k) => [k, formData.get(k) ?? ""])) });
+  if (!parsed.success) redirect("/settings/konsulta?error=link");
+  const d = parsed.data;
   if (d.consultEnabled === "1" && formData.get("doctorConsent") !== "on") {
     redirect("/settings/konsulta?error=consent");
   }

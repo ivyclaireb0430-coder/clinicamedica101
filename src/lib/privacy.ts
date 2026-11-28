@@ -86,6 +86,7 @@ export async function exportPerson(target: { leadId?: string; patientId?: string
       aiSummaryForDoctor: decryptJson(c.summaryEnc),
       doctorReply: decryptOptional(c.doctorNoteEnc),
       prescription: decryptJson(c.prescriptionEnc),
+      videoCall: c.videoAt ? { at: c.videoAt, link: decryptOptional(c.videoUrlEnc) } : null,
       files: c.files.map((f) => ({ name: decryptOptional(f.filenameEnc), type: f.mimeType, uploadedAt: f.createdAt })),
     })),
   };

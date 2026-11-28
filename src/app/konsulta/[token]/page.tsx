@@ -48,6 +48,21 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
+  const videoUrl = decryptOptional(session.videoUrlEnc);
+  const video =
+    session.videoAt && videoUrl && ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status) ? (
+      <div className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
+        <p className="font-semibold">📹 Video call kay {doctor}</p>
+        <p>
+          <b>{formatDateTime(session.videoAt)}</b>. Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring
+          buksan sa browser.
+        </p>
+        <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="btn w-full">Sumali sa video call</a>
+        <p className="text-xs text-slate-600">
+          Humanap ng tahimik na lugar na may maayos na signal. Mas mainam pa rin ang personal na check-up sa clinic kung kaya ninyong pumunta.
+        </p>
+      </div>
+    ) : null;
   const header = (
     <div className="card mb-3 flex items-center gap-3 p-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">🤖</span>
@@ -62,6 +77,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     return (
       <KonsultaShell>
         <RememberConsult token={token} />
+        {video}
         {header}
         <ConsultChat token={token} doctor={doctor} initial={lines} />
       </KonsultaShell>
@@ -73,6 +89,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   return (
     <KonsultaShell>
       <RememberConsult token={token} />
+      {video}
       {session.status === "EMERGENCY" && (
         <div className="card mb-3 space-y-2 border-red-300 bg-red-50 text-red-900">
           <h1 className="text-lg font-bold">🚑 Pumunta po agad sa pinakamalapit na ER o tumawag sa 911</h1>

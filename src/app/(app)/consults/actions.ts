@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { decryptOptional, encrypt, encryptJson } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
-import { addConsultMessage, notifyPatientConsult } from "@/lib/consult/store";
+import { addConsultMessage, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
+import { manilaToUtc } from "@/lib/time";
 import { dangerousDrug } from "@/lib/consult/ai";
 
 const rxSchema = z.array(
@@ -68,6 +69,39 @@ export async function closeConsult(id: string, formData: FormData) {
   await db.consultSession.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(), reviewedById: user.id } });
   await audit({ userId: user.id, action: "CLOSE", entity: "ConsultSession", entityId: id, detail: reason ? `closed: ${reason}` : "closed" });
   revalidatePath("/consults");
+  redirect(`/consults/${id}`);
+}
+
+/** Doctor schedules a video call: the patient sees the time and a join button on the konsulta page and gets a notice. */
+export async function scheduleVideoCall(id: string, formData: FormData) {
+  const user = await requirePermission("consult:review");
+  const d = z
+    .object({
+      kind: z.enum(VIDEO_KINDS),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      time: z.string().regex(/^\d{2}:\d{2}$/),
+      link: z.string().trim().max(500).default(""),
+    })
+    .safeParse({ kind: formData.get("kind"), date: formData.get("date"), time: formData.get("time"), link: formData.get("link") ?? "" });
+  if (!d.success) redirect(`/consults/${id}?video=invalid`);
+  const at = manilaToUtc(d.data.date, d.data.time);
+  if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() - 15 * 60_000) redirect(`/consults/${id}?video=past`);
+  const session = await db.consultSession.findUnique({ where: { id } });
+  if (!session || !["ACTIVE", "SUBMITTED", "SENT"].includes(session.status)) redirect(`/consults/${id}`);
+  const url = await videoLinkFor(d.data.kind, d.data.link);
+  if (!url) redirect(`/consults/${id}?video=${d.data.kind === "OTHER" ? "link" : "nolink"}`);
+  await db.consultSession.update({ where: { id }, data: { videoAt: at, videoUrlEnc: encrypt(url) } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: `video call scheduled (${VIDEO_LABELS[d.data.kind]})` });
+  const sent = await notifyPatientConsult(id, "video").catch(() => ({ ok: false, channel: "FAILED" }));
+  revalidatePath(`/consults/${id}`);
+  redirect(`/consults/${id}?video=${sent.ok ? `sent-${sent.channel}` : "notify-failed"}`);
+}
+
+export async function cancelVideoCall(id: string) {
+  const user = await requirePermission("consult:review");
+  await db.consultSession.update({ where: { id }, data: { videoAt: null, videoUrlEnc: null } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "video call cancelled" });
+  revalidatePath(`/consults/${id}`);
   redirect(`/consults/${id}`);
 }
 
