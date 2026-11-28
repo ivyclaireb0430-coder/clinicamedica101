@@ -4,6 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { verifyBookingToken } from "@/lib/messenger/booking-link";
 import { consultDoctorName, consultOpen } from "@/lib/consult/store";
 import { startConsult } from "./actions";
+import { consultFees, peso } from "@/lib/consult/payment";
 import { KonsultaShell } from "./Shell";
 import { InstallApp } from "./InstallApp";
 import { MyConsults } from "./MyConsults";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
   const { error, m } = await searchParams;
-  const [open, doctor, feeNote, phone] = await Promise.all([consultOpen(), consultDoctorName(), getSetting("consultFeeNote"), getSetting("clinicPhone")]);
+  const [open, doctor, feeNote, phone, fees] = await Promise.all([consultOpen(), consultDoctorName(), getSetting("consultFeeNote"), getSetting("clinicPhone"), consultFees()]);
 
   if (!open) {
     return (
@@ -53,6 +54,16 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
           <li>2. Pindutin ang <b>Ipadala kay Doc</b>.</li>
           <li>3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}.</li>
         </ol>
+        {(fees.chat > 0 || fees.videoAddon > 0) && (
+          <div className="rounded-lg border border-brand-200 bg-brand-50/60 p-3 text-sm">
+            <p className="font-semibold">💳 Bayad (GCash)</p>
+            <ul className="mt-1 space-y-0.5">
+              <li>Chat konsulta kay {doctor}: <b>{fees.chat ? peso(fees.chat) : "Libre"}</b></li>
+              {fees.videoAddon > 0 && <li>Kung kailangan ng video call kay Doc: <b>{peso(fees.video)}</b> lahat (dagdag na {peso(fees.videoAddon)})</li>}
+            </ul>
+            <p className="mt-1 text-xs text-slate-600">Ipapakita ang GCash QR pagkatapos ninyong magsimula. Si Doc ang magsasabi kung kailangan ng video call.</p>
+          </div>
+        )}
         {feeNote && <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-900">{feeNote}</p>}
         <p className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm text-red-800">
           🚑 <b>Emergency?</b> (hirap huminga, sakit sa dibdib, nahimatay, matinding pagdurugo, iniisip saktan ang sarili) Huwag na pong mag-online:

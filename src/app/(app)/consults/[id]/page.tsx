@@ -12,6 +12,8 @@ import { CONSULT_STATUS_LABELS, consultDoctorName, readPrescription, readSummary
 import { BackLink, PageHeader } from "@/components/ui";
 import { askPatient, cancelVideoCall, closeConsult, scheduleVideoCall } from "../actions";
 import { DoctorReplyForm } from "./DoctorReplyForm";
+import { ConsultPaymentRow } from "@/components/ConsultPaymentRow";
+import { consultFees, isSettled, payFirst, peso } from "@/lib/consult/payment";
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
@@ -47,7 +49,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const { video } = await searchParams;
   const s = await db.consultSession.findUnique({
     where: { id },
-    include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } } },
+    include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
   });
   if (!s) notFound();
   await audit({ userId: user.id, action: "VIEW", entity: "ConsultSession", entityId: id });
@@ -58,6 +60,9 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const draft = decryptOptional(s.draftNoteEnc);
   const sentNote = decryptOptional(s.doctorNoteEnc);
   const canReply = s.status === "SUBMITTED" || s.status === "EMERGENCY";
+  const [mustPayFirst, fees] = await Promise.all([payFirst(), consultFees()]);
+  const chatPayment = s.payments.find((p) => p.kind === "CHAT");
+  const replyLocked = canReply && s.status !== "EMERGENCY" && mustPayFirst && !isSettled(chatPayment);
   const videoUrl = decryptOptional(s.videoUrlEnc);
   const canVideo = s.status === "ACTIVE" || s.status === "SUBMITTED" || s.status === "SENT";
   const [meetLink, zoomLink] = await Promise.all([getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
@@ -152,9 +157,25 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
         </div>
 
         <div className="space-y-4">
+          {s.payments.length > 0 && (
+            <section className="card space-y-2 text-sm">
+              <h2 className="font-semibold">💳 Bayad sa GCash</h2>
+              {s.payments.map((p) => (
+                <ConsultPaymentRow key={p.id} p={p} back={`/consults/${s.id}`} canWrite={can(user.role, "billing:write")} canWaive />
+              ))}
+            </section>
+          )}
           {canReply ? (
             <section className="card space-y-3 text-sm">
               <h2 className="font-semibold">Sagot ni {doctor}</h2>
+              {replyLocked && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-900">
+                  Hindi pa kumpirmado ang bayad. Puwede ninyong basahin at ihanda ang sagot, pero maipapadala lang ito kapag na-confirm na ang GCash (o ginawang libre).
+                </p>
+              )}
+              {!replyLocked && !isSettled(chatPayment) && s.status !== "EMERGENCY" && (
+                <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Paalala: hindi pa kumpirmado ang bayad sa GCash ng konsultang ito.</p>
+              )}
               <p className="muted">
                 Ito lang ang makikita ng pasyente, pagkatapos ninyong pindutin ang <b>Approve &amp; ipadala</b>. Ang AI summary sa kaliwa ay para sa inyo lang.
               </p>
@@ -203,6 +224,12 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     Para sa pasyenteng malayo at hindi makakapunta sa clinic. Hindi nito napapalitan ang physical exam. Makikita ng pasyente ang oras at isang
                     &quot;Sumali sa video call&quot; button sa konsulta page niya, at aabisuhan siya.
                   </p>
+                  {fees.videoAddon > 0 && !s.payments.some((p) => p.kind === "VIDEO") && (
+                    <p className="rounded bg-sky-50 p-2 text-sky-900">
+                      💳 Hihingan ang pasyente ng dagdag na <b>{peso(fees.videoAddon)}</b> sa GCash (video konsulta {peso(fees.video)} lahat).
+                      {mustPayFirst ? " Lalabas ang join button sa kanya kapag na-confirm na ang bayad." : ""} Puwede itong gawing libre sa Bayad sa GCash.
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <input className="input" type="date" name="date" required defaultValue={todayManila()} min={todayManila()} aria-label="Petsa" />
                     <input className="input" type="time" name="time" required defaultValue={manilaTimeString(nextHour)} aria-label="Oras" />

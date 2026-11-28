@@ -6,6 +6,15 @@ import { getSetting } from "@/lib/settings";
 import { CONSULT_STATUS_LABELS } from "@/lib/consult/store";
 import { EmptyState, PageHeader } from "@/components/ui";
 import type { Prisma } from "@prisma/client";
+import { PAYMENT_TONE, type PaymentStatus } from "@/lib/consult/payment";
+
+/** One badge for the konsulta's GCash payments: the least settled one wins. */
+function PayBadge({ statuses }: { statuses: string[] }) {
+  const order: PaymentStatus[] = ["REJECTED", "PENDING", "UNPAID", "CONFIRMED", "WAIVED"];
+  const worst = order.find((o) => statuses.includes(o)) ?? "UNPAID";
+  const label: Record<PaymentStatus, string> = { REJECTED: "💳 Mali ang bayad", PENDING: "💳 I-check ang GCash", UNPAID: "💳 Hindi pa bayad", CONFIRMED: "💳 Bayad na", WAIVED: "💳 Libre" };
+  return <span className={`badge ${PAYMENT_TONE[worst]}`}>{label[worst]}</span>;
+}
 
 const TABS = [
   { key: "review", label: "Para kay Doc", where: { status: "SUBMITTED" } },
@@ -27,7 +36,7 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
   const { tab: tabKey } = await searchParams;
   const tab = TABS.find((t) => t.key === tabKey) ?? TABS[0];
   const [sessions, counts, enabled] = await Promise.all([
-    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200 }),
+    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200, include: { payments: { select: { status: true } } } }),
     Promise.all(TABS.map((t) => db.consultSession.count({ where: t.where }))),
     getSetting("consultEnabled"),
   ]);
@@ -64,7 +73,10 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                     {formatDateTime(s.submittedAt ?? s.lastMessageAt)} · {s.channel === "MESSENGER" ? "galing Messenger" : "website"}
                   </div>
                 </div>
-                <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {s.payments.length > 0 && <PayBadge statuses={s.payments.map((p) => p.status)} />}
+                  <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>
+                </div>
               </Link>
             </li>
           ))}

@@ -42,7 +42,7 @@ export async function exportPerson(target: { leadId?: string; patientId?: string
 
   const consultWhere = [...(leadId ? [{ leadId }] : []), ...(pid ? [{ patientId: pid }] : [])];
   const consults = consultWhere.length
-    ? await db.consultSession.findMany({ where: { OR: consultWhere }, include: { messages: { orderBy: { createdAt: "asc" } }, files: true }, orderBy: { createdAt: "asc" } })
+    ? await db.consultSession.findMany({ where: { OR: consultWhere }, include: { messages: { orderBy: { createdAt: "asc" } }, files: true, payments: true }, orderBy: { createdAt: "asc" } })
     : [];
 
   const intakeForms = [...new Map([...(lead?.intakeForms ?? []), ...intake].map((f) => [f.id, f])).values()];
@@ -88,6 +88,7 @@ export async function exportPerson(target: { leadId?: string; patientId?: string
       prescription: decryptJson(c.prescriptionEnc),
       videoCall: c.videoAt ? { at: c.videoAt, link: decryptOptional(c.videoUrlEnc) } : null,
       files: c.files.map((f) => ({ name: decryptOptional(f.filenameEnc), type: f.mimeType, uploadedAt: f.createdAt })),
+      payments: c.payments.map((p) => ({ kind: p.kind, amountPhp: p.amountPhp, method: p.method, status: p.status, reference: p.reference, sentAt: p.submittedAt, confirmedAt: p.reviewedAt })),
     })),
   };
 }
@@ -107,8 +108,11 @@ export async function erasePerson(target: { leadId?: string; patientId?: string 
   // Online konsulta chats, summaries, e-reseta and files.
   const consultWhere = [...(leadId ? [{ leadId }] : []), ...(patient ? [{ patientId: patient.id }] : [])];
   if (consultWhere.length) {
-    const consultFiles = await db.consultFile.findMany({ where: { session: { OR: consultWhere } }, select: { storageKey: true } });
-    await db.consultSession.deleteMany({ where: { OR: consultWhere } }); // messages and files cascade
+    const consultFiles = [
+      ...(await db.consultFile.findMany({ where: { session: { OR: consultWhere } }, select: { storageKey: true } })),
+      ...(await db.consultPayment.findMany({ where: { session: { OR: consultWhere }, proofKey: { not: null } }, select: { proofKey: true } })).map((p) => ({ storageKey: p.proofKey! })),
+    ];
+    await db.consultSession.deleteMany({ where: { OR: consultWhere } }); // messages, files and GCash payments cascade
     for (const f of consultFiles) await deleteEncryptedFile(f.storageKey).catch(() => undefined);
   }
 

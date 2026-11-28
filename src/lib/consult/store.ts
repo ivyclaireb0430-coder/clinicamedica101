@@ -8,6 +8,7 @@ import { getNumberSetting, getSetting, setSetting } from "../settings";
 import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
+import { consultFees, feeSummary } from "./payment";
 import { ageFromBirthDate, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
@@ -63,16 +64,17 @@ export async function loadConsultLines(sessionId: string): Promise<ConsultLine[]
 }
 
 export async function consultProfile(session: { firstName: string; birthDate: string | null; sex: string | null }): Promise<ConsultProfile> {
-  const [doctorName, clinicName, feeNote, lessons] = await Promise.all([
+  const [doctorName, clinicName, note, lessons, fees] = await Promise.all([
     consultDoctorName(),
     getSetting("clinicName"),
     getSetting("consultFeeNote"),
     loadConsultLessons(),
+    consultFees(),
   ]);
   return {
     doctorName,
     clinicName,
-    feeNote,
+    feeNote: [feeSummary(fees), note].filter(Boolean).join(" "),
     lessons: lessons.map((l) => ({ kind: l.kind, text: l.text })),
     patient: { firstName: session.firstName, age: ageFromBirthDate(session.birthDate, todayManila()), sex: session.sex },
   };

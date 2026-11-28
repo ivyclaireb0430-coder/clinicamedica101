@@ -25,6 +25,14 @@ export const SETTING_DEFAULTS = {
   consultFeeNote: "", // e.g. "Libre muna ang online konsulta" (shown to patients and known to the AI)
   consultMeetLink: "", // the doctor's own Google Meet link for konsulta video calls
   consultZoomLink: "", // the doctor's own Zoom link for konsulta video calls
+  // GCash payment for online konsulta (Owner, Nov 28 2026): ₱500 chat konsulta, ₱1,000 with a video call with Doc. 0 = free.
+  consultFeeChatPhp: "500",
+  consultFeeVideoPhp: "1000", // total with a video call; the patient pays the difference when Doc schedules one
+  consultGcashName: "", // account name shown to the patient, e.g. "Clinica Medica 101 / I. L."
+  consultGcashNumber: "", // GCash mobile number shown to the patient
+  consultGcashQrKey: "", // encrypted upload of the clinic's GCash QR image (storage key)
+  consultGcashQrMime: "",
+  consultPayFirst: "0", // "1" = Doc's reply and the video link wait until staff confirm the payment; "0" = Doc can still reply, flagged unpaid
   consultDailyLimit: "300", // max AI calls per day for online konsulta (cost cap)
   consultUsage: "", // "YYYY-MM-DD:count"
   lastConsultNotifyAt: "",
