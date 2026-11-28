@@ -32,3 +32,13 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 - Naka-encrypt ang chat, summary, reseta at files. Naka-audit log ang bawat bukas.
 - Kasama ang konsulta sa **Privacy requests** (export at erase) ng lead o patient (SOP 8).
 - Bubukas lang ang link ng pasyente sa phone na ginamit niya, o kapag na-type niya ang parehong mobile number.
+
+## CM Konsulta app (para sa pasyente)
+
+- Puwedeng i-install ng pasyente ang online konsulta sa phone o laptop na parang app: **CM Konsulta**, may logo ng clinic.
+  Bubukas ito diretso sa `/konsulta`, hiwalay sa staff app (CM 101).
+- Pagbukas ng link, may **I-install ang app** card: isang pindot sa Android at laptop (Chrome/Edge), at steps para sa
+  iPhone (Safari → Share → Add to Home Screen).
+- **More → Online konsulta settings → Ipamigay sa pasyente:** nandoon ang link, QR code (i-download para sa poster o
+  reception), at message na puwedeng i-copy sa Messenger o text.
+- Sa loob ng app, makikita ng pasyente ang **Ang inyong mga konsulta** para balikan ang sagot at e-reseta ni Doc.
