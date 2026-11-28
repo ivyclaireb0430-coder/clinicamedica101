@@ -9,7 +9,7 @@ import { saveKonsultaSettings } from "./actions";
 export default async function KonsultaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   await requirePermission("settings:manage");
   const { saved, error } = await searchParams;
-  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultDailyLimit", "consultUsage"] as const;
+  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultDailyLimit", "consultUsage"] as const;
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
   const [hasKey, doctor, lessons] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons()]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
@@ -22,6 +22,7 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       {error === "consent" && (
         <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Para buksan sa mga pasyente, i-check muna na pumayag si {doctor} (pangalan at estilo niya ang gagamitin ng AI).</p>
       )}
+      {error === "link" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: ang Meet at Zoom link ay dapat nagsisimula sa https://</p>}
       {!hasKey && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
           Wala pang AI API key. Ilagay muna sa <Link className="underline" href="/settings/messenger">Messenger settings</Link> (iisa ang key ng Messenger AI at ng online konsulta).
@@ -74,6 +75,18 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
             <label className="label" htmlFor="consultFeeNote">Fee note na makikita ng pasyente</label>
             <input className="input" id="consultFeeNote" name="consultFeeNote" defaultValue={values.consultFeeNote} maxLength={300} placeholder="Hal. Libre muna ang online konsulta ngayong Disyembre." />
           </div>
+          <div>
+            <label className="label" htmlFor="consultMeetLink">Google Meet link ni Doc (para sa video call)</label>
+            <input className="input" id="consultMeetLink" name="consultMeetLink" type="url" defaultValue={values.consultMeetLink} maxLength={500} placeholder="https://meet.google.com/abc-defg-hij" />
+          </div>
+          <div>
+            <label className="label" htmlFor="consultZoomLink">Zoom link ni Doc</label>
+            <input className="input" id="consultZoomLink" name="consultZoomLink" type="url" defaultValue={values.consultZoomLink} maxLength={500} placeholder="https://us05web.zoom.us/j/…" />
+          </div>
+          <p className="muted text-xs sm:col-span-2">
+            Ang Jitsi ay hindi kailangan ng link dito: gagawa ito ng bagong pribadong room kada tawag. Para sa Meet at Zoom, gamitin ang link na may waiting room o
+            &quot;Ask to join&quot;, para si Doc ang magpapapasok sa pasyente.
+          </p>
         </div>
         <button className="btn">Save</button>
       </form>

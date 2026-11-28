@@ -19,7 +19,8 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 3. Kulang? **Itanong sa pasyente**. Babalik ito sa listahan kapag sumagot na siya.
 4. I-edit ang draft na mensahe, idagdag ang **e-Reseta** kung kailangan (generic name muna), at **Approve & ipadala**.
 5. Kung kailangan ng physical exam, sabihin sa mensahe at i-book sa clinic. Bawal ang dangerous drugs (S2) online.
-6. Kung binago ninyo ang draft: **Turuan ang AI mula sa edit ko** para mas gumaya ito sa estilo ninyo.
+6. **Video call** (pangalawang opsyon lang, para sa pasyenteng malayo; mas mainam pa rin ang physical exam): sa page ng pasyente, pumili ng petsa, oras at **Google Meet**, **Zoom**, **Jitsi** (bagong pribadong room kada tawag) o ibang link, tapos **Mag-schedule**. Makikita ng pasyente ang oras at ang "Sumali sa video call" sa konsulta page niya, at aabisuhan siya. Ilagay minsan ang Meet at Zoom link ni Doc sa **More → Online konsulta settings**; gumamit ng may waiting room o "Ask to join". Pagkatapos ng tawag, isulat pa rin ang sagot at e-Reseta dito.
+7. Kung binago ninyo ang draft: **Turuan ang AI mula sa edit ko** para mas gumaya ito sa estilo ninyo.
 
 ## Emergency
 
