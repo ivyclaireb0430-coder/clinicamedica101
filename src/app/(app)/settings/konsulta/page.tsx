@@ -1,4 +1,5 @@
 import Link from "next/link";
+import QRCode from "qrcode";
 import { requirePermission } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
 import { aiApiKey } from "@/lib/messenger/ai-context";
@@ -13,6 +14,9 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
   const [hasKey, doctor, lessons] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons()]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
+  const patientLink = `${base}/konsulta`;
+  const qr = await QRCode.toDataURL(patientLink, { width: 480, margin: 2, color: { dark: "#0f2d4a", light: "#ffffff" } });
+  const shareText = `Puwede na po kayong mag-online konsulta kay ${doctor}. Buksan ang link na ito, at puwede rin ninyong i-install sa phone para madaling bumalik: ${patientLink}`;
 
   return (
     <>
@@ -77,6 +81,30 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
         </div>
         <button className="btn">Save</button>
       </form>
+
+      <section className="card mb-4 space-y-3 text-sm">
+        <h2 className="font-semibold">Ipamigay sa pasyente: CM Konsulta app</h2>
+        <p>
+          Puwedeng i-install ng pasyente ang online konsulta sa phone o laptop na parang app (pangalan: <b>CM Konsulta</b>, may logo ng clinic). Bubukas ito
+          diretso sa konsulta, hindi sa staff login. Pagbukas ng link, may <b>I-install ang app</b> na card na may steps para sa Android, iPhone, at laptop.
+        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <img src={qr} alt={`QR code ng ${patientLink}`} width={180} height={180} className="h-44 w-44 shrink-0 rounded-lg border border-slate-200 bg-white" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p>
+              Link: <code className="break-all">{patientLink}</code>
+            </p>
+            <a href={qr} download="cm-konsulta-qr.png" className="btn inline-block">I-download ang QR (para sa poster o reception)</a>
+            <div>
+              <label className="label" htmlFor="shareText">Message na puwedeng i-send sa Messenger o text</label>
+              <textarea id="shareText" readOnly className="input h-24 text-sm" defaultValue={shareText} />
+            </div>
+          </div>
+        </div>
+        {values.consultEnabled !== "1" ? (
+          <p className="rounded-lg bg-amber-50 p-2 text-amber-800">Sarado pa ang online konsulta: makikita ng pasyente ang &quot;Hindi pa bukas&quot; hangga&apos;t hindi ito binubuksan sa itaas.</p>
+        ) : null}
+      </section>
 
       <section className="card space-y-2 text-sm">
         <h2 className="font-semibold">Estilo ni {doctor}</h2>

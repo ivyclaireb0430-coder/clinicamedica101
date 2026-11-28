@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   // Absolute URLs for link previews (e.g. the landing page photo when shared on Facebook).
   metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : undefined,
+  // Staff app. The patient konsulta pages override this with their own manifest (src/app/konsulta/layout.tsx).
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#24745e" };

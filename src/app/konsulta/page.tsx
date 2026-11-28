@@ -5,6 +5,8 @@ import { verifyBookingToken } from "@/lib/messenger/booking-link";
 import { consultDoctorName, consultOpen } from "@/lib/consult/store";
 import { startConsult } from "./actions";
 import { KonsultaShell } from "./Shell";
+import { InstallApp } from "./InstallApp";
+import { MyConsults } from "./MyConsults";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
 
   return (
     <KonsultaShell>
+      <MyConsults />
       <div className="card mb-4 space-y-3">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-2xl text-white" aria-hidden="true">🩺</span>
@@ -56,6 +59,8 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
           pumunta agad sa pinakamalapit na ER o tumawag sa <b>911</b>.
         </p>
       </div>
+
+      <InstallApp />
 
       {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 

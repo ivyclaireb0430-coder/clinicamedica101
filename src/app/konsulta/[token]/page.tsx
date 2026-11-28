@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/time";
 import { consultCookieName, consultCookieValid, consultDoctorName, readPrescription } from "@/lib/consult/store";
 import { verifyConsultMobile } from "../actions";
 import { KonsultaShell } from "../Shell";
+import { InstallApp } from "../InstallApp";
+import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
@@ -59,6 +61,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   if (session.status === "ACTIVE") {
     return (
       <KonsultaShell>
+        <RememberConsult token={token} />
         {header}
         <ConsultChat token={token} doctor={doctor} initial={lines} />
       </KonsultaShell>
@@ -69,6 +72,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   const note = session.status === "SENT" ? decryptOptional(session.doctorNoteEnc) : null;
   return (
     <KonsultaShell>
+      <RememberConsult token={token} />
       {session.status === "EMERGENCY" && (
         <div className="card mb-3 space-y-2 border-red-300 bg-red-50 text-red-900">
           <h1 className="text-lg font-bold">🚑 Pumunta po agad sa pinakamalapit na ER o tumawag sa 911</h1>
@@ -83,6 +87,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
+      {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
         <div className="card mb-3 space-y-3">
           <div>
