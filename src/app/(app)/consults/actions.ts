@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/session";
 import { addConsultMessage, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
 import { manilaToUtc } from "@/lib/time";
 import { dangerousDrug } from "@/lib/consult/ai";
-import { confirmConsultPayment, consultFees, isSettled, payFirst, requestConsultPayment } from "@/lib/consult/payment";
+import { confirmConsultPayment, consultFees, isSettled, notifyDoctorIfNowReady, payFirst, requestConsultPayment } from "@/lib/consult/payment";
 import { can } from "@/lib/roles";
 
 const rxSchema = z.array(
@@ -162,6 +162,7 @@ export async function waivePayment(paymentId: string, formData: FormData) {
   if (p.status !== "CONFIRMED") {
     await db.consultPayment.update({ where: { id: paymentId }, data: { status: "WAIVED", reviewedAt: new Date(), reviewedById: user.id } });
     await audit({ userId: user.id, action: "UPDATE", entity: "ConsultPayment", entityId: paymentId, detail: `fee ₱${p.amountPhp} waived` });
+    await notifyDoctorIfNowReady(p.sessionId);
   }
   revalidatePath("/consults");
   redirect(backTo(formData));

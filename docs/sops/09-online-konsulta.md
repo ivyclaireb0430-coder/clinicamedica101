@@ -55,6 +55,9 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
   - Tugma: **Pumasok sa GCash, i-confirm**. Kung may patient record ang pasyente, papasok din ito sa Billing na may acknowledgement receipt.
   - Hindi makita o kulang: isulat ang dahilan at pindutin ang **Hindi makita**. Makikita ito ng pasyente at puwede siyang magpadala ulit.
   - Libre (hal. follow-up o kakilala): **Gawing libre** (Doc o Owner lang).
-- **Bayad muna bago ang sagot ni Doc** (setting): kapag naka-on, maipapadala lang ang sagot at lalabas lang ang video call
-  button kapag kumpirmado na ang bayad. Kapag naka-off, makakasagot si Doc pero may paalala na hindi pa bayad.
+- **Proseso (default):** libre ang chat sa AI (dito rin nahuhuli ang emergency) → pagpindot ng "Ipadala kay Doc", magbabayad
+  ang pasyente sa GCash → kapag na-confirm na ng staff ang bayad, saka lang ito lalabas sa **Konsulta → Para kay Doc** at
+  saka lang ie-email si Doc. Ang hindi pa bayad ay nasa **Konsulta → Hinihintay ang bayad**, para hindi masayang ang oras ni Doc.
+- Puwedeng i-off ang **Bayad muna bago basahin ni Doc** sa settings: lahat ng naipadala ay diretso sa Para kay Doc, at may
+  paalala lang kung hindi pa bayad.
 - Hindi kailanman hinihingan ng bayad ang **emergency**: ang mahalaga ay makapunta siya sa ER.

@@ -1,4 +1,5 @@
 import { Nav } from "@/components/Nav";
+import { reviewWhere } from "@/lib/consult/payment";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { can } from "@/lib/roles";
@@ -13,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="app-shell min-h-screen">
       <Nav userName={user.name} inboxCount={can(user.role, "lead_concern:read") ? await db.conversation.count({ where: { needsDoctor: true } }) : null}
-        consultCount={can(user.role, "consult:review") ? await db.consultSession.count({ where: { OR: [{ status: "SUBMITTED" }, { status: "EMERGENCY", closedAt: null }] } }) : null}
+        consultCount={can(user.role, "consult:review") ? await db.consultSession.count({ where: { OR: [await reviewWhere(), { status: "EMERGENCY", closedAt: null }] } }) : null}
       />
       {/* Phone top bar with the clinic logo (desktop shows it in the sidebar). */}
       <header className="flex items-center gap-2 px-4 pt-3 md:hidden print:hidden">

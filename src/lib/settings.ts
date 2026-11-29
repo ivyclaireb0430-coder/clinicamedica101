@@ -32,7 +32,7 @@ export const SETTING_DEFAULTS = {
   consultGcashNumber: "", // GCash mobile number shown to the patient
   consultGcashQrKey: "", // encrypted upload of the clinic's GCash QR image (storage key)
   consultGcashQrMime: "",
-  consultPayFirst: "0", // "1" = Doc's reply and the video link wait until staff confirm the payment; "0" = Doc can still reply, flagged unpaid
+  consultPayFirst: "1", // Owner, Nov 29 2026: free AI chat first, then GCash; Doc reviews only after the payment is confirmed. "0" = Doc can reply unpaid, flagged
   consultDailyLimit: "300", // max AI calls per day for online konsulta (cost cap)
   consultUsage: "", // "YYYY-MM-DD:count"
   lastConsultNotifyAt: "",

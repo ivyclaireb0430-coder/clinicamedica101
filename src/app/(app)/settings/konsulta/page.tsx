@@ -144,8 +144,10 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
         <label className="flex items-start gap-2">
           <input type="checkbox" name="consultPayFirst" value="1" className="mt-1" defaultChecked={payValues.consultPayFirst === "1"} />
           <span>
-            <b>Bayad muna bago ang sagot ni Doc.</b> Maipapadala lang ang sagot at e-reseta (at lalabas lang ang video call button) kapag na-confirm na ang GCash.
-            Kapag naka-off, puwedeng sumagot si Doc, at may &quot;hindi pa bayad&quot; na paalala. Emergency ay hindi kailanman hinihintay ang bayad.
+            <b>Bayad muna bago basahin ni Doc</b> (recommended). Libre ang chat sa AI; pagkatapos, magbabayad ang pasyente sa GCash. Lalabas lang ang konsulta sa{" "}
+            &quot;Para kay Doc&quot; (at may email kay Doc) kapag na-confirm na ang bayad; ang hindi pa bayad ay nasa &quot;Hinihintay ang bayad&quot;. Lalabas lang ang
+            video call button kapag bayad na ang video call. Kapag naka-off, puwedeng sumagot si Doc kahit hindi pa bayad. Ang emergency ay hindi kailanman hinihintay
+            ang bayad.
           </span>
         </label>
         <button className="btn">Save</button>

@@ -8,7 +8,7 @@ import { getNumberSetting, getSetting, setSetting } from "../settings";
 import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
-import { consultFees, feeSummary } from "./payment";
+import { consultFees, feeSummary, reviewWhere } from "./payment";
 import { ageFromBirthDate, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
@@ -141,9 +141,11 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
   const to = await doctorEmail();
   if (!to) return;
   const [waiting, emergencies] = await Promise.all([
-    db.consultSession.count({ where: { status: "SUBMITTED" } }),
+    db.consultSession.count({ where: await reviewWhere() }),
     db.consultSession.count({ where: { status: "EMERGENCY", closedAt: null } }),
   ]);
+  // With pay-first on, an unpaid konsulta is not Doc's yet: she is emailed once its payment is confirmed.
+  if (!opts.emergency && waiting === 0) return;
   const subject = opts.emergency
     ? "⚠️ Clinica Medica 101: possible emergency in an online konsulta"
     : `Clinica Medica 101: ${waiting} online konsulta ${waiting === 1 ? "waits" : "wait"} for your review`;

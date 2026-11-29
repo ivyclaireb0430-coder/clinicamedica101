@@ -70,6 +70,18 @@ export async function payFirst(): Promise<boolean> {
   return (await getSetting("consultPayFirst")) === "1";
 }
 
+const OPEN_PAYMENT = ["UNPAID", "PENDING", "REJECTED"];
+
+/** Konsulta whose chat fee is paid, waived, or free: these are the ones for Doc. */
+export const chatPaidWhere = { payments: { none: { kind: "CHAT", status: { in: OPEN_PAYMENT } } } };
+/** Konsulta still waiting for the chat fee. */
+export const chatUnpaidWhere = { payments: { some: { kind: "CHAT", status: { in: OPEN_PAYMENT } } } };
+
+/** Where-filter for "waiting for Doc": with pay-first on, only konsulta that are paid. */
+export async function reviewWhere() {
+  return (await payFirst()) ? { status: "SUBMITTED", ...chatPaidWhere } : { status: "SUBMITTED" };
+}
+
 /** Create the payment request for one part of a konsulta, once. Nothing to pay (fee 0) makes no row. */
 export async function requestConsultPayment(sessionId: string, kind: PaymentKind, amountPhp: number) {
   if (amountPhp <= 0) return null;
@@ -111,5 +123,14 @@ export async function confirmConsultPayment(paymentId: string, userId: string) {
     data: { status: "CONFIRMED", reviewedAt: new Date(), reviewedById: userId, rejectReason: null, billingPaymentId },
   });
   await audit({ userId, action: "APPROVE", entity: "ConsultPayment", entityId: paymentId, detail: `GCash ₱${p.amountPhp} confirmed${billingPaymentId ? " (receipt in Billing)" : ""}` });
+  await notifyDoctorIfNowReady(p.sessionId);
   return updated;
+}
+
+/** A sent konsulta just became paid (confirmed or made free): now it is Doc's turn, so email her. */
+export async function notifyDoctorIfNowReady(sessionId: string) {
+  const s = await db.consultSession.findUnique({ where: { id: sessionId }, select: { status: true } });
+  if (s?.status !== "SUBMITTED") return;
+  const { notifyDoctorConsult } = await import("./store");
+  await notifyDoctorConsult().catch(() => undefined);
 }

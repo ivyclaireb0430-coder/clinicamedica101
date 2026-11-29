@@ -56,6 +56,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   const [gcash, mustPayFirst] = await Promise.all([gcashDetails(), payFirst()]);
   const videoPayment = session.payments.find((p) => p.kind === "VIDEO");
   const videoLocked = mustPayFirst && !isSettled(videoPayment);
+  const waitingForPayment = mustPayFirst && !isSettled(session.payments.find((p) => p.kind === "CHAT"));
   // No payment request during an emergency: the patient should go to the ER, not to GCash.
   const payments =
     session.status === "EMERGENCY" || session.status === "CLOSED" ? null : (
@@ -124,7 +125,17 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-sm">Crisis hotline (NCMH): 1553, 0917 899 8727, 0966 351 4518 (24 oras).</p>
         </div>
       )}
-      {session.status === "SUBMITTED" && (
+      {session.status === "SUBMITTED" && waitingForPayment && (
+        <div className="card mb-3 space-y-1 text-center">
+          <h1 className="text-lg font-bold">Isang hakbang na lang po 💳</h1>
+          <p className="text-sm">
+            Tapos na ang inyong kuwento. Babasahin ito ni {doctor} kapag na-confirm na ang bayad sa GCash sa ibaba. Makakatanggap kayo ng text o email kapag may
+            sagot na siya.
+          </p>
+          <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, huwag nang hintayin: pumunta agad sa ER o tumawag sa 911.</p>
+        </div>
+      )}
+      {session.status === "SUBMITTED" && !waitingForPayment && (
         <div className="card mb-3 space-y-1 text-center">
           <h1 className="text-lg font-bold">Naipadala na po kay {doctor} ✅</h1>
           <p className="text-sm">Babasahin niya ang inyong konsulta. Makakatanggap kayo ng text o email kapag may sagot na siya. Puwede nang isara ang page na ito.</p>
