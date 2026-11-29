@@ -7,6 +7,9 @@ import { audit } from "@/lib/audit";
 import { addDays, formatPhp, todayManila } from "@/lib/time";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/PrintButton";
+import { ConsultPaymentRow } from "@/components/ConsultPaymentRow";
+import { db } from "@/lib/db";
+import { gcashDetails, peso } from "@/lib/consult/payment";
 
 const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
 const isMonth = (v?: string) => Boolean(v && /^\d{4}-\d{2}$/.test(v));
@@ -17,9 +20,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const user = await requirePermission("billing:read");
   const sp = await searchParams;
   const reports = can(user.role, "reports:read");
+  const pendingGcash = await db.consultPayment.count({ where: { status: "PENDING" } });
   const tabs = [
     { key: "today", label: "Daily collections" },
     ...(reports ? [{ key: "receivables", label: "Receivables" }, { key: "monthly", label: "Monthly report" }] : []),
+    { key: "konsulta", label: `Konsulta GCash${pendingGcash ? ` · ${pendingGcash}` : ""}` },
   ];
   const tab = tabs.find((t) => t.key === sp.tab)?.key ?? "today";
   await audit({ userId: user.id, action: "VIEW", entity: "Report", detail: `billing:${tab}` });
@@ -37,6 +42,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {tab === "today" && <Collections date={isDate(sp.date) ? sp.date! : todayManila()} />}
       {tab === "receivables" && reports && <Receivables />}
       {tab === "monthly" && reports && <Monthly month={isMonth(sp.month) ? sp.month! : todayManila().slice(0, 7)} />}
+      {tab === "konsulta" && <KonsultaGcash canWrite={can(user.role, "billing:write")} canWaive={can(user.role, "consult:review")} canOpen={can(user.role, "consult:review")} />}
     </>
   );
 }
@@ -177,6 +183,71 @@ async function Monthly({ month }: { month: string }) {
           </table>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** GCash payments for online konsulta: front desk checks the clinic's GCash and confirms. Names and amounts only, no health details. */
+async function KonsultaGcash({ canWrite, canWaive, canOpen }: { canWrite: boolean; canWaive: boolean; canOpen: boolean }) {
+  const monthStart = new Date(`${todayManila().slice(0, 7)}-01T00:00:00+08:00`);
+  const [waiting, recent, gcash, month] = await Promise.all([
+    db.consultPayment.findMany({
+      where: { status: { in: ["PENDING", "UNPAID", "REJECTED"] }, session: { status: { not: "CLOSED" } } },
+      include: { session: { select: { id: true, firstName: true, lastName: true, mobile: true } } },
+      orderBy: [{ status: "asc" }, { submittedAt: "asc" }, { createdAt: "desc" }],
+      take: 100,
+    }),
+    db.consultPayment.findMany({
+      where: { status: { in: ["CONFIRMED", "WAIVED"] } },
+      include: { session: { select: { id: true, firstName: true, lastName: true, mobile: true } } },
+      orderBy: { reviewedAt: "desc" },
+      take: 20,
+    }),
+    gcashDetails(),
+    db.consultPayment.aggregate({ where: { status: "CONFIRMED", reviewedAt: { gte: monthStart } }, _sum: { amountPhp: true }, _count: true }),
+  ]);
+  const pending = waiting.filter((p) => p.status === "PENDING");
+  const notYet = waiting.filter((p) => p.status !== "PENDING");
+  const who = (p: (typeof waiting)[number]) => (
+    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+      <span className="font-medium">{name(p.session)} <span className="muted font-normal">· {p.session.mobile}</span></span>
+      {canOpen && <Link className="text-brand-700 underline" href={`/consults/${p.session.id}`}>Buksan ang konsulta</Link>}
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <section className="card grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div><div className="muted">I-check sa GCash</div><div className="text-2xl font-semibold">{pending.length}</div></div>
+        <div><div className="muted">Na-confirm ngayong buwan</div><div className="text-2xl font-semibold">{peso(month._sum.amountPhp ?? 0)}</div><div className="muted text-xs">{month._count} bayad</div></div>
+        <div className="col-span-2 sm:col-span-1"><div className="muted">GCash ng clinic</div><div className="font-medium">{gcash.number || "Wala pa (Settings → Online konsulta)"}</div></div>
+      </section>
+      <p className="muted text-sm">
+        Buksan ang GCash app ng clinic, hanapin ang reference no. at amount, saka pindutin ang <b>I-confirm</b>. Kung may patient record ang pasyente, papasok din ito
+        sa Billing na may acknowledgement receipt.
+      </p>
+      <h2 className="font-semibold">I-check sa GCash</h2>
+      {pending.length === 0 ? <EmptyState>Walang naghihintay na i-check. 🎉</EmptyState> : (
+        <ul className="space-y-2">{pending.map((p) => <li key={p.id} className="card p-3">{who(p)}<ConsultPaymentRow p={p} back="/billing?tab=konsulta" canWrite={canWrite} canWaive={canWaive} /></li>)}</ul>
+      )}
+      {notYet.length > 0 && (
+        <details className="card text-sm">
+          <summary className="cursor-pointer font-semibold">Hindi pa nagbabayad · {notYet.length}</summary>
+          <ul className="mt-2 space-y-2">{notYet.map((p) => <li key={p.id}>{who(p)}<ConsultPaymentRow p={p} back="/billing?tab=konsulta" canWrite={canWrite} canWaive={canWaive} /></li>)}</ul>
+        </details>
+      )}
+      {recent.length > 0 && (
+        <details className="card text-sm">
+          <summary className="cursor-pointer font-semibold">Huling na-confirm</summary>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {recent.map((p) => (
+              <li key={p.id} className="flex justify-between gap-2 py-1.5">
+                <span>{name(p.session)} · {p.status === "WAIVED" ? "libre" : peso(p.amountPhp)}{p.reference ? ` · ref ${p.reference}` : ""}</span>
+                <span className="muted">{p.reviewedAt ? p.reviewedAt.toISOString().slice(0, 10) : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

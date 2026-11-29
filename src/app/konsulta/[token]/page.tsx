@@ -9,14 +9,19 @@ import { KonsultaShell } from "../Shell";
 import { InstallApp } from "../InstallApp";
 import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
+import { PaymentCard } from "./PaymentCard";
+import { gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; pay?: string }> }) {
   const { token } = await params;
-  const { error } = await searchParams;
-  const session = await db.consultSession.findUnique({ where: { token }, include: { messages: { orderBy: { createdAt: "asc" } } } });
+  const { error, pay } = await searchParams;
+  const session = await db.consultSession.findUnique({
+    where: { token },
+    include: { messages: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
+  });
   if (!session) {
     return (
       <KonsultaShell>
@@ -48,6 +53,43 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
+  const [gcash, mustPayFirst] = await Promise.all([gcashDetails(), payFirst()]);
+  const videoPayment = session.payments.find((p) => p.kind === "VIDEO");
+  const videoLocked = mustPayFirst && !isSettled(videoPayment);
+  const waitingForPayment = mustPayFirst && !isSettled(session.payments.find((p) => p.kind === "CHAT"));
+  // No payment request during an emergency: the patient should go to the ER, not to GCash.
+  const payments =
+    session.status === "EMERGENCY" || session.status === "CLOSED" ? null : (
+      <PaymentCard
+        token={token}
+        payments={session.payments}
+        gcash={gcash}
+        notice={pay}
+        open={session.status !== "ACTIVE" || Boolean(videoPayment && !isSettled(videoPayment))}
+        payFirst={mustPayFirst}
+      />
+    );
+  const videoUrl = decryptOptional(session.videoUrlEnc);
+  const video =
+    session.videoAt && videoUrl && ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status) ? (
+      <div className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
+        <p className="font-semibold">📹 Video call kay {doctor}</p>
+        <p>
+          <b>{formatDateTime(session.videoAt)}</b>. Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring
+          buksan sa browser.
+        </p>
+        {videoLocked ? (
+          <p className="rounded bg-amber-100 p-2 text-amber-950">
+            Lalabas ang <b>Sumali sa video call</b> button kapag na-confirm na ang bayad para sa video call (tingnan ang Bayad sa GCash sa ibaba).
+          </p>
+        ) : (
+          <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="btn w-full">Sumali sa video call</a>
+        )}
+        <p className="text-xs text-slate-600">
+          Humanap ng tahimik na lugar na may maayos na signal. Mas mainam pa rin ang personal na check-up sa clinic kung kaya ninyong pumunta.
+        </p>
+      </div>
+    ) : null;
   const header = (
     <div className="card mb-3 flex items-center gap-3 p-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">🤖</span>
@@ -62,6 +104,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     return (
       <KonsultaShell>
         <RememberConsult token={token} />
+        {video}
+        {payments}
         {header}
         <ConsultChat token={token} doctor={doctor} initial={lines} />
       </KonsultaShell>
@@ -73,6 +117,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   return (
     <KonsultaShell>
       <RememberConsult token={token} />
+      {video}
       {session.status === "EMERGENCY" && (
         <div className="card mb-3 space-y-2 border-red-300 bg-red-50 text-red-900">
           <h1 className="text-lg font-bold">🚑 Pumunta po agad sa pinakamalapit na ER o tumawag sa 911</h1>
@@ -80,13 +125,24 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-sm">Crisis hotline (NCMH): 1553, 0917 899 8727, 0966 351 4518 (24 oras).</p>
         </div>
       )}
-      {session.status === "SUBMITTED" && (
+      {session.status === "SUBMITTED" && waitingForPayment && (
+        <div className="card mb-3 space-y-1 text-center">
+          <h1 className="text-lg font-bold">Isang hakbang na lang po 💳</h1>
+          <p className="text-sm">
+            Tapos na ang inyong kuwento. Babasahin ito ni {doctor} kapag na-confirm na ang bayad sa GCash sa ibaba. Makakatanggap kayo ng text o email kapag may
+            sagot na siya.
+          </p>
+          <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, huwag nang hintayin: pumunta agad sa ER o tumawag sa 911.</p>
+        </div>
+      )}
+      {session.status === "SUBMITTED" && !waitingForPayment && (
         <div className="card mb-3 space-y-1 text-center">
           <h1 className="text-lg font-bold">Naipadala na po kay {doctor} ✅</h1>
           <p className="text-sm">Babasahin niya ang inyong konsulta. Makakatanggap kayo ng text o email kapag may sagot na siya. Puwede nang isara ang page na ito.</p>
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
+      {session.status !== "SENT" && payments}
       {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
         <div className="card mb-3 space-y-3">
@@ -120,6 +176,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman, pumunta sa ER o tumawag sa 911. May tanong? Mag-message sa clinic.</p>
         </div>
       )}
+      {session.status === "SENT" && payments}
       {session.status === "CLOSED" && (
         <div className="card mb-3 text-center text-sm">Sarado na po ang konsultang ito. <Link className="text-brand-700 underline" href="/konsulta">Magsimula ng bago</Link></div>
       )}

@@ -5,9 +5,10 @@ import { decrypt, decryptJson, encrypt } from "../crypto";
 import { sendEmail } from "../email";
 import { doctorEmail } from "../google";
 import { getNumberSetting, getSetting, setSetting } from "../settings";
-import { todayManila } from "../time";
+import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
+import { consultFees, feeSummary, reviewWhere } from "./payment";
 import { ageFromBirthDate, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
@@ -63,16 +64,17 @@ export async function loadConsultLines(sessionId: string): Promise<ConsultLine[]
 }
 
 export async function consultProfile(session: { firstName: string; birthDate: string | null; sex: string | null }): Promise<ConsultProfile> {
-  const [doctorName, clinicName, feeNote, lessons] = await Promise.all([
+  const [doctorName, clinicName, note, lessons, fees] = await Promise.all([
     consultDoctorName(),
     getSetting("clinicName"),
     getSetting("consultFeeNote"),
     loadConsultLessons(),
+    consultFees(),
   ]);
   return {
     doctorName,
     clinicName,
-    feeNote,
+    feeNote: [feeSummary(fees), note].filter(Boolean).join(" "),
     lessons: lessons.map((l) => ({ kind: l.kind, text: l.text })),
     patient: { firstName: session.firstName, age: ageFromBirthDate(session.birthDate, todayManila()), sex: session.sex },
   };
@@ -139,9 +141,11 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
   const to = await doctorEmail();
   if (!to) return;
   const [waiting, emergencies] = await Promise.all([
-    db.consultSession.count({ where: { status: "SUBMITTED" } }),
+    db.consultSession.count({ where: await reviewWhere() }),
     db.consultSession.count({ where: { status: "EMERGENCY", closedAt: null } }),
   ]);
+  // With pay-first on, an unpaid konsulta is not Doc's yet: she is emailed once its payment is confirmed.
+  if (!opts.emergency && waiting === 0) return;
   const subject = opts.emergency
     ? "⚠️ Clinica Medica 101: possible emergency in an online konsulta"
     : `Clinica Medica 101: ${waiting} online konsulta ${waiting === 1 ? "waits" : "wait"} for your review`;
@@ -158,17 +162,44 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
 }
 
 /** Tell the patient the doctor replied. The message has a link only, no health details. */
-export async function notifyPatientConsult(sessionId: string) {
+export const VIDEO_KINDS = ["MEET", "ZOOM", "JITSI", "OTHER"] as const;
+export type VideoKind = (typeof VIDEO_KINDS)[number];
+export const VIDEO_LABELS: Record<VideoKind, string> = { MEET: "Google Meet", ZOOM: "Zoom", JITSI: "Jitsi (bagong room)", OTHER: "Ibang link" };
+
+/** A link that is safe to show to a patient as a button: https only, no credentials, sane length. */
+export function safeVideoUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== "https:" || u.username || u.password || raw.length > 500) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** The video call link for a kind: the doctor's saved Meet or Zoom link, a new private Jitsi room, or a pasted link. */
+export async function videoLinkFor(kind: VideoKind, pasted = ""): Promise<string | null> {
+  if (kind === "JITSI") return `https://meet.jit.si/ClinicaMedica101-${randomBytes(12).toString("hex")}`;
+  if (kind === "MEET") return safeVideoUrl(await getSetting("consultMeetLink"));
+  if (kind === "ZOOM") return safeVideoUrl(await getSetting("consultZoomLink"));
+  return safeVideoUrl(pasted);
+}
+
+export async function notifyPatientConsult(sessionId: string, kind: "reply" | "video" = "reply") {
   const s = await db.consultSession.findUniqueOrThrow({
     where: { id: sessionId },
     include: { lead: { select: { conversation: { select: { id: true, psid: true, lastUserMessageAt: true } } } } },
   });
   const doctor = await consultDoctorName();
-  const text = `Hi ${s.firstName}! Nakasagot na po si ${doctor} sa inyong online konsulta. Buksan po ito para mabasa: ${consultUrl(s.token)}`;
+  // Only the konsulta link goes out: the video link itself stays behind the mobile-number check of the konsulta page.
+  const text =
+    kind === "video" && s.videoAt
+      ? `Hi ${s.firstName}! Gusto po kayong makausap ni ${doctor} sa video call sa ${formatDateTime(s.videoAt)}. Buksan po ito sa oras na iyon at pindutin ang "Sumali sa video call": ${consultUrl(s.token)}`
+      : `Hi ${s.firstName}! Nakasagot na po si ${doctor} sa inyong online konsulta. Buksan po ito para mabasa: ${consultUrl(s.token)}`;
   return sendToContact(
     { firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: s.lead?.conversation ?? null },
     text,
-    { subject: `Sagot ni ${doctor} sa inyong online konsulta` },
+    { subject: kind === "video" ? `Video call kay ${doctor}` : `Sagot ni ${doctor} sa inyong online konsulta` },
   );
 }
 

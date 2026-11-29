@@ -23,6 +23,16 @@ export const SETTING_DEFAULTS = {
   consultPtrNo: "", // PTR number, printed on the e-reseta
   consultS2No: "", // S2 license (optional); dangerous drugs are never prescribed through online konsulta
   consultFeeNote: "", // e.g. "Libre muna ang online konsulta" (shown to patients and known to the AI)
+  consultMeetLink: "", // the doctor's own Google Meet link for konsulta video calls
+  consultZoomLink: "", // the doctor's own Zoom link for konsulta video calls
+  // GCash payment for online konsulta (Owner, Nov 28 2026): ₱500 chat konsulta, ₱1,000 with a video call with Doc. 0 = free.
+  consultFeeChatPhp: "500",
+  consultFeeVideoPhp: "1000", // total with a video call; the patient pays the difference when Doc schedules one
+  consultGcashName: "", // account name shown to the patient, e.g. "Clinica Medica 101 / I. L."
+  consultGcashNumber: "", // GCash mobile number shown to the patient
+  consultGcashQrKey: "", // encrypted upload of the clinic's GCash QR image (storage key)
+  consultGcashQrMime: "",
+  consultPayFirst: "1", // Owner, Nov 29 2026: free AI chat first, then GCash; Doc reviews only after the payment is confirmed. "0" = Doc can reply unpaid, flagged
   consultDailyLimit: "300", // max AI calls per day for online konsulta (cost cap)
   consultUsage: "", // "YYYY-MM-DD:count"
   lastConsultNotifyAt: "",

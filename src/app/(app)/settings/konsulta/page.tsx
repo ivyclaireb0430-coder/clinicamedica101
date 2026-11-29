@@ -5,13 +5,17 @@ import { getSetting } from "@/lib/settings";
 import { aiApiKey } from "@/lib/messenger/ai-context";
 import { consultDoctorName, loadConsultLessons } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveKonsultaSettings } from "./actions";
+import { saveKonsultaPayment, saveKonsultaSettings } from "./actions";
+import { consultFees, peso } from "@/lib/consult/payment";
 
 export default async function KonsultaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   await requirePermission("settings:manage");
   const { saved, error } = await searchParams;
-  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultDailyLimit", "consultUsage"] as const;
+  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultDailyLimit", "consultUsage"] as const;
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
+  const payKeys = ["consultFeeChatPhp", "consultFeeVideoPhp", "consultGcashName", "consultGcashNumber", "consultGcashQrKey", "consultPayFirst"] as const;
+  const payValues = Object.fromEntries(await Promise.all(payKeys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof payKeys)[number], string>;
+  const fees = await consultFees();
   const [hasKey, doctor, lessons] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons()]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const patientLink = `${base}/konsulta`;
@@ -26,6 +30,10 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       {error === "consent" && (
         <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Para buksan sa mga pasyente, i-check muna na pumayag si {doctor} (pangalan at estilo niya ang gagamitin ng AI).</p>
       )}
+      {error === "link" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: ang Meet at Zoom link ay dapat nagsisimula sa https://</p>}
+      {error === "fee" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: paki-check ang fees (buong piso, at ang video konsulta ay hindi mas mababa sa chat).</p>}
+      {error === "gcash" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: paki-check ang GCash number (hal. 0917 123 4567).</p>}
+      {error === "qr" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save ang QR: PNG, JPG o WEBP lang, hanggang 10 MB.</p>}
       {!hasKey && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
           Wala pang AI API key. Ilagay muna sa <Link className="underline" href="/settings/messenger">Messenger settings</Link> (iisa ang key ng Messenger AI at ng online konsulta).
@@ -76,9 +84,72 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="consultFeeNote">Fee note na makikita ng pasyente</label>
-            <input className="input" id="consultFeeNote" name="consultFeeNote" defaultValue={values.consultFeeNote} maxLength={300} placeholder="Hal. Libre muna ang online konsulta ngayong Disyembre." />
+            <input className="input" id="consultFeeNote" name="consultFeeNote" defaultValue={values.consultFeeNote} maxLength={300} placeholder="Dagdag na paalala, hal. Senior/PWD: mag-message muna para sa discount." />
+          </div>
+          <div>
+            <label className="label" htmlFor="consultMeetLink">Google Meet link ni Doc (para sa video call)</label>
+            <input className="input" id="consultMeetLink" name="consultMeetLink" type="url" defaultValue={values.consultMeetLink} maxLength={500} placeholder="https://meet.google.com/abc-defg-hij" />
+          </div>
+          <div>
+            <label className="label" htmlFor="consultZoomLink">Zoom link ni Doc</label>
+            <input className="input" id="consultZoomLink" name="consultZoomLink" type="url" defaultValue={values.consultZoomLink} maxLength={500} placeholder="https://us05web.zoom.us/j/…" />
+          </div>
+          <p className="muted text-xs sm:col-span-2">
+            Ang Jitsi ay hindi kailangan ng link dito: gagawa ito ng bagong pribadong room kada tawag. Para sa Meet at Zoom, gamitin ang link na may waiting room o
+            &quot;Ask to join&quot;, para si Doc ang magpapapasok sa pasyente.
+          </p>
+        </div>
+        <button className="btn">Save</button>
+      </form>
+
+      <form id="bayad" action={saveKonsultaPayment} className="card mb-4 space-y-3 text-sm">
+        <h2 className="font-semibold">💳 Bayad sa GCash</h2>
+        <p className="muted">
+          Makikita ng pasyente ang amount, QR, at GCash number. Ipapadala niya ang reference no. (at screenshot), at iche-check ito ng staff sa{" "}
+          <Link className="underline" href="/billing?tab=konsulta">Billing → Konsulta GCash</Link>. Walang kaltas, walang payment gateway. 0 = libre.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="consultFeeChatPhp">Chat konsulta (₱)</label>
+            <input className="input" id="consultFeeChatPhp" name="consultFeeChatPhp" type="number" min={0} step={1} defaultValue={payValues.consultFeeChatPhp} />
+          </div>
+          <div>
+            <label className="label" htmlFor="consultFeeVideoPhp">May video call kay Doc (₱, lahat)</label>
+            <input className="input" id="consultFeeVideoPhp" name="consultFeeVideoPhp" type="number" min={0} step={1} defaultValue={payValues.consultFeeVideoPhp} />
+            <p className="muted text-xs">Kapag nag-schedule si Doc ng video call, sisingilin ang pasyente ng diperensya ({peso(fees.videoAddon)}).</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="consultGcashNumber">GCash number ng clinic</label>
+            <input className="input" id="consultGcashNumber" name="consultGcashNumber" type="tel" defaultValue={payValues.consultGcashNumber} maxLength={20} placeholder="0917 123 4567" />
+          </div>
+          <div>
+            <label className="label" htmlFor="consultGcashName">Pangalan sa GCash</label>
+            <input className="input" id="consultGcashName" name="consultGcashName" defaultValue={payValues.consultGcashName} maxLength={80} placeholder="Hal. CLINICA MEDICA 101 o I**** L." />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="gcashQr">GCash QR (screenshot mula sa GCash app → QR → Save)</label>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              {payValues.consultGcashQrKey && (
+                <img src="/konsulta/gcash-qr" alt="GCash QR ng clinic" className="h-36 w-36 shrink-0 rounded-lg border border-slate-200 bg-white object-contain" />
+              )}
+              <div className="space-y-2">
+                <input className="input" id="gcashQr" name="gcashQr" type="file" accept="image/png,image/jpeg,image/webp" />
+                {payValues.consultGcashQrKey && (
+                  <label className="flex items-center gap-2"><input type="checkbox" name="removeQr" /> Tanggalin ang QR</label>
+                )}
+              </div>
+            </div>
           </div>
         </div>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="consultPayFirst" value="1" className="mt-1" defaultChecked={payValues.consultPayFirst === "1"} />
+          <span>
+            <b>Bayad muna bago basahin ni Doc</b> (recommended). Libre ang chat sa AI; pagkatapos, magbabayad ang pasyente sa GCash. Lalabas lang ang konsulta sa{" "}
+            &quot;Para kay Doc&quot; (at may email kay Doc) kapag na-confirm na ang bayad; ang hindi pa bayad ay nasa &quot;Hinihintay ang bayad&quot;. Lalabas lang ang
+            video call button kapag bayad na ang video call. Kapag naka-off, puwedeng sumagot si Doc kahit hindi pa bayad. Ang emergency ay hindi kailanman hinihintay
+            ang bayad.
+          </span>
+        </label>
         <button className="btn">Save</button>
       </form>
 

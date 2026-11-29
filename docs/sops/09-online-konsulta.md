@@ -19,7 +19,8 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 3. Kulang? **Itanong sa pasyente**. Babalik ito sa listahan kapag sumagot na siya.
 4. I-edit ang draft na mensahe, idagdag ang **e-Reseta** kung kailangan (generic name muna), at **Approve & ipadala**.
 5. Kung kailangan ng physical exam, sabihin sa mensahe at i-book sa clinic. Bawal ang dangerous drugs (S2) online.
-6. Kung binago ninyo ang draft: **Turuan ang AI mula sa edit ko** para mas gumaya ito sa estilo ninyo.
+6. **Video call** (pangalawang opsyon lang, para sa pasyenteng malayo; mas mainam pa rin ang physical exam): sa page ng pasyente, pumili ng petsa, oras at **Google Meet**, **Zoom**, **Jitsi** (bagong pribadong room kada tawag) o ibang link, tapos **Mag-schedule**. Makikita ng pasyente ang oras at ang "Sumali sa video call" sa konsulta page niya, at aabisuhan siya. Ilagay minsan ang Meet at Zoom link ni Doc sa **More → Online konsulta settings**; gumamit ng may waiting room o "Ask to join". Pagkatapos ng tawag, isulat pa rin ang sagot at e-Reseta dito.
+7. Kung binago ninyo ang draft: **Turuan ang AI mula sa edit ko** para mas gumaya ito sa estilo ninyo.
 
 ## Emergency
 
@@ -42,3 +43,21 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 - **More → Online konsulta settings → Ipamigay sa pasyente:** nandoon ang link, QR code (i-download para sa poster o
   reception), at message na puwedeng i-copy sa Messenger o text.
 - Sa loob ng app, makikita ng pasyente ang **Ang inyong mga konsulta** para balikan ang sagot at e-reseta ni Doc.
+
+## Bayad sa GCash
+
+- **Presyo (default):** ₱500 para sa chat konsulta, ₱1,000 kapag may video call kay Doc. Kapag nag-schedule si Doc ng video
+  call, sisingilin ang pasyente ng diperensya (₱500). Palitan sa **More → Online konsulta settings → Bayad sa GCash** (0 = libre).
+- **Isang beses:** ilagay ang GCash number at pangalan, at i-upload ang QR (GCash app → QR → Save/screenshot).
+- Makikita ng pasyente ang amount at QR sa konsulta page niya. Pagkabayad, ita-type niya ang **reference no.** at puwedeng
+  mag-attach ng screenshot.
+- **Front desk / Doc:** buksan ang **Billing → Konsulta GCash**. Hanapin sa GCash app ng clinic ang reference no. at amount:
+  - Tugma: **Pumasok sa GCash, i-confirm**. Kung may patient record ang pasyente, papasok din ito sa Billing na may acknowledgement receipt.
+  - Hindi makita o kulang: isulat ang dahilan at pindutin ang **Hindi makita**. Makikita ito ng pasyente at puwede siyang magpadala ulit.
+  - Libre (hal. follow-up o kakilala): **Gawing libre** (Doc o Owner lang).
+- **Proseso (default):** libre ang chat sa AI (dito rin nahuhuli ang emergency) → pagpindot ng "Ipadala kay Doc", magbabayad
+  ang pasyente sa GCash → kapag na-confirm na ng staff ang bayad, saka lang ito lalabas sa **Konsulta → Para kay Doc** at
+  saka lang ie-email si Doc. Ang hindi pa bayad ay nasa **Konsulta → Hinihintay ang bayad**, para hindi masayang ang oras ni Doc.
+- Puwedeng i-off ang **Bayad muna bago basahin ni Doc** sa settings: lahat ng naipadala ay diretso sa Para kay Doc, at may
+  paalala lang kung hindi pa bayad.
+- Hindi kailanman hinihingan ng bayad ang **emergency**: ang mahalaga ay makapunta siya sa ER.

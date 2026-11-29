@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { encrypt, encryptJson } from "@/lib/crypto";
-import { saveEncryptedFile, validateUpload } from "@/lib/files";
+import { deleteEncryptedFile, saveEncryptedFile, validateUpload } from "@/lib/files";
 import { verifyBookingToken } from "@/lib/messenger/booking-link";
 import { aiApiKey } from "@/lib/messenger/ai-context";
 import { normalizeEmail, normalizePhMobile } from "@/lib/messenger/bot";
@@ -26,6 +26,7 @@ import {
   notifyDoctorConsult,
   takeConsultQuota,
 } from "@/lib/consult/store";
+import { consultFees, normalizeGcashRef, requestConsultPayment } from "@/lib/consult/payment";
 
 const startSchema = z.object({
   firstName: z.string().trim().min(1, "Ilagay ang pangalan").max(60),
@@ -89,6 +90,7 @@ export async function startConsult(formData: FormData) {
     },
   });
   await audit({ action: "CONSENT", entity: "ConsultSession", entityId: session.id, detail: `online konsulta consent ${CONSULT_CONSENT_VERSION}` });
+  await requestConsultPayment(session.id, "CHAT", (await consultFees()).chat);
   const doctor = (await consultProfile(session)).doctorName;
   await addConsultMessage(
     session.id,
@@ -191,4 +193,37 @@ export async function uploadConsultFile(token: string, formData: FormData): Prom
   await addConsultMessage(session.id, "PATIENT", `[Nag-attach ng file para kay Doc: ${file.type.startsWith("image/") ? "larawan" : "dokumento"}]`);
   await audit({ action: "CREATE", entity: "ConsultFile", entityId: row.id, detail: "uploaded by patient" });
   return { name: file.name };
+}
+
+/**
+ * The patient paid through GCash: they send the reference no. and, if they can, a screenshot. One GCash transfer can cover
+ * everything still due (chat fee and video add-on together). Staff confirm it against the clinic's GCash.
+ */
+export async function submitConsultPayment(token: string, formData: FormData) {
+  const back = (q: string) => redirect(`/konsulta/${token}?pay=${q}#bayad`);
+  const session = await sessionForPatient(token);
+  if (!session || session.status === "CLOSED") redirect(`/konsulta/${token}`);
+  const all = await db.consultPayment.findMany({ where: { sessionId: session.id } });
+  const unpaid = all.filter((p) => p.status === "UNPAID" || p.status === "REJECTED");
+  const targets = unpaid.length ? unpaid : all.filter((p) => p.status === "PENDING"); // correcting a reference no. already sent
+  if (!targets.length) back("done");
+  const reference = normalizeGcashRef(String(formData.get("reference") ?? ""));
+  if (!reference) back("ref");
+  const file = formData.get("proof");
+  let proof: { bytes: Buffer; mime: string } | null = null;
+  if (file instanceof File && file.size > 0) {
+    if ((!file.type.startsWith("image/") && file.type !== "application/pdf") || validateUpload(file)) back("file");
+    proof = { bytes: Buffer.from(await file.arrayBuffer()), mime: file.type };
+  }
+  for (const p of targets) {
+    // Each payment keeps its own encrypted copy, so confirming or erasing one never touches the other.
+    const proofKey = proof ? await saveEncryptedFile(proof.bytes) : null;
+    await db.consultPayment.update({
+      where: { id: p.id },
+      data: { status: "PENDING", reference, submittedAt: new Date(), rejectReason: null, proofKey, proofMime: proof?.mime ?? null },
+    });
+    if (p.proofKey) await deleteEncryptedFile(p.proofKey).catch(() => undefined);
+    await audit({ action: "SUBMIT", entity: "ConsultPayment", entityId: p.id, detail: `patient sent GCash ref${proof ? " + screenshot" : ""}` });
+  }
+  back("sent");
 }

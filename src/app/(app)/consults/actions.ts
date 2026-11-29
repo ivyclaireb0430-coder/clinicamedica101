@@ -7,8 +7,11 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { decryptOptional, encrypt, encryptJson } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
-import { addConsultMessage, notifyPatientConsult } from "@/lib/consult/store";
+import { addConsultMessage, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
+import { manilaToUtc } from "@/lib/time";
 import { dangerousDrug } from "@/lib/consult/ai";
+import { confirmConsultPayment, consultFees, isSettled, notifyDoctorIfNowReady, payFirst, requestConsultPayment } from "@/lib/consult/payment";
+import { can } from "@/lib/roles";
 
 const rxSchema = z.array(
   z.object({
@@ -29,6 +32,10 @@ export async function approveConsult(id: string, input: { note: string; rx: unkn
   if (bad) return { error: `Hindi puwede ang ${bad} sa online konsulta (dangerous drug, kailangan ng S2 yellow form). Ipa-clinic visit ang pasyente.` };
   const session = await db.consultSession.findUnique({ where: { id } });
   if (!session || !["SUBMITTED", "EMERGENCY"].includes(session.status)) return { error: "Hindi na ito naghihintay ng review." };
+  if (session.status !== "EMERGENCY" && (await payFirst())) {
+    const chat = await db.consultPayment.findUnique({ where: { sessionId_kind: { sessionId: id, kind: "CHAT" } } });
+    if (!isSettled(chat)) return { error: "Hindi pa kumpirmado ang bayad sa GCash. I-confirm muna ang bayad (o gawing libre) bago ipadala ang sagot." };
+  }
   await db.consultSession.update({
     where: { id },
     data: {
@@ -71,6 +78,43 @@ export async function closeConsult(id: string, formData: FormData) {
   redirect(`/consults/${id}`);
 }
 
+/** Doctor schedules a video call: the patient sees the time and a join button on the konsulta page and gets a notice. */
+export async function scheduleVideoCall(id: string, formData: FormData) {
+  const user = await requirePermission("consult:review");
+  const d = z
+    .object({
+      kind: z.enum(VIDEO_KINDS),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      time: z.string().regex(/^\d{2}:\d{2}$/),
+      link: z.string().trim().max(500).default(""),
+    })
+    .safeParse({ kind: formData.get("kind"), date: formData.get("date"), time: formData.get("time"), link: formData.get("link") ?? "" });
+  if (!d.success) redirect(`/consults/${id}?video=invalid`);
+  const at = manilaToUtc(d.data.date, d.data.time);
+  if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() - 15 * 60_000) redirect(`/consults/${id}?video=past`);
+  const session = await db.consultSession.findUnique({ where: { id } });
+  if (!session || !["ACTIVE", "SUBMITTED", "SENT"].includes(session.status)) redirect(`/consults/${id}`);
+  const url = await videoLinkFor(d.data.kind, d.data.link);
+  if (!url) redirect(`/consults/${id}?video=${d.data.kind === "OTHER" ? "link" : "nolink"}`);
+  await db.consultSession.update({ where: { id }, data: { videoAt: at, videoUrlEnc: encrypt(url) } });
+  // Chat konsulta + video call costs more: the patient pays the difference before the call.
+  await requestConsultPayment(id, "VIDEO", (await consultFees()).videoAddon);
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: `video call scheduled (${VIDEO_LABELS[d.data.kind]})` });
+  const sent = await notifyPatientConsult(id, "video").catch(() => ({ ok: false, channel: "FAILED" }));
+  revalidatePath(`/consults/${id}`);
+  redirect(`/consults/${id}?video=${sent.ok ? `sent-${sent.channel}` : "notify-failed"}`);
+}
+
+export async function cancelVideoCall(id: string) {
+  const user = await requirePermission("consult:review");
+  await db.consultSession.update({ where: { id }, data: { videoAt: null, videoUrlEnc: null } });
+  // No call, nothing to pay for it, unless the patient already sent money (then staff refund or keep it for the next call).
+  await db.consultPayment.deleteMany({ where: { sessionId: id, kind: "VIDEO", status: { in: ["UNPAID", "REJECTED"] } } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "video call cancelled" });
+  revalidatePath(`/consults/${id}`);
+  redirect(`/consults/${id}`);
+}
+
 /** Text for "learn from my edit" in the trainer: the AI's draft vs what the doctor sent, names removed. */
 export async function editLessonStart(id: string): Promise<{ text?: string; error?: string }> {
   await requirePermission("consult:train");
@@ -80,4 +124,46 @@ export async function editLessonStart(id: string): Promise<{ text?: string; erro
   if (!s || !draft || !final) return { error: "Walang draft o final na sagot para ikumpara." };
   const { editLessonStarter } = await import("@/lib/consult/trainer");
   return { text: editLessonStarter(draft, final, [s.firstName, s.lastName ?? ""]) };
+}
+
+function backTo(formData: FormData): string {
+  const b = String(formData.get("back") ?? "");
+  return /^\/(consults|billing)(\/[\w-]*)*(\?[\w=&-]*)?$/.test(b) ? b : "/billing/konsulta";
+}
+
+/** Staff checked the clinic's GCash: the money is in. */
+export async function confirmPayment(paymentId: string, formData: FormData) {
+  const user = await requirePermission("billing:write");
+  await confirmConsultPayment(paymentId, user.id);
+  revalidatePath("/consults");
+  revalidatePath("/billing/konsulta");
+  redirect(backTo(formData));
+}
+
+/** Not in the GCash, or the amount is wrong: the patient sees the reason and can send the right reference no. */
+export async function rejectPayment(paymentId: string, formData: FormData) {
+  const user = await requirePermission("billing:write");
+  const reason = z.string().trim().max(200).parse(formData.get("reason") ?? "") || "Hindi makita ang bayad sa GCash ng clinic.";
+  const p = await db.consultPayment.findUniqueOrThrow({ where: { id: paymentId } });
+  if (p.status !== "CONFIRMED") {
+    await db.consultPayment.update({ where: { id: paymentId }, data: { status: "REJECTED", rejectReason: reason, reviewedAt: new Date(), reviewedById: user.id } });
+    await audit({ userId: user.id, action: "UPDATE", entity: "ConsultPayment", entityId: paymentId, detail: `GCash payment not found: ${reason}` });
+  }
+  revalidatePath("/consults");
+  revalidatePath("/billing/konsulta");
+  redirect(backTo(formData));
+}
+
+/** Doc or the owner decides this konsulta is free (e.g. a returning patient or a quick follow-up). */
+export async function waivePayment(paymentId: string, formData: FormData) {
+  const user = await requirePermission("billing:write");
+  if (!can(user.role, "consult:review")) redirect("/billing/konsulta");
+  const p = await db.consultPayment.findUniqueOrThrow({ where: { id: paymentId } });
+  if (p.status !== "CONFIRMED") {
+    await db.consultPayment.update({ where: { id: paymentId }, data: { status: "WAIVED", reviewedAt: new Date(), reviewedById: user.id } });
+    await audit({ userId: user.id, action: "UPDATE", entity: "ConsultPayment", entityId: paymentId, detail: `fee ₱${p.amountPhp} waived` });
+    await notifyDoctorIfNowReady(p.sessionId);
+  }
+  revalidatePath("/consults");
+  redirect(backTo(formData));
 }

@@ -655,6 +655,8 @@ model ConsultSession {
   prescriptionEnc String? // encrypted JSON: the doctor's e-prescription lines
   draftNoteEnc    String? // encrypted: the AI's draft of the doctor's message, kept to learn from the doctor's edits
   needsVisit      Boolean   @default(false) // doctor: needs a physical exam, patient is asked to book an in-clinic visit
+  videoAt         DateTime? // scheduled video call with the doctor
+  videoUrlEnc     String?   // encrypted video call link
   reviewedById    String?
   submittedAt     DateTime?
   emergencyAt     DateTime?
@@ -666,6 +668,7 @@ model ConsultSession {
 
   messages        ConsultMessage[]
   files           ConsultFile[]
+  payments        ConsultPayment[]
 
   @@index([status, lastMessageAt])
   @@index([leadId])
@@ -693,6 +696,31 @@ model ConsultFile {
   size        Int
   storageKey  String         @unique
   createdAt   DateTime       @default(now())
+}
+
+/// What the patient pays for an online konsulta through GCash: the chat konsulta fee, and the video call add-on when Doc schedules one.
+/// The patient sends the reference no. (and a screenshot); staff check the clinic's GCash and confirm. No payment gateway.
+model ConsultPayment {
+  id             String         @id @default(cuid())
+  sessionId      String
+  session        ConsultSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  kind           String // CHAT | VIDEO (the difference between the video and chat fees)
+  amountPhp      Int
+  status         String         @default("UNPAID") // UNPAID | PENDING | CONFIRMED | REJECTED | WAIVED
+  method         String         @default("GCASH")
+  reference      String? // GCash reference no. typed by the patient
+  proofKey       String?        @unique // encrypted screenshot of the GCash receipt
+  proofMime      String?
+  submittedAt    DateTime?
+  reviewedAt     DateTime?
+  reviewedById   String?
+  rejectReason   String?
+  billingPaymentId String?      @unique // the acknowledgement receipt in Billing, when the konsulta is linked to a patient record
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([sessionId, kind])
+  @@index([status, submittedAt])
 }
 
 /// What the doctor taught her AI assistant in the "Turuan si Doc AI" chat: her style, the questions she asks,

@@ -6,13 +6,28 @@ import { getSetting } from "@/lib/settings";
 import { CONSULT_STATUS_LABELS } from "@/lib/consult/store";
 import { EmptyState, PageHeader } from "@/components/ui";
 import type { Prisma } from "@prisma/client";
+import { PAYMENT_TONE, chatPaidWhere, chatUnpaidWhere, payFirst, type PaymentStatus } from "@/lib/consult/payment";
 
-const TABS = [
-  { key: "review", label: "Para kay Doc", where: { status: "SUBMITTED" } },
-  { key: "emergency", label: "Emergency", where: { status: "EMERGENCY", closedAt: null } },
-  { key: "active", label: "Kausap pa ang AI", where: { status: "ACTIVE" } },
-  { key: "done", label: "Tapos na", where: { status: { in: ["SENT", "CLOSED"] } } },
-] satisfies { key: string; label: string; where: Prisma.ConsultSessionWhereInput }[];
+/** One badge for the konsulta's GCash payments: the least settled one wins. */
+function PayBadge({ statuses }: { statuses: string[] }) {
+  const order: PaymentStatus[] = ["REJECTED", "PENDING", "UNPAID", "CONFIRMED", "WAIVED"];
+  const worst = order.find((o) => statuses.includes(o)) ?? "UNPAID";
+  const label: Record<PaymentStatus, string> = { REJECTED: "💳 Mali ang bayad", PENDING: "💳 I-check ang GCash", UNPAID: "💳 Hindi pa bayad", CONFIRMED: "💳 Bayad na", WAIVED: "💳 Libre" };
+  return <span className={`badge ${PAYMENT_TONE[worst]}`}>{label[worst]}</span>;
+}
+
+type Tab = { key: string; label: string; where: Prisma.ConsultSessionWhereInput };
+
+/** With pay-first on, sent konsulta are split: paid ones are Doc's, unpaid ones wait for GCash. */
+function tabsFor(payFirstOn: boolean): Tab[] {
+  return [
+    { key: "review", label: "Para kay Doc", where: payFirstOn ? { status: "SUBMITTED", ...chatPaidWhere } : { status: "SUBMITTED" } },
+    ...(payFirstOn ? [{ key: "unpaid", label: "Hinihintay ang bayad", where: { status: "SUBMITTED", ...chatUnpaidWhere } }] : []),
+    { key: "emergency", label: "Emergency", where: { status: "EMERGENCY", closedAt: null } },
+    { key: "active", label: "Kausap pa ang AI", where: { status: "ACTIVE" } },
+    { key: "done", label: "Tapos na", where: { status: { in: ["SENT", "CLOSED"] } } },
+  ];
+}
 
 const TONE: Record<string, string> = {
   SUBMITTED: "bg-amber-100 text-amber-800",
@@ -25,9 +40,10 @@ const TONE: Record<string, string> = {
 export default async function ConsultsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requirePermission("consult:review");
   const { tab: tabKey } = await searchParams;
+  const TABS = tabsFor(await payFirst());
   const tab = TABS.find((t) => t.key === tabKey) ?? TABS[0];
   const [sessions, counts, enabled] = await Promise.all([
-    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200 }),
+    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200, include: { payments: { select: { status: true } } } }),
     Promise.all(TABS.map((t) => db.consultSession.count({ where: t.where }))),
     getSetting("consultEnabled"),
   ]);
@@ -51,8 +67,14 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
           </Link>
         ))}
       </div>
+      {tab.key === "unpaid" && (
+        <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Tapos na ang chat nila sa AI pero hindi pa kumpirmado ang bayad. Lilipat sila sa <b>Para kay Doc</b> (at may email kay Doc) kapag na-confirm na ang GCash sa{" "}
+          <Link className="underline" href="/billing?tab=konsulta">Billing → Konsulta GCash</Link>.
+        </p>
+      )}
       {sessions.length === 0 ? (
-        <EmptyState>{tab.key === "review" ? "Walang naghihintay ng review ni Doc. 🎉" : "Wala pa rito."}</EmptyState>
+        <EmptyState>{tab.key === "review" ? "Walang naghihintay ng review ni Doc. 🎉" : tab.key === "unpaid" ? "Walang naghihintay ng bayad." : "Wala pa rito."}</EmptyState>
       ) : (
         <ul className="space-y-2">
           {sessions.map((s) => (
@@ -64,7 +86,10 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                     {formatDateTime(s.submittedAt ?? s.lastMessageAt)} · {s.channel === "MESSENGER" ? "galing Messenger" : "website"}
                   </div>
                 </div>
-                <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {s.payments.length > 0 && <PayBadge statuses={s.payments.map((p) => p.status)} />}
+                  {tab.key !== "unpaid" && <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>}
+                </div>
               </Link>
             </li>
           ))}
