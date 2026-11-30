@@ -6,7 +6,7 @@ import { sendConsultMessage, submitConsultToDoctor, uploadConsultFile } from "..
 
 export type ChatLine = { from: "patient" | "ai" | "system" | "doctor"; text: string };
 
-export function ConsultChat({ token, doctor, initial }: { token: string; doctor: string; initial: ChatLine[] }) {
+export function ConsultChat({ token, doctor, initial, fees }: { token: string; doctor: string; initial: ChatLine[]; fees: { chat: number; video: number } }) {
   const router = useRouter();
   const [lines, setLines] = useState<ChatLine[]>(initial);
   const [text, setText] = useState("");
@@ -48,9 +48,11 @@ export function ConsultChat({ token, doctor, initial }: { token: string; doctor:
     });
   }
 
-  function submit() {
+  const peso = (n: number) => (n > 0 ? `₱${n.toLocaleString("en-PH")}` : "libre");
+
+  function submit(choice: "CHAT" | "VIDEO") {
     start(async () => {
-      const r = await submitConsultToDoctor(token);
+      const r = await submitConsultToDoctor(token, choice);
       if (r.error) return setError(r.error);
       router.refresh();
     });
@@ -137,11 +139,17 @@ export function ConsultChat({ token, doctor, initial }: { token: string; doctor:
             </>
           ) : (
             <>
-              <p>Ipadala na po ba? Hindi na po kayo makakapagdagdag sa usapang ito pagkatapos.</p>
-              <div className="flex gap-2">
-                <button type="button" className="btn flex-1" disabled={pending} onClick={submit}>Oo, ipadala</button>
-                <button type="button" className="btn-secondary flex-1" disabled={pending} onClick={() => setConfirming(false)}>Hindi pa</button>
-              </div>
+              <p className="font-semibold">Paano po ninyo gustong sumagot si {doctor}?</p>
+              <button type="button" className="btn-secondary w-full flex-col items-start py-3 text-left" disabled={pending} onClick={() => submit("CHAT")}>
+                <span className="text-base">💬 Chat lang ({peso(fees.chat)})</span>
+                <span className="text-xs font-normal">Babasahin ni Doc ang usapan, at dito niya ipapadala ang sagot at e-reseta.</span>
+              </button>
+              <button type="button" className="btn-secondary w-full flex-col items-start py-3 text-left" disabled={pending} onClick={() => submit("VIDEO")}>
+                <span className="text-base">📹 May video call kay Doc ({peso(fees.video)})</span>
+                <span className="text-xs font-normal">Magbibigay si Doc ng mga oras para sa video call, at pipili kayo. Pagkatapos ng tawag, ipapadala niya ang sagot at e-reseta.</span>
+              </button>
+              <p className="text-xs text-slate-500">Puwede pa rin kayong magdagdag ng nakalimutan pagkatapos ipadala, hanggang isara ni Doc ang konsulta.</p>
+              <button type="button" className="text-xs text-slate-600 underline" disabled={pending} onClick={() => setConfirming(false)}>Hindi pa, may idadagdag pa ako</button>
             </>
           )}
         </div>

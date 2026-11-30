@@ -655,6 +655,8 @@ model ConsultSession {
   prescriptionEnc String? // encrypted JSON: the doctor's e-prescription lines
   draftNoteEnc    String? // encrypted: the AI's draft of the doctor's message, kept to learn from the doctor's edits
   needsVisit      Boolean   @default(false) // doctor: needs a physical exam, patient is asked to book an in-clinic visit
+  newInfoAt       DateTime? // the patient added something after sending it to Doc, not yet seen by Doc
+  wantsVideo      Boolean   @default(false) // the patient chose "video call kay Doc" instead of chat only
   videoAt         DateTime? // scheduled video call with the doctor (in an open slot of the clinic schedule)
   videoEndAt      DateTime? // end of the video call slot; blocks clinic booking until then
   videoRemindedAt DateTime? // the patient got the "video call soon" reminder

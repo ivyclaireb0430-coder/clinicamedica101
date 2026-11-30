@@ -10,8 +10,8 @@ import { InstallApp } from "../InstallApp";
 import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
-import { gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
-import { pickVideoTime, askOtherVideoTime } from "../actions";
+import { consultFees, gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
+import { addConsultInfo, pickVideoTime, askOtherVideoTime } from "../actions";
 import { clinicHoursText, parseVideoOptions, videoCallMinutes, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
 
 const VIDEO_NOTICES: Record<string, { tone: string; text: string }> = {
@@ -21,6 +21,33 @@ const VIDEO_NOTICES: Record<string, { tone: string; text: string }> = {
   asked: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naipadala na kay Doc." },
 };
 
+const ADD_NOTICES: Record<string, { tone: string; text: string }> = {
+  ok: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naipadala na kay Doc ang inyong idinagdag." },
+  empty: { tone: "bg-red-50 text-red-700", text: "Mag-type po ng mensahe o pumili ng file." },
+  long: { tone: "bg-red-50 text-red-700", text: "Hanggang 2,000 letra lang po bawat padala." },
+  file: { tone: "bg-red-50 text-red-700", text: "Hindi po ma-upload ang file. Picture o PDF lang, hanggang 10 MB." },
+  files: { tone: "bg-red-50 text-red-700", text: "Marami na pong file sa konsultang ito. Dalhin na lang po sa clinic ang iba." },
+  limit: { tone: "bg-red-50 text-red-700", text: "Mahaba na po ang konsultang ito. Mag-message na lang po sa clinic." },
+};
+
+/** After sending to Doc: the patient can still add what they forgot, until Doc closes the konsulta. */
+function AddInfo({ token, doctor, notice, answered }: { token: string; doctor: string; notice?: string; answered: boolean }) {
+  const msg = notice ? ADD_NOTICES[notice] : undefined;
+  return (
+    <form action={addConsultInfo.bind(null, token)} className="card mb-3 space-y-2 text-sm" id="dagdag">
+      <p className="font-semibold">{answered ? `May tanong o dagdag pa para kay ${doctor}?` : "May nakalimutan po ba? Idagdag dito"}</p>
+      <p className="text-xs text-slate-600">
+        Diretso po ito kay {doctor}, hindi sa AI. {answered ? "Babasahin niya ito at sasagot kung kailangan." : "Babasahin niya ito kasama ng inyong kuwento."} Bukas ang
+        konsulta hanggang isara ito ni {doctor}.
+      </p>
+      {msg && <p className={`rounded p-2 ${msg.tone}`}>{msg.text}</p>}
+      <textarea className="input" name="text" rows={3} maxLength={2000} placeholder="Hal. Nakalimutan ko pong sabihin na may allergy ako sa…" />
+      <input className="block w-full text-xs" type="file" name="file" accept="image/*,application/pdf" aria-label="Picture o lab result (optional)" />
+      <button className="btn w-full">Ipadala kay Doc</button>
+    </form>
+  );
+}
+
 function ReplyWhen({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-brand-200 bg-brand-50/60 p-2 text-left text-sm">{children}</p>;
 }
@@ -28,9 +55,9 @@ function ReplyWhen({ children }: { children: React.ReactNode }) {
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; pay?: string; video?: string }> }) {
+export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; pay?: string; video?: string; add?: string }> }) {
   const { token } = await params;
-  const { error, pay, video: videoNotice } = await searchParams;
+  const { error, pay, video: videoNotice, add } = await searchParams;
   const session = await db.consultSession.findUnique({
     where: { token },
     include: { messages: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
@@ -191,12 +218,14 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         {video}
         {payments}
         {header}
-        <ConsultChat token={token} doctor={doctor} initial={lines} />
+        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} />
       </KonsultaShell>
     );
   }
 
   const rx = session.status === "SENT" ? readPrescription(session) : [];
+  // Doc's messages after her answer (replies to what the patient added).
+  const followUps = session.status === "SENT" && session.sentAt ? session.messages.filter((m) => m.sender === "DOCTOR" && m.createdAt > session.sentAt!) : [];
   const note = session.status === "SENT" ? decryptOptional(session.doctorNoteEnc) : null;
   return (
     <KonsultaShell>
@@ -244,6 +273,12 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
+      {session.status === "SUBMITTED" && session.wantsVideo && !session.videoStatus && (
+        <div className="card mb-3 border-sky-200 bg-sky-50 text-sm text-sky-950">
+          📹 Pinili ninyo ang video call. Magbibigay si {doctor} ng mga oras na puwede siya; aabisuhan kayo, at dito kayo pipili ng oras.
+        </div>
+      )}
+      {session.status === "SUBMITTED" && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
       {session.status !== "SENT" && payments}
       {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
@@ -278,9 +313,23 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman, pumunta sa ER o tumawag sa 911. May tanong? Mag-message sa clinic.</p>
         </div>
       )}
+      {session.status === "SENT" && followUps.length > 0 && (
+        <div className="card mb-3 space-y-2 text-sm">
+          <p className="text-xs uppercase tracking-wide text-brand-700">Dagdag na mensahe ni {doctor}</p>
+          {followUps.map((m) => (
+            <div key={m.id}>
+              <p className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</p>
+              <p className="whitespace-pre-wrap">{decrypt(m.textEnc)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {session.status === "SENT" && <AddInfo token={token} doctor={doctor} notice={add} answered />}
       {session.status === "SENT" && payments}
       {session.status === "CLOSED" && (
-        <div className="card mb-3 text-center text-sm">Sarado na po ang konsultang ito. <Link className="text-brand-700 underline" href="/konsulta">Magsimula ng bago</Link></div>
+        <div className="card mb-3 text-center text-sm">
+          Isinara na po ni {doctor} ang konsultang ito. Para sa bagong concern, <Link className="text-brand-700 underline" href="/konsulta">magsimula ng bago</Link> o mag-message sa clinic.
+        </div>
       )}
       <details className="card text-sm" open={session.status === "EMERGENCY"}>
         <summary className="cursor-pointer font-semibold">Ang inyong usapan</summary>
