@@ -6,6 +6,7 @@ import { getSetting } from "@/lib/settings";
 import { CONSULT_STATUS_LABELS } from "@/lib/consult/store";
 import { EmptyState, PageHeader } from "@/components/ui";
 import type { Prisma } from "@prisma/client";
+import { replyClockStart, replyDueFrom, replyTiming, type ReplyTiming } from "@/lib/consult/schedule";
 import { PAYMENT_TONE, chatPaidWhere, chatUnpaidWhere, payFirst, type PaymentStatus } from "@/lib/consult/payment";
 
 /** One badge for the konsulta's GCash payments: the least settled one wins. */
@@ -14,6 +15,14 @@ function PayBadge({ statuses }: { statuses: string[] }) {
   const worst = order.find((o) => statuses.includes(o)) ?? "UNPAID";
   const label: Record<PaymentStatus, string> = { REJECTED: "💳 Mali ang bayad", PENDING: "💳 I-check ang GCash", UNPAID: "💳 Hindi pa bayad", CONFIRMED: "💳 Bayad na", WAIVED: "💳 Libre" };
   return <span className={`badge ${PAYMENT_TONE[worst]}`}>{label[worst]}</span>;
+}
+
+/** By when Doc promised the reply: red once it is late. */
+function DueBadge({ start, timing, now }: { start: Date | null; timing: ReplyTiming; now: Date }) {
+  if (!start) return null;
+  const due = replyDueFrom(start, timing);
+  const late = due < now;
+  return <span className={`badge ${late ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>⏰ {late ? "Lampas na: " : "Sagot bago "}{formatDateTime(due)}</span>;
 }
 
 type Tab = { key: string; label: string; where: Prisma.ConsultSessionWhereInput };
@@ -40,13 +49,16 @@ const TONE: Record<string, string> = {
 export default async function ConsultsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requirePermission("consult:review");
   const { tab: tabKey } = await searchParams;
-  const TABS = tabsFor(await payFirst());
+  const payFirstOn = await payFirst();
+  const TABS = tabsFor(payFirstOn);
   const tab = TABS.find((t) => t.key === tabKey) ?? TABS[0];
   const [sessions, counts, enabled] = await Promise.all([
-    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200, include: { payments: { select: { status: true } } } }),
+    db.consultSession.findMany({ where: tab.where, orderBy: { lastMessageAt: "desc" }, take: 200, include: { payments: { select: { kind: true, status: true, reviewedAt: true } } } }),
     Promise.all(TABS.map((t) => db.consultSession.count({ where: t.where }))),
     getSetting("consultEnabled"),
   ]);
+  const timing = await replyTiming();
+  const now = new Date();
 
   return (
     <>
@@ -87,6 +99,10 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {s.videoStatus === "CONFIRMED" && s.videoAt && s.videoAt > now && <span className="badge bg-sky-100 text-sky-800">📹 {formatDateTime(s.videoAt)}</span>}
+                  {s.videoStatus === "PROPOSED" && <span className="badge bg-sky-100 text-sky-800">📹 Hinihintay pumili ang pasyente</span>}
+                  {s.videoStatus === "DECLINED" && <span className="badge bg-amber-100 text-amber-800">📹 Humihingi ng ibang oras</span>}
+                  <DueBadge start={replyClockStart(s, s.payments, payFirstOn)} timing={timing} now={now} />
                   {s.payments.length > 0 && <PayBadge statuses={s.payments.map((p) => p.status)} />}
                   {tab.key !== "unpaid" && <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>}
                 </div>

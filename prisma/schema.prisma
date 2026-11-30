@@ -655,7 +655,14 @@ model ConsultSession {
   prescriptionEnc String? // encrypted JSON: the doctor's e-prescription lines
   draftNoteEnc    String? // encrypted: the AI's draft of the doctor's message, kept to learn from the doctor's edits
   needsVisit      Boolean   @default(false) // doctor: needs a physical exam, patient is asked to book an in-clinic visit
-  videoAt         DateTime? // scheduled video call with the doctor
+  videoAt         DateTime? // scheduled video call with the doctor (in an open slot of the clinic schedule)
+  videoEndAt      DateTime? // end of the video call slot; blocks clinic booking until then
+  videoRemindedAt DateTime? // the patient got the "video call soon" reminder
+  // Both Doc and the patient agree on the time (Owner, Nov 30 2026): Doc offers open slots, the patient picks one or asks for another time.
+  videoStatus     String?   // null (no call) | PROPOSED (waiting for the patient) | DECLINED (patient asked for another time) | CONFIRMED (both agreed; videoAt is set)
+  videoOptions    String?   // JSON array of ISO start times Doc offered; held on the calendar while PROPOSED
+  videoProposedAt DateTime?
+  videoNoteEnc    String?   // encrypted: the patient's note when none of the times work ("puwede ako sa…")
   videoUrlEnc     String?   // encrypted video call link
   reviewedById    String?
   submittedAt     DateTime?
@@ -673,6 +680,7 @@ model ConsultSession {
   @@index([status, lastMessageAt])
   @@index([leadId])
   @@index([patientId])
+  @@index([videoAt])
 }
 
 model ConsultMessage {

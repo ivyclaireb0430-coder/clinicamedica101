@@ -124,6 +124,7 @@ export async function confirmConsultPayment(paymentId: string, userId: string) {
   });
   await audit({ userId, action: "APPROVE", entity: "ConsultPayment", entityId: paymentId, detail: `GCash ₱${p.amountPhp} confirmed${billingPaymentId ? " (receipt in Billing)" : ""}` });
   await notifyDoctorIfNowReady(p.sessionId);
+  await notifyPatientPaid(p.sessionId, p.kind);
   return updated;
 }
 
@@ -133,4 +134,18 @@ export async function notifyDoctorIfNowReady(sessionId: string) {
   if (s?.status !== "SUBMITTED") return;
   const { notifyDoctorConsult } = await import("./store");
   await notifyDoctorConsult().catch(() => undefined);
+}
+
+/**
+ * Tell the patient their GCash payment is confirmed and what happens next: for the konsulta fee, by when Doc's reply and
+ * e-reseta will be ready; for the video call, the call time.
+ */
+export async function notifyPatientPaid(sessionId: string, kind: string) {
+  const s = await db.consultSession.findUnique({ where: { id: sessionId }, select: { status: true, videoAt: true } });
+  if (!s) return;
+  const { notifyPatientConsult } = await import("./store");
+  if (kind === "CHAT" && s.status === "SUBMITTED") await notifyPatientConsult(sessionId, "paid").catch(() => undefined);
+  if (kind === "VIDEO" && s.videoAt && s.videoAt > new Date() && ["ACTIVE", "SUBMITTED", "SENT"].includes(s.status)) {
+    await notifyPatientConsult(sessionId, "video-paid").catch(() => undefined);
+  }
 }
