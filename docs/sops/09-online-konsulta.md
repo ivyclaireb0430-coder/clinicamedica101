@@ -23,6 +23,13 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 6. **Video call** (pangalawang opsyon lang, para sa pasyenteng malayo; mas mainam pa rin ang physical exam): sa page ng pasyente, pumili ng petsa, oras at **Google Meet**, **Zoom**, **Jitsi** (bagong pribadong room kada tawag) o ibang link, tapos **Mag-schedule**. Makikita ng pasyente ang oras at ang "Sumali sa video call" sa konsulta page niya, at aabisuhan siya. Ilagay minsan ang Meet at Zoom link ni Doc sa **More → Online konsulta settings**; gumamit ng may waiting room o "Ask to join". Pagkatapos ng tawag, isulat pa rin ang sagot at e-Reseta dito.
 7. Kung binago ninyo ang draft: **Turuan ang AI mula sa edit ko** para mas gumaya ito sa estilo ninyo.
 
+## Pagkatapos ipadala ng pasyente
+
+- Bago ipadala, pipili ang pasyente: **Chat lang** o **May video call kay Doc** (kasama na sa babayaran ang dagdag para sa video). Kapag video, may "📹 Gusto ng video call" sa listahan: mag-alok ng mga oras sa page ng pasyente.
+- Puwede pang **magdagdag ng nakalimutan** ang pasyente (text o picture/PDF), diretso kay Doc at hindi sa AI, hanggang **isara ni Doc** ang konsulta. Naka-highlight na "Dagdag" ito sa usapan; hindi ito kasama sa AI summary.
+- Kapag may dagdag pagkatapos ninyong sumagot, lalabas ito sa tab na **May dagdag ang pasyente** (at sa badge ng Konsulta). Sagutin sa **Mensahe sa pasyente**, o pindutin ang **Nabasa ko na**.
+- Kapag tapos na: **Isara ang konsulta**. Makikita pa rin ng pasyente ang sagot at e-reseta, pero hindi na siya makakapagdagdag.
+
 ## Emergency
 
 - Kapag may red flag (hirap huminga, chest pain, nahimatay, iniisip saktan ang sarili, atbp.), humihinto ang AI at

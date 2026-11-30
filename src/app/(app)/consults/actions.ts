@@ -42,6 +42,7 @@ export async function approveConsult(id: string, input: { note: string; rx: unkn
     data: {
       status: "SENT",
       sentAt: new Date(),
+      newInfoAt: null,
       reviewedById: user.id,
       doctorNoteEnc: encrypt(parsed.data.note),
       needsVisit: parsed.data.needsVisit,
@@ -70,10 +71,33 @@ export async function askPatient(id: string, formData: FormData) {
   redirect(`/consults/${id}`);
 }
 
+/** After her answer, Doc replies to what the patient added. The konsulta stays open until she closes it. */
+export async function sendFollowUp(id: string, formData: FormData) {
+  const user = await requirePermission("consult:review");
+  const text = z.string().trim().min(1).max(4000).safeParse(formData.get("text"));
+  const session = await db.consultSession.findUnique({ where: { id } });
+  if (!text.success || !session || session.status !== "SENT") redirect(`/consults/${id}`);
+  await addConsultMessage(id, "DOCTOR", text.data);
+  await db.consultSession.update({ where: { id }, data: { newInfoAt: null } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "doctor sent a follow-up message" });
+  await notifyPatientConsult(id).catch(() => undefined);
+  revalidatePath("/consults");
+  redirect(`/consults/${id}?followup=sent`);
+}
+
+/** Doc read what the patient added and has nothing to say: it leaves the follow-up list. */
+export async function markInfoSeen(id: string) {
+  const user = await requirePermission("consult:review");
+  await db.consultSession.update({ where: { id }, data: { newInfoAt: null } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "doctor read the information the patient added" });
+  revalidatePath("/consults");
+  redirect(`/consults/${id}`);
+}
+
 export async function closeConsult(id: string, formData: FormData) {
   const user = await requirePermission("consult:review");
   const reason = z.string().trim().max(200).parse(formData.get("reason") ?? "");
-  await db.consultSession.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(), reviewedById: user.id } });
+  await db.consultSession.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(), reviewedById: user.id, newInfoAt: null } });
   await audit({ userId: user.id, action: "CLOSE", entity: "ConsultSession", entityId: id, detail: reason ? `closed: ${reason}` : "closed" });
   revalidatePath("/consults");
   redirect(`/consults/${id}`);

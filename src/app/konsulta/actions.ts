@@ -10,13 +10,14 @@ import { deleteEncryptedFile, saveEncryptedFile, validateUpload } from "@/lib/fi
 import { verifyBookingToken } from "@/lib/messenger/booking-link";
 import { aiApiKey } from "@/lib/messenger/ai-context";
 import { normalizeEmail, normalizePhMobile } from "@/lib/messenger/bot";
-import { CONSULT_CONSENT_VERSION, decideConsultReply, generateConsultSummary } from "@/lib/consult/ai";
+import { CONSULT_CONSENT_VERSION, decideConsultReply, emergencyMessage, generateConsultSummary, isConsultEmergency } from "@/lib/consult/ai";
 import {
   CONSULT_COOKIE_MAX_AGE,
   addConsultMessage,
   consultCookieName,
   consultCookieValid,
   consultCookieValue,
+  consultDoctorName,
   consultOpen,
   consultProfile,
   linkConsultLead,
@@ -156,10 +157,11 @@ export async function sendConsultMessage(token: string, text: string): Promise<C
   return { reply: decision.reply, readyForDoctor: decision.kind === "reply" && decision.readyForDoctor };
 }
 
-export async function submitConsultToDoctor(token: string): Promise<{ error?: string }> {
+export async function submitConsultToDoctor(token: string, choice: "CHAT" | "VIDEO" = "CHAT"): Promise<{ error?: string }> {
   const session = await sessionForPatient(token);
   if (!session) return { error: "Expired na po ang session. I-refresh ang page." };
   if (session.status !== "ACTIVE") return {};
+  if (choice !== "CHAT" && choice !== "VIDEO") return { error: "Pumili po: chat lang o may video call." };
   const history = await loadConsultLines(session.id);
   if (!history.some((l) => l.from === "patient")) return { error: "Ikuwento muna po ang inyong concern." };
   const apiKey = await aiApiKey();
@@ -170,13 +172,57 @@ export async function submitConsultToDoctor(token: string): Promise<{ error?: st
     data: {
       status: "SUBMITTED",
       submittedAt: new Date(),
+      wantsVideo: choice === "VIDEO",
       summaryEnc: summary ? encryptJson(summary) : null,
       draftNoteEnc: summary?.draftMessageToPatient ? encrypt(summary.draftMessageToPatient) : null,
     },
   });
-  await audit({ action: "SUBMIT", entity: "ConsultSession", entityId: session.id, detail: summary ? "sent to doctor with AI summary" : "sent to doctor (no AI summary)" });
+  // Video call chosen: the video add-on is asked together with the chat fee, so one GCash payment covers both.
+  if (choice === "VIDEO") await requestConsultPayment(session.id, "VIDEO", (await consultFees()).videoAddon);
+  await audit({ action: "SUBMIT", entity: "ConsultSession", entityId: session.id, detail: `${choice === "VIDEO" ? "video call" : "chat only"}, sent to doctor ${summary ? "with AI summary" : "(no AI summary)"}` });
   await notifyDoctorConsult().catch(() => undefined);
   return {};
+}
+
+/**
+ * After sending it to Doc, the patient can still add what they forgot (text and/or a file) until Doc closes the konsulta.
+ * No AI reply: it goes straight to Doc, and the konsulta shows up for her as having new information.
+ */
+export async function addConsultInfo(token: string, formData: FormData) {
+  const session = await sessionForPatient(token);
+  if (!session) redirect(`/konsulta/${token}`);
+  if (session.status !== "SUBMITTED" && session.status !== "SENT") redirect(`/konsulta/${token}`);
+  const text = z.string().trim().max(2000).safeParse(formData.get("text") ?? "");
+  if (!text.success) redirect(`/konsulta/${token}?add=long`);
+  const file = formData.get("file");
+  const hasFile = file instanceof File && file.size > 0;
+  if (!text.data && !hasFile) redirect(`/konsulta/${token}?add=empty`);
+  if ((await db.consultMessage.count({ where: { sessionId: session.id, sender: "PATIENT" } })) >= 100) redirect(`/konsulta/${token}?add=limit`);
+
+  if (hasFile) {
+    const problem = validateUpload(file);
+    if (problem) redirect(`/konsulta/${token}?add=file`);
+    if ((await db.consultFile.count({ where: { sessionId: session.id } })) >= 15) redirect(`/konsulta/${token}?add=files`);
+    const storageKey = await saveEncryptedFile(Buffer.from(await file.arrayBuffer()));
+    const row = await db.consultFile.create({
+      data: { sessionId: session.id, filenameEnc: encrypt(file.name.slice(0, 200)), mimeType: file.type, size: file.size, storageKey },
+    });
+    await addConsultMessage(session.id, "PATIENT", `[Dagdag na file para kay Doc: ${file.type.startsWith("image/") ? "larawan" : "dokumento"}]`);
+    await audit({ action: "CREATE", entity: "ConsultFile", entityId: row.id, detail: "added by patient after sending to the doctor" });
+  }
+  if (text.data) await addConsultMessage(session.id, "PATIENT", text.data);
+
+  if (text.data && isConsultEmergency(text.data)) {
+    await addConsultMessage(session.id, "SYSTEM", emergencyMessage(await consultDoctorName()));
+    await db.consultSession.update({ where: { id: session.id }, data: { status: "EMERGENCY", emergencyAt: new Date(), newInfoAt: new Date() } });
+    await audit({ action: "EMERGENCY", entity: "ConsultSession", entityId: session.id, detail: "possible emergency in information added after sending: patient told to go to the ER / 911" });
+    await notifyDoctorConsult({ emergency: true }).catch(() => undefined);
+    redirect(`/konsulta/${token}`);
+  }
+  await db.consultSession.update({ where: { id: session.id }, data: { newInfoAt: new Date() } });
+  await audit({ action: "UPDATE", entity: "ConsultSession", entityId: session.id, detail: "patient added information after sending to the doctor" });
+  if (session.status === "SENT") await notifyDoctorConsult().catch(() => undefined);
+  redirect(`/konsulta/${token}?add=ok`);
 }
 
 export async function uploadConsultFile(token: string, formData: FormData): Promise<{ error?: string; name?: string }> {

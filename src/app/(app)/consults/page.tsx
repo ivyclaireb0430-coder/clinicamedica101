@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/session";
 import { formatDateTime } from "@/lib/time";
 import { getSetting } from "@/lib/settings";
-import { CONSULT_STATUS_LABELS } from "@/lib/consult/store";
+import { CONSULT_STATUS_LABELS, FOLLOW_UP_WHERE } from "@/lib/consult/store";
 import { EmptyState, PageHeader } from "@/components/ui";
 import type { Prisma } from "@prisma/client";
 import { replyClockStart, replyDueFrom, replyTiming, type ReplyTiming } from "@/lib/consult/schedule";
@@ -33,8 +33,10 @@ function tabsFor(payFirstOn: boolean): Tab[] {
     { key: "review", label: "Para kay Doc", where: payFirstOn ? { status: "SUBMITTED", ...chatPaidWhere } : { status: "SUBMITTED" } },
     ...(payFirstOn ? [{ key: "unpaid", label: "Hinihintay ang bayad", where: { status: "SUBMITTED", ...chatUnpaidWhere } }] : []),
     { key: "emergency", label: "Emergency", where: { status: "EMERGENCY", closedAt: null } },
+    { key: "followup", label: "May dagdag ang pasyente", where: FOLLOW_UP_WHERE },
     { key: "active", label: "Kausap pa ang AI", where: { status: "ACTIVE" } },
-    { key: "done", label: "Tapos na", where: { status: { in: ["SENT", "CLOSED"] } } },
+    { key: "done", label: "Nasagot, bukas pa", where: { status: "SENT" } },
+    { key: "closed", label: "Sarado", where: { status: "CLOSED" } },
   ];
 }
 
@@ -86,7 +88,7 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
         </p>
       )}
       {sessions.length === 0 ? (
-        <EmptyState>{tab.key === "review" ? "Walang naghihintay ng review ni Doc. 🎉" : tab.key === "unpaid" ? "Walang naghihintay ng bayad." : "Wala pa rito."}</EmptyState>
+        <EmptyState>{tab.key === "review" ? "Walang naghihintay ng review ni Doc. 🎉" : tab.key === "unpaid" ? "Walang naghihintay ng bayad." : tab.key === "followup" ? "Walang bagong dagdag mula sa pasyente." : "Wala pa rito."}</EmptyState>
       ) : (
         <ul className="space-y-2">
           {sessions.map((s) => (
@@ -99,6 +101,8 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {s.newInfoAt && <span className="badge bg-amber-100 text-amber-800">📝 May dagdag</span>}
+                  {s.wantsVideo && !s.videoStatus && <span className="badge bg-sky-100 text-sky-800">📹 Gusto ng video call</span>}
                   {s.videoStatus === "CONFIRMED" && s.videoAt && s.videoAt > now && <span className="badge bg-sky-100 text-sky-800">📹 {formatDateTime(s.videoAt)}</span>}
                   {s.videoStatus === "PROPOSED" && <span className="badge bg-sky-100 text-sky-800">📹 Hinihintay pumili ang pasyente</span>}
                   {s.videoStatus === "DECLINED" && <span className="badge bg-amber-100 text-amber-800">📹 Humihingi ng ibang oras</span>}

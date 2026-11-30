@@ -144,23 +144,29 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
 const CONSULT_NOTIFY_THROTTLE_MS = 15 * 60 * 1000;
 
 /** Email the doctor that konsulta chats wait for her. Counts and a link only, no patient details. Emergencies skip the throttle. */
+/** Answered konsulta where the patient added something Doc hasn't seen yet. Doc closes a konsulta herself. */
+export const FOLLOW_UP_WHERE = { status: "SENT", newInfoAt: { not: null } } as const;
+
 export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, now = new Date()): Promise<void> {
   const last = await getSetting("lastConsultNotifyAt");
   if (!opts.emergency && last && now.getTime() - new Date(last).getTime() < CONSULT_NOTIFY_THROTTLE_MS) return;
   const to = await doctorEmail();
   if (!to) return;
-  const [waiting, emergencies] = await Promise.all([
+  const [waiting, emergencies, followUps] = await Promise.all([
     db.consultSession.count({ where: await reviewWhere() }),
     db.consultSession.count({ where: { status: "EMERGENCY", closedAt: null } }),
+    db.consultSession.count({ where: FOLLOW_UP_WHERE }),
   ]);
   // With pay-first on, an unpaid konsulta is not Doc's yet: she is emailed once its payment is confirmed.
-  if (!opts.emergency && waiting === 0) return;
+  if (!opts.emergency && waiting === 0 && followUps === 0) return;
   const subject = opts.emergency
     ? "⚠️ Clinica Medica 101: possible emergency in an online konsulta"
-    : `Clinica Medica 101: ${waiting} online konsulta ${waiting === 1 ? "waits" : "wait"} for your review`;
+    : waiting > 0
+      ? `Clinica Medica 101: ${waiting} online konsulta ${waiting === 1 ? "waits" : "wait"} for your review`
+      : "Clinica Medica 101: a patient added information to an online konsulta";
   const body = [
     opts.emergency ? "May online konsulta na mukhang emergency. Sinabihan na ang pasyente na pumunta sa ER o tumawag sa 911." : "",
-    `Para kay Doc: ${waiting}. Emergency na hindi pa sarado: ${emergencies}.`,
+    `Para kay Doc: ${waiting}. May dagdag mula sa pasyente: ${followUps}. Emergency na hindi pa sarado: ${emergencies}.`,
     `Buksan: ${process.env.APP_URL ?? ""}/consults`,
     "(Walang patient details sa email na ito para sa privacy.)",
   ]
