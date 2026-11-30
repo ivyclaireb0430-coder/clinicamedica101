@@ -61,3 +61,8 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 - Puwedeng i-off ang **Bayad muna bago basahin ni Doc** sa settings: lahat ng naipadala ay diretso sa Para kay Doc, at may
   paalala lang kung hindi pa bayad.
 - Hindi kailanman hinihingan ng bayad ang **emergency**: ang mahalaga ay makapunta siya sa ER.
+
+## Oras ng video call at ng sagot ni Doc
+
+- **Video call (live na usap kay Doc):** pipili si Doc ng **bakanteng slot** sa clinic schedule (Settings → Schedule). Tinatanggal na ang mga oras na may face-to-face na pasyente, Google Calendar event, o ibang video call, at nakaharang na rin ang oras ng video call sa Calendar at sa online booking. Ite-text o ie-email agad sa pasyente ang petsa at oras, at may paalala mga 1 oras bago ang call (cron). Kapag na-cancel, sinasabihan din ang pasyente.
+- **Chat lang (walang live na usap):** sasagot si Doc, kasama ang e-reseta kung kailangan, sa loob ng **N oras ng clinic** (Settings → Online konsulta → Oras ng sagot, default 7) mula sa pag-confirm ng bayad, o mula sa pagtatapos ng video call. Nakikita ng pasyente ang eksaktong petsa at oras sa konsulta page, at ite-text siya kapag na-confirm ang bayad. Sa "Online konsulta" queue, may ⏰ badge ang bawat konsulta, pula kapag lampas na.

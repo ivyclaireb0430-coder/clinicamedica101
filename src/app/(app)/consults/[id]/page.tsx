@@ -5,7 +5,8 @@ import { audit } from "@/lib/audit";
 import { decrypt, decryptOptional } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { can } from "@/lib/roles";
-import { formatDateTime, manilaTimeString, todayManila } from "@/lib/time";
+import { formatDate, formatDateTime, formatTime, manilaTimeString, manilaToUtc, todayManila } from "@/lib/time";
+import { replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd, videoSlotDays } from "@/lib/consult/schedule";
 import { getSetting } from "@/lib/settings";
 import { ageFromBirthDate } from "@/lib/consult/ai";
 import { CONSULT_STATUS_LABELS, consultDoctorName, readPrescription, readSummary, VIDEO_LABELS } from "@/lib/consult/store";
@@ -41,6 +42,7 @@ const VIDEO_NOTICES: Record<string, string> = {
   link: "Hindi tama ang link. Dapat nagsisimula sa https://",
   nolink: "Wala pang naka-save na link para diyan. Ilagay muna sa More → Online konsulta settings, o pumili ng Jitsi.",
   "notify-failed": "Naka-schedule na, pero hindi naipadala ang abiso. Tawagan o i-text ang pasyente.",
+  taken: "May naka-book na sa oras na iyon (face-to-face na pasyente, Google Calendar, o ibang video call). Pumili ng ibang oras.",
 };
 
 export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string }> }) {
@@ -67,6 +69,13 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const canVideo = s.status === "ACTIVE" || s.status === "SUBMITTED" || s.status === "SENT";
   const [meetLink, zoomLink] = await Promise.all([getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
   const nextHour = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
+  const [slots, timing] = await Promise.all([
+    canVideo && !s.videoAt ? videoSlotDays({ excludeSessionId: s.id }) : Promise.resolve({ minutes: 0, days: [] }),
+    replyTiming(),
+  ]);
+  const clockStart = replyClockStart(s, s.payments, mustPayFirst);
+  const replyDue = clockStart ? replyDueFrom(clockStart, timing) : null;
+  const videoEndAt = videoEnd(s);
 
   return (
     <>
@@ -176,6 +185,12 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               {!replyLocked && !isSettled(chatPayment) && s.status !== "EMERGENCY" && (
                 <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Paalala: hindi pa kumpirmado ang bayad sa GCash ng konsultang ito.</p>
               )}
+              {replyDue && (
+                <p className={`rounded-lg p-2 ${replyDue < new Date() ? "bg-red-50 text-red-800" : "bg-sky-50 text-sky-900"}`}>
+                  ⏰ Sinabihan ang pasyente na darating ang sagot at e-reseta bago mag-<b>{formatDateTime(replyDue)}</b> ({replyPromiseText(timing.hours)}
+                  {s.videoAt ? " matapos ang video call" : " matapos ma-confirm ang bayad"}).{replyDue < new Date() ? " Lampas na po ito." : ""}
+                </p>
+              )}
               <p className="muted">
                 Ito lang ang makikita ng pasyente, pagkatapos ninyong pindutin ang <b>Approve &amp; ipadala</b>. Ang AI summary sa kaliwa ay para sa inyo lang.
               </p>
@@ -209,7 +224,9 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                 <>
                   <p>
                     Naka-schedule: <b>{formatDateTime(s.videoAt)}</b>
+                    {videoEndAt && <> – <b>{formatTime(videoEndAt)}</b></>}
                   </p>
+                  <p className="muted">Nakaharang ang oras na ito sa Calendar, kaya walang face-to-face na booking na sasabay. May paalala sa pasyente mga 1 oras bago ang call.</p>
                   <div className="flex flex-wrap gap-2">
                     <a className="btn" href={videoUrl} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
                     <form action={cancelVideoCall.bind(null, s.id)}>
@@ -221,8 +238,8 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               ) : (
                 <form action={scheduleVideoCall.bind(null, s.id)} className="space-y-2">
                   <p className="muted">
-                    Para sa pasyenteng malayo at hindi makakapunta sa clinic. Hindi nito napapalitan ang physical exam. Makikita ng pasyente ang oras at isang
-                    &quot;Sumali sa video call&quot; button sa konsulta page niya, at aabisuhan siya.
+                    Para sa pasyenteng malayo at hindi makakapunta sa clinic. Hindi nito napapalitan ang physical exam. Ite-text o ie-email sa pasyente ang
+                    petsa at oras, makikita niya ito at ang &quot;Sumali sa video call&quot; button sa konsulta page niya, at may paalala bago ang call.
                   </p>
                   {fees.videoAddon > 0 && !s.payments.some((p) => p.kind === "VIDEO") && (
                     <p className="rounded bg-sky-50 p-2 text-sky-900">
@@ -230,10 +247,33 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                       {mustPayFirst ? " Lalabas ang join button sa kanya kapag na-confirm na ang bayad." : ""} Puwede itong gawing libre sa Bayad sa GCash.
                     </p>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
-                    <input className="input" type="date" name="date" required defaultValue={todayManila()} min={todayManila()} aria-label="Petsa" />
-                    <input className="input" type="time" name="time" required defaultValue={manilaTimeString(nextHour)} aria-label="Oras" />
+                  <div>
+                    <label className="label" htmlFor="video-slot">Bakanteng oras ({slots.minutes} minuto)</label>
+                    <select className="input" id="video-slot" name="slot" required defaultValue={slots.days[0]?.slots[0] ?? "custom"}>
+                      {slots.days.map((d) => (
+                        <optgroup key={d.date} label={formatDate(manilaToUtc(d.date, "12:00"))}>
+                          {d.slots.map((iso) => (
+                            <option key={iso} value={iso}>
+                              {formatDate(new Date(iso))}, {formatTime(new Date(iso))}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      <option value="custom">Ibang oras (ilagay sa ibaba)</option>
+                    </select>
+                    <p className="muted mt-1">
+                      Galing sa clinic schedule (Settings → Schedule), tinanggal na ang mga oras na may face-to-face na pasyente, Google Calendar event, o ibang
+                      video call.{!slots.days.length && " Walang bakanteng oras sa susunod na 14 na araw."}
+                    </p>
                   </div>
+                  <details className="rounded-lg border border-slate-200 p-2" open={!slots.days.length}>
+                    <summary className="cursor-pointer">Ibang oras (hal. labas sa clinic hours)</summary>
+                    <p className="muted my-1">Piliin ang &quot;Ibang oras&quot; sa itaas. Iche-check pa rin na walang kasabay na booking.</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input className="input" type="date" name="date" defaultValue={todayManila()} min={todayManila()} aria-label="Petsa" />
+                      <input className="input" type="time" name="time" defaultValue={manilaTimeString(nextHour)} aria-label="Oras" />
+                    </div>
+                  </details>
                   <fieldset className="space-y-1">
                     {(["MEET", "ZOOM", "JITSI", "OTHER"] as const).map((k) => (
                       <label key={k} className="flex items-center gap-2">

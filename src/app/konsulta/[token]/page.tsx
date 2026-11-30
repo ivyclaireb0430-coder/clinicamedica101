@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { decrypt, decryptOptional } from "@/lib/crypto";
-import { formatDateTime } from "@/lib/time";
+import { formatDate, formatDateTime, formatTime } from "@/lib/time";
 import { consultCookieName, consultCookieValid, consultDoctorName, readPrescription } from "@/lib/consult/store";
 import { verifyConsultMobile } from "../actions";
 import { KonsultaShell } from "../Shell";
@@ -11,6 +11,11 @@ import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
 import { gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
+import { clinicHoursText, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
+
+function ReplyWhen({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-lg border border-brand-200 bg-brand-50/60 p-2 text-left text-sm">{children}</p>;
+}
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -53,7 +58,17 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
-  const [gcash, mustPayFirst] = await Promise.all([gcashDetails(), payFirst()]);
+  const [gcash, mustPayFirst, timing] = await Promise.all([gcashDetails(), payFirst(), replyTiming()]);
+  const now = new Date();
+  const promise = replyPromiseText(timing.hours);
+  const hoursText = clinicHoursText(timing.rules);
+  // When Doc's reply and e-reseta are due: counted in clinic hours from the payment confirmation (or the end of the video call).
+  const clockStart = replyClockStart(session, session.payments, mustPayFirst);
+  const replyDue = clockStart ? replyDueFrom(clockStart, timing) : null;
+  const ifPaidNow = replyDueFrom(now, timing);
+  const videoEndAt = videoEnd(session);
+  const videoUpcoming = Boolean(videoEndAt && videoEndAt > now);
+  const videoMinutes = session.videoAt && videoEndAt ? Math.round((videoEndAt.getTime() - session.videoAt.getTime()) / 60_000) : 0;
   const videoPayment = session.payments.find((p) => p.kind === "VIDEO");
   const videoLocked = mustPayFirst && !isSettled(videoPayment);
   const waitingForPayment = mustPayFirst && !isSettled(session.payments.find((p) => p.kind === "CHAT"));
@@ -73,10 +88,19 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   const video =
     session.videoAt && videoUrl && ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status) ? (
       <div className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
-        <p className="font-semibold">📹 Video call kay {doctor}</p>
+        <p className="font-semibold">📹 Naka-schedule ang video call ninyo kay {doctor}</p>
+        <div className="rounded-lg bg-white/70 p-2 text-center">
+          <p className="text-xs uppercase tracking-wide text-sky-700">Petsa at oras</p>
+          <p className="text-lg font-bold">{formatDate(session.videoAt)}</p>
+          <p className="text-lg font-bold">
+            {formatTime(session.videoAt)}
+            {videoEndAt && <> – {formatTime(videoEndAt)}</>}
+          </p>
+          {videoMinutes > 0 && <p className="text-xs text-slate-600">{videoMinutes} minuto · oras sa Pilipinas</p>}
+        </div>
         <p>
-          <b>{formatDateTime(session.videoAt)}</b>. Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring
-          buksan sa browser.
+          Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring buksan sa browser. Magte-text o email
+          din kami ng paalala bago ang video call.
         </p>
         {videoLocked ? (
           <p className="rounded bg-amber-100 p-2 text-amber-950">
@@ -85,8 +109,12 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         ) : (
           <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="btn w-full">Sumali sa video call</a>
         )}
+        {videoUpcoming && session.status !== "SENT" && (
+          <p>Pagkatapos ng video call, ipapadala ni {doctor} dito ang kanyang sagot at e-reseta (kung kailangan), {promise} matapos ang call.</p>
+        )}
         <p className="text-xs text-slate-600">
-          Humanap ng tahimik na lugar na may maayos na signal. Mas mainam pa rin ang personal na check-up sa clinic kung kaya ninyong pumunta.
+          Humanap ng tahimik na lugar na may maayos na signal. Hindi makakapunta sa oras na iyon? Mag-message o tumawag sa clinic para ma-reschedule. Mas
+          mainam pa rin ang personal na check-up sa clinic kung kaya ninyong pumunta.
         </p>
       </div>
     ) : null;
@@ -132,6 +160,11 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
             Tapos na ang inyong kuwento. Babasahin ito ni {doctor} kapag na-confirm na ang bayad sa GCash sa ibaba. Makakatanggap kayo ng text o email kapag may
             sagot na siya.
           </p>
+          <ReplyWhen>
+            ⏰ Matatanggap ninyo ang sagot ni {doctor} at ang e-reseta (kung kailangan) <b>{promise}</b> matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm
+            ngayon: bago mag-<b>{formatDateTime(ifPaidNow)}</b>.
+            {hoursText && <span className="block text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc sa clinic, kaya sa mga oras na ito siya sumasagot.</span>}
+          </ReplyWhen>
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, huwag nang hintayin: pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
@@ -139,6 +172,19 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         <div className="card mb-3 space-y-1 text-center">
           <h1 className="text-lg font-bold">Naipadala na po kay {doctor} ✅</h1>
           <p className="text-sm">Babasahin niya ang inyong konsulta. Makakatanggap kayo ng text o email kapag may sagot na siya. Puwede nang isara ang page na ito.</p>
+          {replyDue && (
+            <ReplyWhen>
+              {replyDue > now ? (
+                <>
+                  ⏰ Asahan ang sagot ni {doctor} at ang e-reseta (kung kailangan){" "}
+                  {videoUpcoming ? "pagkatapos ng video call, " : ""}bago mag-<b className="whitespace-nowrap">{formatDateTime(replyDue)}</b>.
+                </>
+              ) : (
+                <>⏰ Pasensya na po, medyo natatagalan si {doctor} ngayon. Sasagutin pa rin niya ang inyong konsulta. Kung nag-aalala, tumawag o mag-message sa clinic.</>
+              )}
+              {hoursText && <span className="block text-xs text-slate-600">Sumasagot si Doc {promise} ({hoursText}).</span>}
+            </ReplyWhen>
+          )}
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}

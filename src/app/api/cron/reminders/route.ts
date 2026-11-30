@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runReminders } from "@/lib/reminders";
 import { runFollowUps } from "@/lib/followup";
 import { runWeeklySummary } from "@/lib/weekly";
+import { runVideoCallReminders } from "@/lib/consult/store";
 
 // Call every 15 minutes: curl -H "Authorization: Bearer $CRON_SECRET" {APP_URL}/api/cron/reminders
 export async function GET(req: Request) {
@@ -12,5 +13,6 @@ export async function GET(req: Request) {
   const reminders = await runReminders();
   const followUps = await runFollowUps();
   const weekly = await runWeeklySummary();
-  return NextResponse.json({ ok: true, result: { ...reminders, ...followUps, ...weekly } });
+  const video = await runVideoCallReminders();
+  return NextResponse.json({ ok: true, result: { ...reminders, ...followUps, ...weekly, ...video } });
 }

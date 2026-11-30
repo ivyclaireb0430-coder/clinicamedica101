@@ -9,6 +9,7 @@ import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
 import { consultFees, feeSummary, reviewWhere } from "./payment";
+import { replyClinicHours, replyPromiseText, videoCallMinutes } from "./schedule";
 import { ageFromBirthDate, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
@@ -64,17 +65,22 @@ export async function loadConsultLines(sessionId: string): Promise<ConsultLine[]
 }
 
 export async function consultProfile(session: { firstName: string; birthDate: string | null; sex: string | null }): Promise<ConsultProfile> {
-  const [doctorName, clinicName, note, lessons, fees] = await Promise.all([
+  const [doctorName, clinicName, note, lessons, fees, replyHours, videoMin] = await Promise.all([
     consultDoctorName(),
     getSetting("clinicName"),
     getSetting("consultFeeNote"),
     loadConsultLessons(),
     consultFees(),
+    replyClinicHours(),
+    videoCallMinutes(),
   ]);
+  const timing =
+    `Sumasagot si Doc (kasama ang e-reseta kung kailangan) ${replyPromiseText(replyHours)} matapos ma-confirm ang bayad; makikita ng pasyente ang eksaktong oras sa konsulta page. ` +
+    `Kung kailangan ng video call, si Doc ang pipili ng bakanteng ${videoMin}-minutong oras sa schedule niya at sasabihin sa pasyente ang petsa at oras.`;
   return {
     doctorName,
     clinicName,
-    feeNote: [feeSummary(fees), note].filter(Boolean).join(" "),
+    feeNote: [feeSummary(fees), note, timing].filter(Boolean).join(" "),
     lessons: lessons.map((l) => ({ kind: l.kind, text: l.text })),
     patient: { firstName: session.firstName, age: ageFromBirthDate(session.birthDate, todayManila()), sex: session.sex },
   };
@@ -161,7 +167,6 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
   if (result.ok) await setSetting("lastConsultNotifyAt", now.toISOString());
 }
 
-/** Tell the patient the doctor replied. The message has a link only, no health details. */
 export const VIDEO_KINDS = ["MEET", "ZOOM", "JITSI", "OTHER"] as const;
 export type VideoKind = (typeof VIDEO_KINDS)[number];
 export const VIDEO_LABELS: Record<VideoKind, string> = { MEET: "Google Meet", ZOOM: "Zoom", JITSI: "Jitsi (bagong room)", OTHER: "Ibang link" };
@@ -185,22 +190,95 @@ export async function videoLinkFor(kind: VideoKind, pasted = ""): Promise<string
   return safeVideoUrl(pasted);
 }
 
-export async function notifyPatientConsult(sessionId: string, kind: "reply" | "video" = "reply") {
+export type PatientNotice = "reply" | "video" | "video-reminder" | "video-cancelled" | "paid" | "video-paid";
+
+/** Patient texts for each notice. Only the konsulta link goes out, never health details or the video link itself. */
+export function patientNoticeText(
+  kind: PatientNotice,
+  s: { firstName: string; token: string; videoAt: Date | null },
+  doctor: string,
+  opts: { minutes?: number; replyDue?: Date | null } = {},
+): { text: string; subject: string } {
+  const link = consultUrl(s.token);
+  const when = s.videoAt ? formatDateTime(s.videoAt) : "";
+  const len = opts.minutes ? ` (${opts.minutes} minuto)` : "";
+  switch (kind) {
+    case "video":
+      return {
+        subject: `Video call kay ${doctor}: ${when}`,
+        text: `Hi ${s.firstName}! Naka-schedule po ang video call ninyo kay ${doctor} sa ${when}${len}. Buksan po ito sa oras na iyon at pindutin ang "Sumali sa video call": ${link}`,
+      };
+    case "video-reminder":
+      return {
+        subject: `Paalala: video call kay ${doctor} sa ${when}`,
+        text: `Hi ${s.firstName}! Paalala po: ang video call ninyo kay ${doctor} ay sa ${when}. Humanap ng tahimik na lugar at buksan ito sa oras na iyon: ${link}`,
+      };
+    case "video-cancelled":
+      return {
+        subject: `Na-cancel ang video call kay ${doctor}`,
+        text: `Hi ${s.firstName}! Pasensya na po, na-cancel ang video call ninyo kay ${doctor}. Makikita ninyo rito ang bagong oras kapag na-schedule ulit: ${link}`,
+      };
+    case "paid":
+      return {
+        subject: `Kumpirmado ang bayad: online konsulta kay ${doctor}`,
+        text: opts.replyDue
+          ? `Hi ${s.firstName}! Kumpirmado na po ang bayad. Asahan ang sagot ni ${doctor} at ang e-reseta (kung kailangan) bago mag-${formatDateTime(opts.replyDue)}. Dito ninyo ito mababasa: ${link}`
+          : `Hi ${s.firstName}! Kumpirmado na po ang bayad. Babasahin na ni ${doctor} ang inyong konsulta: ${link}`,
+      };
+    case "video-paid":
+      return {
+        subject: `Kumpirmado ang bayad sa video call kay ${doctor}`,
+        text: `Hi ${s.firstName}! Kumpirmado na po ang bayad sa video call. Kita tayo sa ${when}. Pindutin ang "Sumali sa video call" dito sa oras na iyon: ${link}`,
+      };
+    default:
+      return {
+        subject: `Sagot ni ${doctor} sa inyong online konsulta`,
+        text: `Hi ${s.firstName}! Nakasagot na po si ${doctor} sa inyong online konsulta. Buksan po ito para mabasa: ${link}`,
+      };
+  }
+}
+
+export async function notifyPatientConsult(sessionId: string, kind: PatientNotice = "reply") {
   const s = await db.consultSession.findUniqueOrThrow({
     where: { id: sessionId },
-    include: { lead: { select: { conversation: { select: { id: true, psid: true, lastUserMessageAt: true } } } } },
+    include: {
+      lead: { select: { conversation: { select: { id: true, psid: true, lastUserMessageAt: true } } } },
+      payments: { select: { kind: true, status: true, reviewedAt: true } },
+    },
   });
   const doctor = await consultDoctorName();
-  // Only the konsulta link goes out: the video link itself stays behind the mobile-number check of the konsulta page.
-  const text =
-    kind === "video" && s.videoAt
-      ? `Hi ${s.firstName}! Gusto po kayong makausap ni ${doctor} sa video call sa ${formatDateTime(s.videoAt)}. Buksan po ito sa oras na iyon at pindutin ang "Sumali sa video call": ${consultUrl(s.token)}`
-      : `Hi ${s.firstName}! Nakasagot na po si ${doctor} sa inyong online konsulta. Buksan po ito para mabasa: ${consultUrl(s.token)}`;
-  return sendToContact(
-    { firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: s.lead?.conversation ?? null },
-    text,
-    { subject: kind === "video" ? `Video call kay ${doctor}` : `Sagot ni ${doctor} sa inyong online konsulta` },
-  );
+  const { replyClockStart, replyDueFrom, replyTiming } = await import("./schedule");
+  const { payFirst } = await import("./payment");
+  let replyDue: Date | null = null;
+  if (kind === "paid") {
+    const start = replyClockStart(s, s.payments, await payFirst());
+    replyDue = start ? replyDueFrom(start, await replyTiming()) : null;
+  }
+  const minutes = s.videoAt && s.videoEndAt ? Math.round((s.videoEndAt.getTime() - s.videoAt.getTime()) / 60_000) : await videoCallMinutes();
+  const { text, subject } = patientNoticeText(kind, s, doctor, { minutes, replyDue });
+  return sendToContact({ firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: s.lead?.conversation ?? null }, text, { subject });
+}
+
+/**
+ * Cron: remind the patient about an hour before a scheduled video call, once. A call set less than 2 hours ahead is
+ * saved as already reminded, since the scheduling notice just went out.
+ */
+export async function runVideoCallReminders(now = new Date()) {
+  const due = await db.consultSession.findMany({
+    where: {
+      status: { in: ["ACTIVE", "SUBMITTED", "SENT"] },
+      videoAt: { gt: now, lte: new Date(now.getTime() + 75 * 60_000) },
+      videoRemindedAt: null,
+    },
+    select: { id: true },
+  });
+  let videoReminders = 0;
+  for (const s of due) {
+    await db.consultSession.update({ where: { id: s.id }, data: { videoRemindedAt: now } });
+    const r = await notifyPatientConsult(s.id, "video-reminder").catch(() => ({ ok: false }));
+    if (r.ok) videoReminders++;
+  }
+  return { videoReminders };
 }
 
 export function readSummary(session: { summaryEnc: string | null }): ConsultSummary | null {

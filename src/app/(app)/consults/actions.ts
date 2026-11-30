@@ -8,7 +8,8 @@ import { audit } from "@/lib/audit";
 import { decryptOptional, encrypt, encryptJson } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { addConsultMessage, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
-import { manilaToUtc } from "@/lib/time";
+import { formatDateTime, manilaToUtc } from "@/lib/time";
+import { videoCallMinutes, videoClash } from "@/lib/consult/schedule";
 import { dangerousDrug } from "@/lib/consult/ai";
 import { confirmConsultPayment, consultFees, isSettled, notifyDoctorIfNowReady, payFirst, requestConsultPayment } from "@/lib/consult/payment";
 import { can } from "@/lib/roles";
@@ -78,40 +79,68 @@ export async function closeConsult(id: string, formData: FormData) {
   redirect(`/consults/${id}`);
 }
 
-/** Doctor schedules a video call: the patient sees the time and a join button on the konsulta page and gets a notice. */
+/**
+ * Doctor schedules a video call in an open slot of the clinic schedule (or another free time she types), never on top of a
+ * face-to-face appointment, a Google Calendar event, or another video call. The patient sees the date and time and a join
+ * button on the konsulta page, gets a notice now, and a reminder before the call.
+ */
 export async function scheduleVideoCall(id: string, formData: FormData) {
   const user = await requirePermission("consult:review");
   const d = z
     .object({
       kind: z.enum(VIDEO_KINDS),
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      time: z.string().regex(/^\d{2}:\d{2}$/),
+      slot: z.string().max(40).default(""),
+      date: z.string().default(""),
+      time: z.string().default(""),
       link: z.string().trim().max(500).default(""),
     })
-    .safeParse({ kind: formData.get("kind"), date: formData.get("date"), time: formData.get("time"), link: formData.get("link") ?? "" });
+    .safeParse({
+      kind: formData.get("kind"),
+      slot: formData.get("slot") ?? "",
+      date: formData.get("date") ?? "",
+      time: formData.get("time") ?? "",
+      link: formData.get("link") ?? "",
+    });
   if (!d.success) redirect(`/consults/${id}?video=invalid`);
-  const at = manilaToUtc(d.data.date, d.data.time);
-  if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() - 15 * 60_000) redirect(`/consults/${id}?video=past`);
+  let at: Date;
+  if (d.data.slot && d.data.slot !== "custom") at = new Date(d.data.slot);
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(d.data.date) && /^\d{2}:\d{2}$/.test(d.data.time)) at = manilaToUtc(d.data.date, d.data.time);
+  else redirect(`/consults/${id}?video=invalid`);
+  if (Number.isNaN(at.getTime())) redirect(`/consults/${id}?video=invalid`);
+  if (at.getTime() < Date.now() - 5 * 60_000) redirect(`/consults/${id}?video=past`);
   const session = await db.consultSession.findUnique({ where: { id } });
   if (!session || !["ACTIVE", "SUBMITTED", "SENT"].includes(session.status)) redirect(`/consults/${id}`);
+  const end = new Date(at.getTime() + (await videoCallMinutes()) * 60_000);
+  if (await videoClash(at, end, id)) redirect(`/consults/${id}?video=taken`);
   const url = await videoLinkFor(d.data.kind, d.data.link);
   if (!url) redirect(`/consults/${id}?video=${d.data.kind === "OTHER" ? "link" : "nolink"}`);
-  await db.consultSession.update({ where: { id }, data: { videoAt: at, videoUrlEnc: encrypt(url) } });
+  await db.consultSession.update({ where: { id }, data: {
+      videoAt: at,
+      videoEndAt: end,
+      // Soon enough that the notice below is the reminder.
+      videoRemindedAt: at.getTime() - Date.now() < 2 * 3_600_000 ? new Date() : null,
+      videoUrlEnc: encrypt(url),
+    }, });
   // Chat konsulta + video call costs more: the patient pays the difference before the call.
   await requestConsultPayment(id, "VIDEO", (await consultFees()).videoAddon);
-  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: `video call scheduled (${VIDEO_LABELS[d.data.kind]})` });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: `video call scheduled ${formatDateTime(at)} (${VIDEO_LABELS[d.data.kind]})` });
   const sent = await notifyPatientConsult(id, "video").catch(() => ({ ok: false, channel: "FAILED" }));
   revalidatePath(`/consults/${id}`);
+  revalidatePath("/calendar");
   redirect(`/consults/${id}?video=${sent.ok ? `sent-${sent.channel}` : "notify-failed"}`);
 }
 
 export async function cancelVideoCall(id: string) {
   const user = await requirePermission("consult:review");
-  await db.consultSession.update({ where: { id }, data: { videoAt: null, videoUrlEnc: null } });
+  const s = await db.consultSession.findUnique({ where: { id }, select: { videoAt: true } });
+  await db.consultSession.update({ where: { id }, data: { videoAt: null, videoEndAt: null, videoRemindedAt: null, videoUrlEnc: null } });
   // No call, nothing to pay for it, unless the patient already sent money (then staff refund or keep it for the next call).
   await db.consultPayment.deleteMany({ where: { sessionId: id, kind: "VIDEO", status: { in: ["UNPAID", "REJECTED"] } } });
   await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "video call cancelled" });
+  // Tell the patient, so nobody waits on a call that will not happen.
+  if (s?.videoAt && s.videoAt > new Date()) await notifyPatientConsult(id, "video-cancelled").catch(() => undefined);
   revalidatePath(`/consults/${id}`);
+  revalidatePath("/calendar");
   redirect(`/consults/${id}`);
 }
 

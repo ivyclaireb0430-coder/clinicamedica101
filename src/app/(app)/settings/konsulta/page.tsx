@@ -5,7 +5,9 @@ import { getSetting } from "@/lib/settings";
 import { aiApiKey } from "@/lib/messenger/ai-context";
 import { consultDoctorName, loadConsultLessons } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveKonsultaPayment, saveKonsultaSettings } from "./actions";
+import { saveKonsultaPayment, saveKonsultaSettings, saveKonsultaTiming } from "./actions";
+import { formatDateTime } from "@/lib/time";
+import { clinicHoursText, replyDueFrom, replyTiming } from "@/lib/consult/schedule";
 import { consultFees, peso } from "@/lib/consult/payment";
 
 export default async function KonsultaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
@@ -16,6 +18,10 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
   const payKeys = ["consultFeeChatPhp", "consultFeeVideoPhp", "consultGcashName", "consultGcashNumber", "consultGcashQrKey", "consultPayFirst"] as const;
   const payValues = Object.fromEntries(await Promise.all(payKeys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof payKeys)[number], string>;
   const fees = await consultFees();
+  const timingValues = { consultReplyHours: await getSetting("consultReplyHours"), consultVideoMin: await getSetting("consultVideoMin") };
+  const timing = await replyTiming();
+  const hoursText = clinicHoursText(timing.rules);
+  const sampleDue = replyDueFrom(new Date(), timing);
   const [hasKey, doctor, lessons] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons()]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const patientLink = `${base}/konsulta`;
@@ -33,6 +39,7 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       {error === "link" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: ang Meet at Zoom link ay dapat nagsisimula sa https://</p>}
       {error === "fee" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: paki-check ang fees (buong piso, at ang video konsulta ay hindi mas mababa sa chat).</p>}
       {error === "gcash" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: paki-check ang GCash number (hal. 0917 123 4567).</p>}
+      {error === "timing" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: 1 hanggang 72 oras para sa sagot, 10 hanggang 120 minuto para sa video call.</p>}
       {error === "qr" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save ang QR: PNG, JPG o WEBP lang, hanggang 10 MB.</p>}
       {!hasKey && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
@@ -98,6 +105,31 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
             Ang Jitsi ay hindi kailangan ng link dito: gagawa ito ng bagong pribadong room kada tawag. Para sa Meet at Zoom, gamitin ang link na may waiting room o
             &quot;Ask to join&quot;, para si Doc ang magpapapasok sa pasyente.
           </p>
+        </div>
+        <button className="btn">Save</button>
+      </form>
+
+      <form id="oras" action={saveKonsultaTiming} className="card mb-4 space-y-3 text-sm">
+        <h2 className="font-semibold">⏰ Oras ng sagot at video call</h2>
+        <p className="muted">
+          Binibilang ito sa oras ng clinic sa <Link className="underline" href="/settings/schedule">Settings → Schedule</Link>
+          {hoursText ? ` (${hoursText})` : ""}, tinatanggal ang closed dates. Dahil may face-to-face na pasyente rin si Doc, ang video call ay sa bakanteng
+          slot lang ng schedule, at hindi na ito mabo-book ng iba.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="consultReplyHours">Sagot at e-reseta sa loob ng (oras ng clinic)</label>
+            <input className="input" id="consultReplyHours" name="consultReplyHours" type="number" min={1} max={72} step={1} defaultValue={timingValues.consultReplyHours} />
+            <p className="muted text-xs">
+              Para sa chat-only na pasyente. Mula sa pag-confirm ng bayad (o sa pagtatapos ng video call). Ipapakita sa pasyente ang eksaktong petsa at oras, at
+              ite-text siya kapag na-confirm ang bayad. Hal. kung na-confirm ngayon: bago mag-{formatDateTime(sampleDue)}.
+            </p>
+          </div>
+          <div>
+            <label className="label" htmlFor="consultVideoMin">Haba ng isang video call (minuto)</label>
+            <input className="input" id="consultVideoMin" name="consultVideoMin" type="number" min={10} max={120} step={5} defaultValue={timingValues.consultVideoMin} />
+            <p className="muted text-xs">Ito ang laki ng slot na hinaharangan sa Calendar para sa bawat video call.</p>
+          </div>
         </div>
         <button className="btn">Save</button>
       </form>

@@ -5,9 +5,10 @@ import { ACTIVE_APPOINTMENT_STATUSES, LEAD_STAGE_KEYS, type AppointmentStatus } 
 import { pushAppointment } from "./google";
 import { audit } from "./audit";
 import { closeFollowUpsForVisit } from "./visits";
+import { konsultaVideoBusy } from "./consult/schedule";
 
 async function busyBetween(from: Date, to: Date, excludeAppointmentId?: string): Promise<Interval[]> {
-  const [appts, external] = await Promise.all([
+  const [appts, external, video] = await Promise.all([
     db.appointment.findMany({
       where: {
         status: { in: ACTIVE_APPOINTMENT_STATUSES },
@@ -18,8 +19,10 @@ async function busyBetween(from: Date, to: Date, excludeAppointmentId?: string):
       select: { startAt: true, endAt: true },
     }),
     db.externalBusy.findMany({ where: { startAt: { lt: to }, endAt: { gt: from } }, select: { startAt: true, endAt: true } }),
+    // Doc's online konsulta video calls: no face-to-face booking on top of them.
+    konsultaVideoBusy(from, to),
   ]);
-  return [...appts, ...external];
+  return [...appts, ...external, ...video];
 }
 
 export async function getOpenSlots(date: string, consultationTypeId: string, now = new Date()) {
