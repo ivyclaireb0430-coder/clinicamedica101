@@ -9,7 +9,7 @@ import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
 import { consultFees, feeSummary, reviewWhere } from "./payment";
-import { ageFromBirthDate, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
+import { ageFromBirthDate, CONSULT_LESSON_KINDS, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
 export const CONSULT_STATUS_LABELS: Record<string, string> = {
@@ -56,7 +56,7 @@ export const MAX_CONSULT_LESSONS = 300;
 
 export async function loadConsultLessons(): Promise<ConsultLessonRow[]> {
   const rows = await db.consultLesson.findMany({ orderBy: { createdAt: "asc" }, take: MAX_CONSULT_LESSONS });
-  return rows.map((r) => ({ ...r, kind: (["STYLE", "QUESTION", "ADVICE", "FACT"].includes(r.kind) ? r.kind : "STYLE") as ConsultLessonKind }));
+  return rows.map((r) => ({ ...r, kind: ((CONSULT_LESSON_KINDS as readonly string[]).includes(r.kind) ? r.kind : "STYLE") as ConsultLessonKind }));
 }
 
 export async function loadConsultLines(sessionId: string): Promise<ConsultLine[]> {

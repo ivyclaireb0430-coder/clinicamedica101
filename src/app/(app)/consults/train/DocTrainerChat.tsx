@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { MicButton } from "@/components/MicButton";
 import { saveDocLesson, trainDocAiTurn, type DocTurnResult } from "./actions";
 
-type Kind = "STYLE" | "QUESTION" | "ADVICE" | "FACT";
+type Kind = "STYLE" | "QUESTION" | "DIAGNOSIS" | "ADVICE" | "FACT";
 type Lesson = { kind: Kind; text: string; saved?: boolean; skipped?: boolean };
-const KIND_LABELS: Record<Kind, string> = { STYLE: "Estilo ni Doc", QUESTION: "Tanong ni Doc", ADVICE: "General advice", FACT: "Impormasyon" };
+const KIND_LABELS: Record<Kind, string> = { STYLE: "Estilo ni Doc", QUESTION: "Tanong ni Doc", DIAGNOSIS: "Diagnosis ni Doc", ADVICE: "General advice", FACT: "Impormasyon" };
 type Line = { from: "doctor" | "ai"; text: string; lessons?: Lesson[]; preview?: DocTurnResult["preview"] };
 
 const STARTERS = [
@@ -15,6 +15,7 @@ const STARTERS = [
   "Tanungin mo ako para matutunan mo kung paano ako mag-consult",
   "Ganito ako bumati sa pasyente: ...",
   "Kapag may ubo ang pasyente, lagi kong tinatanong ang ...",
+  "Ganito ako mag-diagnose kapag ...",
   "Paano mo sasagutin ang 'Doc, 3 araw na po akong may lagnat at ubo'?",
   "Paano mo sasagutin ang 'anong gamot po ang iinumin ko?'",
 ];

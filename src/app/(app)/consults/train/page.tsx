@@ -6,14 +6,14 @@ import { editLessonStart } from "../actions";
 import { deleteDocLesson } from "./actions";
 import { DocTrainerChat } from "./DocTrainerChat";
 
-const KIND_LABELS: Record<string, string> = { STYLE: "Estilo ni Doc", QUESTION: "Tanong ni Doc", ADVICE: "General advice", FACT: "Impormasyon" };
+const KIND_LABELS: Record<string, string> = { STYLE: "Estilo ni Doc", QUESTION: "Tanong ni Doc", DIAGNOSIS: "Diagnosis ni Doc", ADVICE: "General advice", FACT: "Impormasyon" };
 
 export default async function DocTrainPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   await requirePermission("consult:train");
   const { from } = await searchParams;
   const [aiReady, lessons, doctor] = await Promise.all([aiApiKey().then(Boolean), loadConsultLessons(), consultDoctorName()]);
   const starter = from ? (await editLessonStart(from)).text : undefined;
-  const order = ["STYLE", "QUESTION", "ADVICE", "FACT"];
+  const order = ["STYLE", "QUESTION", "DIAGNOSIS", "ADVICE", "FACT"];
   const sorted = [...lessons].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   return (
     <>

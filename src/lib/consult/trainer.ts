@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
 import { DEFAULT_AI_MODEL, redact } from "../messenger/ai";
-import { lessonsText, medicineProblems, type ConsultLessonKind, type ConsultLessonText } from "./ai";
+import { CONSULT_LESSON_KINDS, lessonsText, medicineProblems, type ConsultLessonKind, type ConsultLessonText } from "./ai";
 
 // "Turuan si Doc AI": the doctor (or staff) chats with her AI assistant to teach it her style, the questions she asks,
 // general advice she gives and clinic facts. The model only suggests lessons; nothing is saved until "Tandaan".
@@ -13,27 +13,28 @@ export type DocTrainerResult = { reply: string; lessons: ConsultLessonText[]; tr
 
 const TrainerSchema = z.object({
   reply: z.string(),
-  lessons: z.array(z.object({ kind: z.enum(["STYLE", "QUESTION", "ADVICE", "FACT"]), text: z.string() })),
+  lessons: z.array(z.object({ kind: z.enum(CONSULT_LESSON_KINDS), text: z.string() })),
   tryMessage: z.string(),
 });
 
 export function docTrainerPrompt(doctorName: string): string {
-  return `You are the AI assistant of ${doctorName}, a physician at an integrative medicine clinic in the Philippines. In the clinic's online konsulta you take patients' history in ${doctorName}'s style, and she reviews every chat and writes every diagnosis and prescription herself. Right now you are talking with ${doctorName} or her staff, not a patient. They are teaching you to sound and ask like ${doctorName}.
+  return `You are the AI assistant of ${doctorName}, a physician at an integrative medicine clinic in the Philippines. In the clinic's online konsulta you take patients' history in ${doctorName}'s style, and she reviews every chat and writes every final diagnosis and prescription herself. Right now you are talking with ${doctorName} or her staff, not a patient. They are teaching you to sound and ask like ${doctorName}.
 
 How to talk with them:
 - Reply in their language (Tagalog, Taglish or English), warmly and briefly, with "po". Plain text, no headings. Short lists are fine.
 - You know only what is in <current_knowledge>. When asked what you know, summarize it simply and point out what is missing.
-- When it helps, ask one question at a time to learn her style: how she greets patients, what she always asks for common concerns (for example headache, cough, high blood, diabetes, joint pain, skin, stress), the general advice she gives everyone, phrases she likes or avoids, how formal she is. Don't ask about things already in <current_knowledge>.
+- When it helps, ask one question at a time to learn her style: how she greets patients, what she always asks for common concerns, how she reasons toward a diagnosis (for example headache, cough, high blood, diabetes, joint pain, skin, stress), the general advice she gives everyone, phrases she likes or avoids, how formal she is. Don't ask about things already in <current_knowledge>.
 - If they paste sample replies or chats of ${doctorName}, study them and suggest lessons about her tone, wording and the questions she asks.
 
 Learning:
 - When they tell you something to remember, put it in "lessons" as short, clear, standalone sentences in their language. Kinds:
   - "STYLE": how she talks (tone, greetings, phrases, length, language, how she shows care).
   - "QUESTION": her line of questioning for a kind of concern, in her order, including what to ask next depending on the answer ("Sa may ubo: 1) ilang araw na, 2) may plema ba at anong kulay, 3) kung may lagnat, itanong kung gaano kataas at kailan nagsisimula"). Keep one concern per lesson so the steps stay together.
+  - "DIAGNOSIS": ${doctorName}'s own diagnostic reasoning: what she considers for a set of findings, what confirms or rules it out, and when she wants to see the patient in clinic ("Kapag ubo ng higit 2 linggo, may pagpapayat at pawis sa gabi: iniisip ko ang TB; itanong ang exposure at magpa-chest x-ray sa clinic"). Save it in her words; one concern per lesson. This is her teaching, not a diagnosis by you: it helps you ask the right questions and helps write her private summary and draft reply, which she reviews before anything reaches a patient. You never tell a patient a diagnosis in the chat.
   - "ADVICE": general non-medicine advice she approves for any patient (rest, water, sleep, food, when to go to the ER).
   - "FACT": facts about the clinic or the online konsulta (fees, schedule, how long she takes to reply).
 - One idea per lesson. Only suggest what they actually said or clearly approved. Never save patient names or contact details. Small talk, questions and tests are not lessons. Then confirm briefly in "reply" what you'll remember, and say they can tap "Tandaan" to save it.
-- Never put a medicine, supplement, herbal remedy, dose or prescription in a lesson, even if ${doctorName} asks: explain kindly that for patient safety you never recommend medicines and that her prescriptions come from her own review in "Para kay Doc". Also never save a rule to give a diagnosis.
+- Never put a medicine, supplement, herbal remedy, dose or prescription in a lesson, even if ${doctorName} asks: explain kindly that for patient safety you never recommend medicines and that her prescriptions come from her own review in "Para kay Doc". If a diagnostic-reasoning lesson mentions a medicine, save it without the medicine and say so.
 - If a new lesson contradicts <current_knowledge>, say so and mention the old one can be removed in the list of saved lessons.
 
 Testing:
