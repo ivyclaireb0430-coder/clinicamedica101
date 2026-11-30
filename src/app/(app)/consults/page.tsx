@@ -99,7 +99,9 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                  {s.videoAt && s.videoAt > now && <span className="badge bg-sky-100 text-sky-800">📹 {formatDateTime(s.videoAt)}</span>}
+                  {s.videoStatus === "CONFIRMED" && s.videoAt && s.videoAt > now && <span className="badge bg-sky-100 text-sky-800">📹 {formatDateTime(s.videoAt)}</span>}
+                  {s.videoStatus === "PROPOSED" && <span className="badge bg-sky-100 text-sky-800">📹 Hinihintay pumili ang pasyente</span>}
+                  {s.videoStatus === "DECLINED" && <span className="badge bg-amber-100 text-amber-800">📹 Humihingi ng ibang oras</span>}
                   <DueBadge start={replyClockStart(s, s.payments, payFirstOn)} timing={timing} now={now} />
                   {s.payments.length > 0 && <PayBadge statuses={s.payments.map((p) => p.status)} />}
                   {tab.key !== "unpaid" && <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>}

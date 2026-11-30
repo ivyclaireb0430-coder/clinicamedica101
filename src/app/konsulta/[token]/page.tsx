@@ -11,7 +11,15 @@ import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
 import { gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
-import { clinicHoursText, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
+import { pickVideoTime, askOtherVideoTime } from "../actions";
+import { clinicHoursText, parseVideoOptions, videoCallMinutes, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
+
+const VIDEO_NOTICES: Record<string, { tone: string; text: string }> = {
+  ok: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naka-book na ang video call. Nagpadala kami ng text o email na may petsa at oras." },
+  gone: { tone: "bg-red-50 text-red-700", text: "Pasensya na po, hindi na bakante ang oras na iyon. Pumili ng iba, o sabihin kung kailan kayo puwede." },
+  note: { tone: "bg-red-50 text-red-700", text: "Paki-sulat po kung anong araw at oras kayo puwede." },
+  asked: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naipadala na kay Doc." },
+};
 
 function ReplyWhen({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-brand-200 bg-brand-50/60 p-2 text-left text-sm">{children}</p>;
@@ -20,9 +28,9 @@ function ReplyWhen({ children }: { children: React.ReactNode }) {
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; pay?: string }> }) {
+export default async function KonsultaSessionPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; pay?: string; video?: string }> }) {
   const { token } = await params;
-  const { error, pay } = await searchParams;
+  const { error, pay, video: videoNotice } = await searchParams;
   const session = await db.consultSession.findUnique({
     where: { token },
     include: { messages: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
@@ -58,7 +66,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
-  const [gcash, mustPayFirst, timing] = await Promise.all([gcashDetails(), payFirst(), replyTiming()]);
+  const [gcash, mustPayFirst, timing, slotMinutes] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes()]);
   const now = new Date();
   const promise = replyPromiseText(timing.hours);
   const hoursText = clinicHoursText(timing.rules);
@@ -85,10 +93,56 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       />
     );
   const videoUrl = decryptOptional(session.videoUrlEnc);
+  const videoOpen = ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status);
+  const offered = parseVideoOptions(session.videoOptions).filter((d) => d > now);
+  const videoMsg = videoNotice ? VIDEO_NOTICES[videoNotice] : undefined;
+  const videoAsk =
+    videoOpen && session.videoStatus === "PROPOSED" ? (
+      <div id="video" className="card mb-3 space-y-3 border-sky-300 bg-sky-50 text-sm text-sky-950">
+        <p className="font-semibold">📹 Gusto kayong makausap ni {doctor} sa video call</p>
+        {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
+        <p>
+          Pumili po ng oras na <b>puwede kayo</b>. Kapag pumili kayo, saka pa lang ito mabo-book, at ite-text o ie-email namin ang petsa at oras. Oras sa
+          Pilipinas, {slotMinutes} minuto bawat call.
+        </p>
+        {offered.length > 0 ? (
+          <form action={pickVideoTime.bind(null, token)} className="space-y-2">
+            {offered.map((d, i) => (
+              <label key={d.toISOString()} className="flex items-center gap-3 rounded-lg border border-sky-200 bg-white p-3">
+                <input type="radio" name="time" value={d.toISOString()} required defaultChecked={i === 0} />
+                <span>
+                  <b>{formatDate(d)}</b>
+                  <br />
+                  {formatTime(d)} – {formatTime(new Date(d.getTime() + slotMinutes * 60_000))}
+                </span>
+              </label>
+            ))}
+            <button className="btn w-full">Puwede ako sa oras na ito</button>
+          </form>
+        ) : (
+          <p className="rounded bg-amber-100 p-2 text-amber-950">Lumipas na ang mga oras na inalok. Sabihin po sa ibaba kung kailan kayo puwede.</p>
+        )}
+        <details className="rounded-lg border border-sky-200 bg-white p-3" open={offered.length === 0 || videoNotice === "note"}>
+          <summary className="cursor-pointer font-medium">Hindi ako puwede sa mga oras na ito</summary>
+          <form action={askOtherVideoTime.bind(null, token)} className="mt-2 space-y-2">
+            <label className="label" htmlFor="video-note">Kailan po kayo puwede? (araw at oras)</label>
+            <textarea className="input" id="video-note" name="note" rows={2} required maxLength={500} placeholder="Hal. Huwebes o Biyernes, pagkatapos ng 5 PM" />
+            <button className="btn-secondary w-full">Ipadala kay Doc</button>
+          </form>
+        </details>
+      </div>
+    ) : videoOpen && session.videoStatus === "DECLINED" ? (
+      <div id="video" className="card mb-3 space-y-1 border-sky-300 bg-sky-50 text-sm text-sky-950">
+        <p className="font-semibold">📹 Video call kay {doctor}</p>
+        {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
+        <p>Naipadala kay Doc kung kailan kayo puwede. Mag-aalok siya ng bagong oras, at ite-text o ie-email namin kayo.</p>
+      </div>
+    ) : null;
   const video =
-    session.videoAt && videoUrl && ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status) ? (
-      <div className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
-        <p className="font-semibold">📹 Naka-schedule ang video call ninyo kay {doctor}</p>
+    session.videoAt && videoUrl && videoOpen && session.videoStatus !== "PROPOSED" && session.videoStatus !== "DECLINED" ? (
+      <div id="video" className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
+        {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
+        <p className="font-semibold">📹 Kumpirmado ang video call ninyo kay {doctor}</p>
         <div className="rounded-lg bg-white/70 p-2 text-center">
           <p className="text-xs uppercase tracking-wide text-sky-700">Petsa at oras</p>
           <p className="text-lg font-bold">{formatDate(session.videoAt)}</p>
@@ -117,7 +171,9 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           mainam pa rin ang personal na check-up sa clinic kung kaya ninyong pumunta.
         </p>
       </div>
-    ) : null;
+    ) : (
+      videoAsk
+    );
   const header = (
     <div className="card mb-3 flex items-center gap-3 p-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">🤖</span>

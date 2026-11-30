@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addClinicHours, clinicHoursText, replyClockStart, videoEnd } from "@/lib/consult/schedule";
+import { addClinicHours, clinicHoursText, parseVideoOptions, replyClockStart, videoEnd } from "@/lib/consult/schedule";
 import { patientNoticeText } from "@/lib/consult/store";
 import { manilaToUtc } from "@/lib/time";
 
@@ -41,6 +41,12 @@ describe("when the reply clock starts", () => {
     expect(replyClockStart({ status: "SENT", submittedAt }, [], true)).toBeNull();
   });
 
+  it("waits while the video call time is not agreed yet", () => {
+    const paid = [{ kind: "CHAT", status: "CONFIRMED", reviewedAt: confirmed }];
+    expect(replyClockStart({ status: "SUBMITTED", submittedAt, videoStatus: "PROPOSED" }, paid, true)).toBeNull();
+    expect(replyClockStart({ status: "SUBMITTED", submittedAt, videoStatus: "DECLINED" }, paid, true)).toBeNull();
+  });
+
   it("after a video call, counts from the end of the call", () => {
     const videoAt = manilaToUtc("2026-12-02", "16:00");
     const s = { status: "SUBMITTED", submittedAt, videoAt, videoEndAt: manilaToUtc("2026-12-02", "16:30") };
@@ -49,7 +55,21 @@ describe("when the reply clock starts", () => {
   });
 });
 
+describe("video call offers", () => {
+  it("reads the offered times and ignores junk", () => {
+    expect(parseVideoOptions('["2026-12-02T08:00:00.000Z","nope"]')).toEqual([new Date("2026-12-02T08:00:00.000Z")]);
+    expect(parseVideoOptions("not json")).toEqual([]);
+    expect(parseVideoOptions(null)).toEqual([]);
+  });
+});
+
 describe("patient texts", () => {
+  it("asks the patient to pick a time when Doc offers a video call", () => {
+    const { text } = patientNoticeText("video-proposed", { firstName: "Ana", token: "tok", videoAt: null }, "Dr. Lim");
+    expect(text).toContain("Pumili");
+    expect(text).toContain("/konsulta/tok");
+  });
+
   const s = { firstName: "Ana", token: "tok", videoAt: manilaToUtc("2026-12-02", "16:00") };
 
   it("tells the video call date and time, with no link to the call itself", () => {
@@ -57,7 +77,7 @@ describe("patient texts", () => {
     expect(text).toContain("Dec 2");
     expect(text).toContain("4:00");
     expect(text).toContain("30 minuto");
-    expect(subject).toContain("Video call");
+    expect(subject).toContain("Kumpirmado");
     expect(text).not.toMatch(/meet\.|zoom\.|jit\.si/);
   });
 

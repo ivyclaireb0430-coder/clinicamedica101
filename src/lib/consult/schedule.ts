@@ -31,20 +31,35 @@ export function videoEnd(s: { videoAt: Date | null; videoEndAt?: Date | null }, 
   return s.videoEndAt ?? new Date(s.videoAt.getTime() + minutes * 60_000);
 }
 
-/** Video calls of other konsulta in a time range, as busy intervals. */
+/** The times Doc offered for a video call (ISO strings in the DB), as dates. */
+export function parseVideoOptions(raw: string | null | undefined): Date[] {
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.map((x) => new Date(String(x))).filter((d) => !Number.isNaN(d.getTime())) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Video calls of other konsulta in a time range, as busy intervals: agreed calls, and the times Doc offered while the
+ * patient has not picked yet (held so the offer stays true).
+ */
 export async function konsultaVideoBusy(from: Date, to: Date, excludeSessionId?: string): Promise<Interval[]> {
   const minutes = await videoCallMinutes();
-  const rows = await db.consultSession.findMany({
-    where: {
-      videoAt: { not: null, lt: to, gt: new Date(from.getTime() - 3 * 3_600_000) },
-      status: { in: VIDEO_HOLD_STATUSES },
-      ...(excludeSessionId ? { id: { not: excludeSessionId } } : {}),
-    },
-    select: { videoAt: true, videoEndAt: true },
-  });
-  return rows
-    .map((r) => ({ startAt: r.videoAt as Date, endAt: videoEnd(r, minutes) as Date }))
-    .filter((b) => b.endAt > from);
+  const not = excludeSessionId ? { id: { not: excludeSessionId } } : {};
+  const [agreed, offered] = await Promise.all([
+    db.consultSession.findMany({
+      where: { videoAt: { not: null, lt: to, gt: new Date(from.getTime() - 3 * 3_600_000) }, status: { in: VIDEO_HOLD_STATUSES }, ...not },
+      select: { videoAt: true, videoEndAt: true },
+    }),
+    db.consultSession.findMany({ where: { videoStatus: "PROPOSED", status: { in: VIDEO_HOLD_STATUSES }, ...not }, select: { videoOptions: true } }),
+  ]);
+  return [
+    ...agreed.map((r) => ({ startAt: r.videoAt as Date, endAt: videoEnd(r, minutes) as Date })),
+    ...offered.flatMap((r) => parseVideoOptions(r.videoOptions).map((d) => ({ startAt: d, endAt: new Date(d.getTime() + minutes * 60_000) }))),
+  ].filter((b) => b.endAt > from && b.startAt < to);
 }
 
 /** Everything that takes Doc's time: clinic appointments, Google Calendar busy times, and konsulta video calls. */
@@ -120,14 +135,17 @@ type Payment = { kind: string; status: string; reviewedAt: Date | null };
 
 /**
  * When Doc's reply clock starts for a konsulta, or null when it has not started (still talking to the AI, or the
- * konsulta fee is not confirmed yet with pay-first on). After a video call, the clock starts when the call ends.
+ * konsulta fee is not confirmed yet with pay-first on, or a video call is still being agreed). After a video call, the
+ * clock starts when the call ends.
  */
 export function replyClockStart(
-  s: { status: string; submittedAt: Date | null; videoAt?: Date | null; videoEndAt?: Date | null },
+  s: { status: string; submittedAt: Date | null; videoAt?: Date | null; videoEndAt?: Date | null; videoStatus?: string | null },
   payments: Payment[],
   payFirstOn: boolean,
 ): Date | null {
   if (s.status !== "SUBMITTED" || !s.submittedAt) return null;
+  // Doc wants to talk first and the time is not agreed yet: the reply comes after the call.
+  if (s.videoStatus === "PROPOSED" || s.videoStatus === "DECLINED") return null;
   const chat = payments.find((p) => p.kind === "CHAT");
   const chatOpen = chat && chat.status !== "CONFIRMED" && chat.status !== "WAIVED";
   if (payFirstOn && chatOpen) return null;

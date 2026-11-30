@@ -75,8 +75,9 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
               <b>Chat lang:</b> ipapakita sa inyong konsulta page ang eksaktong petsa at oras kung kailan asahan ang sagot at e-reseta.
             </li>
             <li>
-              <b>Kung kailangan ng video call:</b> pipili si {doctor} ng bakanteng oras sa schedule niya ({videoMin} minuto), at ite-text o ie-email namin sa inyo
-              ang petsa at oras, may paalala pa bago ang call.
+              <b>Kung kailangan ng video call:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
+              puwede sa inyo (o sasabihin kung kailan kayo puwede). Kapag pareho na kayong payag, ite-text o ie-email namin ang petsa at oras, may paalala pa bago
+              ang call.
             </li>
           </ul>
           {hoursText && <p className="mt-1 text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc, kaya sa mga oras na ito siya sumasagot online.</p>}

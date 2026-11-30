@@ -76,7 +76,7 @@ export async function consultProfile(session: { firstName: string; birthDate: st
   ]);
   const timing =
     `Sumasagot si Doc (kasama ang e-reseta kung kailangan) ${replyPromiseText(replyHours)} matapos ma-confirm ang bayad; makikita ng pasyente ang eksaktong oras sa konsulta page. ` +
-    `Kung kailangan ng video call, si Doc ang pipili ng bakanteng ${videoMin}-minutong oras sa schedule niya at sasabihin sa pasyente ang petsa at oras.`;
+    `Kung kailangan ng video call, mag-aalok si Doc ng mga bakanteng ${videoMin}-minutong oras sa schedule niya, at ang pasyente ang pipili ng puwede sa kanya (o magsasabi kung kailan siya puwede); kapag pareho nang payag, sasabihin sa pasyente ang petsa at oras.`;
   return {
     doctorName,
     clinicName,
@@ -190,7 +190,7 @@ export async function videoLinkFor(kind: VideoKind, pasted = ""): Promise<string
   return safeVideoUrl(pasted);
 }
 
-export type PatientNotice = "reply" | "video" | "video-reminder" | "video-cancelled" | "paid" | "video-paid";
+export type PatientNotice = "reply" | "video-proposed" | "video" | "video-reminder" | "video-cancelled" | "paid" | "video-paid";
 
 /** Patient texts for each notice. Only the konsulta link goes out, never health details or the video link itself. */
 export function patientNoticeText(
@@ -203,10 +203,15 @@ export function patientNoticeText(
   const when = s.videoAt ? formatDateTime(s.videoAt) : "";
   const len = opts.minutes ? ` (${opts.minutes} minuto)` : "";
   switch (kind) {
+    case "video-proposed":
+      return {
+        subject: `Pumili ng oras para sa video call kay ${doctor}`,
+        text: `Hi ${s.firstName}! Gusto po kayong makausap ni ${doctor} sa video call. Pumili po ng oras na puwede kayo (o sabihin kung kailan kayo puwede) dito: ${link}`,
+      };
     case "video":
       return {
-        subject: `Video call kay ${doctor}: ${when}`,
-        text: `Hi ${s.firstName}! Naka-schedule po ang video call ninyo kay ${doctor} sa ${when}${len}. Buksan po ito sa oras na iyon at pindutin ang "Sumali sa video call": ${link}`,
+        subject: `Kumpirmado: video call kay ${doctor} sa ${when}`,
+        text: `Hi ${s.firstName}! Kumpirmado na po ang video call ninyo kay ${doctor} sa ${when}${len}. Buksan po ito sa oras na iyon at pindutin ang "Sumali sa video call": ${link}`,
       };
     case "video-reminder":
       return {
@@ -259,6 +264,22 @@ export async function notifyPatientConsult(sessionId: string, kind: PatientNotic
   return sendToContact({ firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: s.lead?.conversation ?? null }, text, { subject });
 }
 
+/** Email Doc that the patient answered her video call offer. A link only, no patient details. */
+export async function notifyDoctorVideo(sessionId: string, answer: "picked" | "other-time") {
+  const to = await doctorEmail();
+  if (!to) return;
+  const subject =
+    answer === "picked" ? "Clinica Medica 101: pumili na ng oras ang pasyente para sa video call" : "Clinica Medica 101: humihingi ng ibang oras ang pasyente para sa video call";
+  const body = [
+    answer === "picked"
+      ? "Pumayag na ang pasyente sa isa sa mga oras na inalok ninyo. Naka-book na ito sa Calendar."
+      : "Hindi puwede ang pasyente sa mga oras na inalok ninyo. Tingnan ang sagot niya at mag-alok ng ibang oras.",
+    `Buksan: ${process.env.APP_URL ?? ""}/consults/${sessionId}`,
+    "(Walang patient details sa email na ito para sa privacy.)",
+  ].join("\n\n");
+  await sendEmail(to, subject, body).catch(() => undefined);
+}
+
 /**
  * Cron: remind the patient about an hour before a scheduled video call, once. A call set less than 2 hours ahead is
  * saved as already reminded, since the scheduling notice just went out.
@@ -267,6 +288,7 @@ export async function runVideoCallReminders(now = new Date()) {
   const due = await db.consultSession.findMany({
     where: {
       status: { in: ["ACTIVE", "SUBMITTED", "SENT"] },
+      videoStatus: "CONFIRMED",
       videoAt: { gt: now, lte: new Date(now.getTime() + 75 * 60_000) },
       videoRemindedAt: null,
     },

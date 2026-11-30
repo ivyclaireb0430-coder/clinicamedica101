@@ -24,8 +24,11 @@ import {
   mobileMatches,
   newConsultToken,
   notifyDoctorConsult,
+  notifyDoctorVideo,
+  notifyPatientConsult,
   takeConsultQuota,
 } from "@/lib/consult/store";
+import { parseVideoOptions, videoCallMinutes, videoClash } from "@/lib/consult/schedule";
 import { consultFees, normalizeGcashRef, requestConsultPayment } from "@/lib/consult/payment";
 
 const startSchema = z.object({
@@ -226,4 +229,39 @@ export async function submitConsultPayment(token: string, formData: FormData) {
     await audit({ action: "SUBMIT", entity: "ConsultPayment", entityId: p.id, detail: `patient sent GCash ref${proof ? " + screenshot" : ""}` });
   }
   back("sent");
+}
+
+/**
+ * The patient agrees to one of the times Doc offered: now both agreed, so the call is booked (and the video call fee is
+ * asked for). The time is checked again, in case something was booked on top of it.
+ */
+export async function pickVideoTime(token: string, formData: FormData) {
+  const session = await sessionForPatient(token);
+  if (!session || session.videoStatus !== "PROPOSED") redirect(`/konsulta/${token}#video`);
+  const picked = parseVideoOptions(session.videoOptions).find((d) => d.toISOString() === String(formData.get("time") ?? ""));
+  if (!picked || picked.getTime() < Date.now()) redirect(`/konsulta/${token}?video=gone#video`);
+  const end = new Date(picked.getTime() + (await videoCallMinutes()) * 60_000);
+  if (await videoClash(picked, end, session.id)) redirect(`/konsulta/${token}?video=gone#video`);
+  const soon = picked.getTime() - Date.now() < 2 * 3_600_000;
+  await db.consultSession.update({
+    where: { id: session.id },
+    data: { videoStatus: "CONFIRMED", videoAt: picked, videoEndAt: end, videoOptions: null, videoNoteEnc: null, videoRemindedAt: soon ? new Date() : null },
+  });
+  await requestConsultPayment(session.id, "VIDEO", (await consultFees()).videoAddon);
+  await audit({ action: "UPDATE", entity: "ConsultSession", entityId: session.id, detail: "patient agreed to a video call time" });
+  await notifyPatientConsult(session.id, "video").catch(() => undefined);
+  await notifyDoctorVideo(session.id, "picked");
+  redirect(`/konsulta/${token}?video=ok#video`);
+}
+
+/** None of Doc's times work: the patient says when they can, the held times are released, and Doc offers new ones. */
+export async function askOtherVideoTime(token: string, formData: FormData) {
+  const session = await sessionForPatient(token);
+  if (!session || session.videoStatus !== "PROPOSED") redirect(`/konsulta/${token}#video`);
+  const note = z.string().trim().min(1).max(500).safeParse(formData.get("note"));
+  if (!note.success) redirect(`/konsulta/${token}?video=note#video`);
+  await db.consultSession.update({ where: { id: session.id }, data: { videoStatus: "DECLINED", videoOptions: null, videoNoteEnc: encrypt(note.data) } });
+  await audit({ action: "UPDATE", entity: "ConsultSession", entityId: session.id, detail: "patient asked for another video call time" });
+  await notifyDoctorVideo(session.id, "other-time");
+  redirect(`/konsulta/${token}?video=asked#video`);
 }
