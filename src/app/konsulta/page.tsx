@@ -8,13 +8,24 @@ import { consultFees, peso } from "@/lib/consult/payment";
 import { KonsultaShell } from "./Shell";
 import { InstallApp } from "./InstallApp";
 import { MyConsults } from "./MyConsults";
+import { clinicHoursText, replyClinicHours, replyPromiseText, videoCallMinutes } from "@/lib/consult/schedule";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
   const { error, m } = await searchParams;
-  const [open, doctor, feeNote, phone, fees] = await Promise.all([consultOpen(), consultDoctorName(), getSetting("consultFeeNote"), getSetting("clinicPhone"), consultFees()]);
+  const [open, doctor, feeNote, phone, fees, replyHours, videoMin, rules] = await Promise.all([
+    consultOpen(),
+    consultDoctorName(),
+    getSetting("consultFeeNote"),
+    getSetting("clinicPhone"),
+    consultFees(),
+    replyClinicHours(),
+    videoCallMinutes(),
+    db.scheduleRule.findMany(),
+  ]);
+  const hoursText = clinicHoursText(rules);
 
   if (!open) {
     return (
@@ -52,8 +63,25 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
         <ol className="space-y-1 text-sm">
           <li>1. Ikuwento sa AI assistant ang inyong concern. Puwedeng mag-attach ng picture o lab result.</li>
           <li>2. Pindutin ang <b>Ipadala kay Doc</b>.</li>
-          <li>3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}.</li>
+          <li>
+            3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}, <b>{replyPromiseText(replyHours)}</b>
+            {fees.chat > 0 ? " matapos ma-confirm ang bayad" : " matapos ninyong ipadala"}. Kasama na rito ang e-reseta kung kailangan.
+          </li>
         </ol>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <p className="font-semibold">⏰ Kailan sasagot si Doc?</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            <li>
+              <b>Chat lang:</b> ipapakita sa inyong konsulta page ang eksaktong petsa at oras kung kailan asahan ang sagot at e-reseta.
+            </li>
+            <li>
+              <b>Kung kailangan ng video call:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
+              puwede sa inyo (o sasabihin kung kailan kayo puwede). Kapag pareho na kayong payag, ite-text o ie-email namin ang petsa at oras, may paalala pa bago
+              ang call.
+            </li>
+          </ul>
+          {hoursText && <p className="mt-1 text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc, kaya sa mga oras na ito siya sumasagot online.</p>}
+        </div>
         {(fees.chat > 0 || fees.videoAddon > 0) && (
           <div className="rounded-lg border border-brand-200 bg-brand-50/60 p-3 text-sm">
             <p className="font-semibold">💳 Bayad (GCash)</p>

@@ -8,6 +8,7 @@ import { addDays, manilaDateString, manilaToUtc, todayManila } from "./time";
 import { openSlots } from "./slots";
 import { ACTIVE_APPOINTMENT_STATUSES } from "./constants";
 import { getOpenSlots } from "./booking";
+import { konsultaVideoBusy } from "./consult/schedule";
 import { testimonialName } from "./followup";
 import { inquiryNote, spreadSlots, type LandingInquiry } from "./funnel";
 import { LANDING_PAGE_LABELS, type LandingPageId } from "./landing-content";
@@ -153,7 +154,9 @@ export async function bookableDays(consultationTypeId: string, days = BOOKING_DA
   const today = todayManila(now);
   const last = addDays(today, days - 1);
   // One read of the schedule, closed dates and busy times for the whole range (not one set per day).
-  const [rules, blocked, appts, external] = await Promise.all([
+  const rangeFrom = manilaToUtc(today, "00:00");
+  const rangeTo = manilaToUtc(addDays(last, 1), "00:00");
+  const [rules, blocked, appts, external, video] = await Promise.all([
     db.scheduleRule.findMany(),
     db.blockedDate.findMany({ where: { date: { gte: today, lte: last } } }),
     db.appointment.findMany({
@@ -164,8 +167,9 @@ export async function bookableDays(consultationTypeId: string, days = BOOKING_DA
       where: { startAt: { lt: manilaToUtc(addDays(last, 1), "00:00") }, endAt: { gt: manilaToUtc(today, "00:00") } },
       select: { startAt: true, endAt: true },
     }),
+    konsultaVideoBusy(rangeFrom, rangeTo),
   ]);
-  const busy = [...appts, ...external];
+  const busy = [...appts, ...external, ...video];
   const blockedDates = blocked.map((b) => b.date);
   const out: BookableDay[] = [];
   for (let i = 0; i < days; i++) {

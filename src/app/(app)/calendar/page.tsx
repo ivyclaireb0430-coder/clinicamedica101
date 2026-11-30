@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/session";
 import { addDays, formatDate, formatTime, manilaDateString, manilaToUtc, startOfWeek, todayManila } from "@/lib/time";
 import { appointmentStatusLabel } from "@/lib/constants";
 import { PageHeader, StatusBadge } from "@/components/ui";
+import { VIDEO_HOLD_STATUSES, parseVideoOptions } from "@/lib/consult/schedule";
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ date?: string; view?: string }> }) {
   await requirePermission("booking:read");
@@ -14,7 +15,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const days = week ? 7 : 1;
   const to = addDays(from, days);
 
-  const [appointments, busy, blocked] = await Promise.all([
+  const [appointments, busy, blocked, offers, videoCalls] = await Promise.all([
     db.appointment.findMany({
       where: { startAt: { gte: manilaToUtc(from, "00:00"), lt: manilaToUtc(to, "00:00") }, status: { notIn: ["RESCHEDULED"] } },
       orderBy: { startAt: "asc" },
@@ -25,6 +26,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       orderBy: { startAt: "asc" },
     }),
     db.blockedDate.findMany({ where: { date: { gte: from, lt: to } } }),
+    db.consultSession.findMany({ where: { videoStatus: "PROPOSED", status: { in: VIDEO_HOLD_STATUSES } }, select: { id: true, firstName: true, videoOptions: true } }),
+    // Doc's online konsulta video calls hold their time like an appointment.
+    db.consultSession.findMany({
+      where: { videoStatus: "CONFIRMED", videoAt: { gte: manilaToUtc(from, "00:00"), lt: manilaToUtc(to, "00:00") }, status: { in: VIDEO_HOLD_STATUSES } },
+      orderBy: { videoAt: "asc" },
+      select: { id: true, firstName: true, lastName: true, videoAt: true, videoEndAt: true },
+    }),
   ]);
 
   const dayList = Array.from({ length: days }, (_, i) => addDays(from, i));
@@ -49,6 +57,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         {dayList.map((d) => {
           const dayAppts = appointments.filter((a) => manilaDateString(a.startAt) === d);
           const dayBusy = busy.filter((b) => manilaDateString(b.startAt) === d);
+          const dayVideo = videoCalls.filter((v) => v.videoAt && manilaDateString(v.videoAt) === d);
+          const dayHolds = offers.flatMap((o) => parseVideoOptions(o.videoOptions).filter((t) => manilaDateString(t) === d).map((t) => ({ ...o, at: t })));
           const block = blocked.find((b) => b.date === d);
           return (
             <div key={d} className={week ? "card p-2" : ""}>
@@ -71,12 +81,33 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     </Link>
                   </li>
                 ))}
+                {dayVideo.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/consults/${v.id}`} className={`block rounded-lg border border-sky-300 bg-sky-50 hover:border-brand-500 ${week ? "p-2 text-xs" : "card p-3"}`}>
+                      <span className="font-medium">
+                        {formatTime(v.videoAt!)}
+                        {v.videoEndAt && <>–{formatTime(v.videoEndAt)}</>}
+                      </span>
+                      <div>
+                        {v.firstName} {v.lastName}
+                      </div>
+                      <div className="muted text-xs">📹 Online konsulta video call</div>
+                    </Link>
+                  </li>
+                ))}
+                {dayHolds.map((h) => (
+                  <li key={`${h.id}-${h.at.toISOString()}`}>
+                    <Link href={`/consults/${h.id}`} className="block rounded-lg border border-dashed border-sky-300 p-2 text-xs text-sky-800">
+                      {formatTime(h.at)} · 📹 Naka-hold: video call na inalok kay {h.firstName}, hinihintay pumili
+                    </Link>
+                  </li>
+                ))}
                 {dayBusy.map((b) => (
                   <li key={b.id} className="rounded-lg border border-dashed border-slate-300 p-2 text-xs text-slate-500">
                     {formatTime(b.startAt)}–{formatTime(b.endAt)} · Busy (Google Calendar)
                   </li>
                 ))}
-                {!week && dayAppts.length === 0 && dayBusy.length === 0 && <li className="muted">Walang appointments.</li>}
+                {!week && dayAppts.length === 0 && dayBusy.length === 0 && dayVideo.length === 0 && dayHolds.length === 0 && <li className="muted">Walang appointments.</li>}
               </ul>
             </div>
           );

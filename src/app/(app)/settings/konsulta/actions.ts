@@ -76,3 +76,22 @@ export async function saveKonsultaPayment(formData: FormData) {
   revalidatePath("/settings/konsulta");
   redirect("/settings/konsulta?saved=1#bayad");
 }
+
+/** How soon Doc replies to chat-only konsulta (clinic hours) and how long one video call slot is. */
+export async function saveKonsultaTiming(formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const parsed = z
+    .object({ consultReplyHours: z.coerce.number().int().min(1).max(72), consultVideoMin: z.coerce.number().int().min(10).max(120) })
+    .safeParse({ consultReplyHours: formData.get("consultReplyHours"), consultVideoMin: formData.get("consultVideoMin") });
+  if (!parsed.success) redirect("/settings/konsulta?error=timing#oras");
+  for (const [k, v] of Object.entries(parsed.data)) await setSetting(k as Parameters<typeof setSetting>[0], String(v));
+  await audit({
+    userId: user.id,
+    action: "UPDATE",
+    entity: "Setting",
+    entityId: "konsulta-timing",
+    detail: `konsulta reply within ${parsed.data.consultReplyHours} clinic hours, video call ${parsed.data.consultVideoMin} min`,
+  });
+  revalidatePath("/settings/konsulta");
+  redirect("/settings/konsulta?saved=1#oras");
+}
