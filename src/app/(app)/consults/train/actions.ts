@@ -7,9 +7,9 @@ import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/session";
 import { redact } from "@/lib/messenger/ai";
 import { aiApiKey } from "@/lib/messenger/ai-context";
-import { decideConsultReply, medicineProblems, type ConsultLessonText } from "@/lib/consult/ai";
+import { CONSULT_LESSON_KINDS, decideConsultReply, medicineProblems, type ConsultLessonText } from "@/lib/consult/ai";
 import { docTrainerTurn } from "@/lib/consult/trainer";
-import { consultDoctorName, consultProfile, loadConsultLessons, takeConsultQuota } from "@/lib/consult/store";
+import { consultDoctorName, consultProfile, loadConsultLessons, MAX_CONSULT_LESSONS, takeConsultQuota } from "@/lib/consult/store";
 
 const line = z.object({ from: z.enum(["doctor", "ai"]), text: z.string().max(8000) });
 
@@ -48,9 +48,12 @@ export async function trainDocAiTurn(input: { history: unknown }): Promise<DocTu
 
 export async function saveDocLesson(input: { kind: string; text: string }) {
   const user = await requirePermission("consult:train");
-  const parsed = z.object({ kind: z.enum(["STYLE", "QUESTION", "ADVICE", "FACT"]), text: z.string().trim().min(3).max(400) }).safeParse(input);
+  const parsed = z.object({ kind: z.enum(CONSULT_LESSON_KINDS), text: z.string().trim().min(3).max(400) }).safeParse(input);
   if (!parsed.success) return { error: "Hindi ma-save ang aral." };
   if (medicineProblems(parsed.data.text).length) return { error: "Hindi puwedeng ituro sa AI ang gamot o dose. Si Doc lang ang nagre-reseta." };
+  if ((await db.consultLesson.count()) >= MAX_CONSULT_LESSONS) {
+    return { error: `Puno na ang ${MAX_CONSULT_LESSONS} na natutunan. Alisin muna ang mga luma o magkapareho sa listahan sa ibaba, o pagsamahin sa isang aral.` };
+  }
   const lesson = await db.consultLesson.create({ data: { kind: parsed.data.kind, text: redact(parsed.data.text) } });
   await audit({ userId: user.id, action: "CREATE", entity: "ConsultLesson", entityId: lesson.id });
   revalidatePath("/consults/train");

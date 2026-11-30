@@ -9,6 +9,7 @@ import {
   isConsultEmergency,
   lessonsText,
   medicineProblems,
+  summarySystemPrompt,
   type ConsultProfile,
 } from "@/lib/consult/ai";
 import { cleanDocLessons, editLessonStarter } from "@/lib/consult/trainer";
@@ -165,5 +166,26 @@ describe("Messenger link to online konsulta", () => {
     const r = await handleMessage(ctx({ consultUrl: "https://x.test/konsulta?m=t" }), { step: "IDLE" }, { text: "masakit tiyan ko tuwing gabi" }, d);
     expect(d.handoff).toHaveBeenCalled();
     expect(r.replies.at(-1)?.button?.url).toBe("https://x.test/konsulta?m=t");
+  });
+});
+
+describe("Doc's diagnostic reasoning lessons", () => {
+  const dx = { kind: "DIAGNOSIS" as const, text: "Kapag ubo ng higit 2 linggo, may pagpapayat at pawis sa gabi: iniisip ko ang TB, itanong ang exposure." };
+
+  it("can be saved from the trainer, but not with a medicine in it", () => {
+    expect(cleanDocLessons([dx], [])).toEqual([dx]);
+    expect(cleanDocLessons([{ kind: "DIAGNOSIS", text: "Kapag UTI, bigyan ng ciprofloxacin." }], [])).toEqual([]);
+  });
+
+  it("is given to the AI as private reasoning, never to be told to the patient", () => {
+    const text = lessonsText([dx]);
+    expect(text).toContain("PRIVATE");
+    expect(text).toContain("never tell the patient a diagnosis");
+    expect(text).toContain(dx.text);
+  });
+
+  it("guides the doctor's summary and draft, while the patient chat still blocks diagnosis guesses", () => {
+    expect(summarySystemPrompt("Dr. Lim")).toContain("diagnostic reasoning");
+    expect(consultReplyProblems("Malamang na may TB po kayo.")).toContain("diagnosis guess");
   });
 });

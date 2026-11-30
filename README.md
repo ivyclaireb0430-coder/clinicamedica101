@@ -35,7 +35,7 @@ on under More → Online konsulta settings (with the doctor's consent confirmed)
   and approves. Only then does the patient get a text/email/Messenger link to read it. The doctor can also ask the patient
   a follow-up question or close the konsulta without a reply.
 - The patient's link only opens in the browser that started it, or after typing the same mobile number.
-- **Turuan si Doc AI** (`/consults/train`): chat to teach the AI the doctor's style, questions and general advice; lessons
+- **Turuan si Doc AI** (`/consults/train`): chat to teach the AI the doctor's style, questions, diagnostic reasoning (used for her questions and her private summary and draft, never told to the patient by the AI) and general advice; lessons
   are saved only on "Tandaan" and never include medicines or doses. After sending an edited reply the doctor can teach
   the AI from the difference between its draft and her final message.
 - Messenger: when the konsulta is open, the menu gets "Online konsulta" and health questions get a button to it.

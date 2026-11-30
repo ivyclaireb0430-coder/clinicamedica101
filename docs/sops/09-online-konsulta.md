@@ -8,7 +8,8 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 1. Kunin ang **pahintulot ni Doc** na gamitin ang pangalan at estilo niya.
 2. **More → Online konsulta settings:** ilagay ang PRC license no. at PTR, fee note, at i-check ang consent ni Doc.
 3. **Konsulta → Turuan si Doc AI:** i-paste ang 5 hanggang 10 sample na sagot ni Doc (tanggalin ang pangalan ng pasyente),
-   ang mga tanong na lagi niyang tinatanong, at ang general advice niya. Pindutin ang **Tandaan** sa tama.
+   ang mga tanong na lagi niyang tinatanong, kung paano siya mag-diagnose (**Diagnosis ni Doc**), at ang general advice niya. Pindutin ang **Tandaan** sa tama.
+   Ang "Diagnosis ni Doc" ay ginagamit ng AI para pumili ng tamang tanong at para sa summary at draft na para kay Doc lang. Hindi ito sinasabi ng AI sa pasyente; si Doc pa rin ang nag-a-approve bago may makarating sa pasyente.
 4. Subukan: "Paano mo sasagutin ang ..." sa Turuan si Doc AI, at isang test konsulta sa sariling phone.
 5. I-check ang **Bukas ang online konsulta** at Save.
 
