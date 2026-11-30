@@ -1,7 +1,7 @@
 import { requirePermission } from "@/lib/session";
 import { BackLink, PageHeader } from "@/components/ui";
 import { aiApiKey } from "@/lib/messenger/ai-context";
-import { consultDoctorName, loadConsultLessons } from "@/lib/consult/store";
+import { consultDoctorName, loadConsultLessons, MAX_CONSULT_LESSONS } from "@/lib/consult/store";
 import { editLessonStart } from "../actions";
 import { deleteDocLesson } from "./actions";
 import { DocTrainerChat } from "./DocTrainerChat";
@@ -33,7 +33,12 @@ export default async function DocTrainPage({ searchParams }: { searchParams: Pro
         {aiReady ? <DocTrainerChat doctor={doctor} starter={starter} /> : <p className="text-sm">Wala pang AI API key. Ilagay muna ito sa <a className="underline" href="/settings/messenger">Messenger settings</a>.</p>}
       </section>
       <section className="card text-sm">
-        <h2 className="mb-2 font-semibold">Mga natutunan ng AI ({lessons.length})</h2>
+        <h2 className="mb-2 font-semibold">Mga natutunan ng AI ({lessons.length} / {MAX_CONSULT_LESSONS})</h2>
+        {lessons.length >= MAX_CONSULT_LESSONS - 30 && (
+          <p className="mb-2 rounded bg-amber-50 p-2 text-amber-900">
+            Malapit na o puno na. Alisin ang mga luma, mali o magkapareho, o pagsamahin ang magkakaugnay (hal. isang aral kada concern) para may lugar pa sa bago.
+          </p>
+        )}
         {lessons.length === 0 && <p className="muted">Wala pa. Ang mga pinindot ninyong &quot;Tandaan&quot; ay lalabas dito.</p>}
         <ul className="divide-y divide-slate-100">
           {sorted.map((l) => (

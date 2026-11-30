@@ -51,8 +51,11 @@ export async function takeConsultQuota(): Promise<boolean> {
 
 export type ConsultLessonRow = { id: string; kind: ConsultLessonKind; text: string; createdAt: Date };
 
+/** Most lessons the AI reads. Saving stops at this number instead of silently leaving the newest ones out. */
+export const MAX_CONSULT_LESSONS = 300;
+
 export async function loadConsultLessons(): Promise<ConsultLessonRow[]> {
-  const rows = await db.consultLesson.findMany({ orderBy: { createdAt: "asc" }, take: 300 });
+  const rows = await db.consultLesson.findMany({ orderBy: { createdAt: "asc" }, take: MAX_CONSULT_LESSONS });
   return rows.map((r) => ({ ...r, kind: (["STYLE", "QUESTION", "ADVICE", "FACT"].includes(r.kind) ? r.kind : "STYLE") as ConsultLessonKind }));
 }
 
