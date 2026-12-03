@@ -37,7 +37,7 @@ function AddInfo({ token, doctor, notice, answered }: { token: string; doctor: s
     <form action={addConsultInfo.bind(null, token)} className="card mb-3 space-y-2 text-sm" id="dagdag">
       <p className="font-semibold">{answered ? `May tanong o dagdag pa para kay ${doctor}?` : "May nakalimutan po ba? Idagdag dito"}</p>
       <p className="text-xs text-slate-600">
-        Diretso po ito kay {doctor}, hindi sa AI. {answered ? "Babasahin niya ito at sasagot kung kailangan." : "Babasahin niya ito kasama ng inyong kuwento."} Bukas ang
+        Diretso po ito kay {doctor}. {answered ? "Babasahin niya ito at sasagot kung kailangan." : "Babasahin niya ito kasama ng inyong kuwento."} Bukas ang
         konsulta hanggang isara ito ni {doctor}.
       </p>
       {msg && <p className={`rounded p-2 ${msg.tone}`}>{msg.text}</p>}
@@ -203,10 +203,10 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     );
   const header = (
     <div className="card mb-3 flex items-center gap-3 p-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">🤖</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">📝</span>
       <div className="min-w-0 text-sm">
-        <p className="font-semibold">{doctor} AI</p>
-        <p className="text-xs text-slate-500">Sinanay ni Doc mismo. Si {doctor} ang magbabasa ng usapan at magbibigay ng reseta.</p>
+        <p className="font-semibold">Secretary ni {doctor}</p>
+        <p className="text-xs text-slate-500">Itinatala ang mga tanong ni Doc. Si {doctor} ang magbabasa ng usapan at magbibigay ng assessment at reseta.</p>
       </div>
     </div>
   );
@@ -218,7 +218,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         {video}
         {payments}
         {header}
-        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} />
+        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} wantsVideo={session.wantsVideo} />
       </KonsultaShell>
     );
   }
@@ -234,7 +234,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       {session.status === "EMERGENCY" && (
         <div className="card mb-3 space-y-2 border-red-300 bg-red-50 text-red-900">
           <h1 className="text-lg font-bold">🚑 Pumunta po agad sa pinakamalapit na ER o tumawag sa 911</h1>
-          <p className="text-sm">Hindi na po itutuloy ng AI assistant ang konsultang ito. Naabisuhan na si {doctor}.</p>
+          <p className="text-sm">Hindi na po itutuloy online ang konsultang ito. Naabisuhan na si {doctor}.</p>
           <p className="text-sm">Crisis hotline (NCMH): 1553, 0917 899 8727, 0966 351 4518 (24 oras).</p>
         </div>
       )}
@@ -336,7 +336,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         <div className="mt-2 space-y-2">
           {lines.map((l, i) => (
             <p key={i} className={l.from === "patient" ? "text-right" : ""}>
-              <span className="text-xs text-slate-500">{l.from === "patient" ? "Kayo" : l.from === "system" ? "Paalala" : l.from === "doctor" ? doctor : "AI assistant"}: </span>
+              <span className="text-xs text-slate-500">{l.from === "patient" ? "Kayo" : l.from === "system" ? "Paalala" : l.from === "doctor" ? doctor : "Secretary ni Doc"}: </span>
               <span className="whitespace-pre-wrap">{l.text}</span>
             </p>
           ))}

@@ -91,7 +91,7 @@ export function PaymentCard({
           </form>
           <p className="text-xs text-slate-500">
             {payFirst
-              ? "Libre ang pakikipag-usap sa AI. Babasahin at sasagutin ni Doc ang inyong konsulta kapag na-confirm na ang bayad."
+              ? "Libre ang pagkukuwento sa secretary ni Doc. Babasahin at sasagutin ni Doc ang inyong konsulta kapag na-confirm na ang bayad."
               : "Puwedeng bayaran ngayon o habang hinihintay ang sagot ni Doc."}
           </p>
         </>

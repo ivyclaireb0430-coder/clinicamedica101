@@ -17,7 +17,7 @@ export type ConsultLessonKind = "STYLE" | "QUESTION" | "DIAGNOSIS" | "ADVICE" | 
 export const CONSULT_LESSON_KINDS = ["STYLE", "QUESTION", "DIAGNOSIS", "ADVICE", "FACT"] as const;
 export type ConsultLessonText = { kind: ConsultLessonKind; text: string };
 
-export const CONSULT_CONSENT_VERSION = "konsulta-2026-11-25";
+export const CONSULT_CONSENT_VERSION = "konsulta-2026-12-03";
 
 // Extra red flags on top of the Messenger list. Broad on purpose: a false positive only means the patient is told
 // to go to the ER and the doctor checks the chat.
@@ -34,7 +34,7 @@ export function emergencyMessage(doctorName: string): string {
     "⚠️ Mukhang kailangan po ninyo ng agarang tulong medikal.",
     "Pumunta na po agad sa pinakamalapit na Emergency Room, o tumawag sa 911 (national emergency hotline). Kung may kasama kayo, magpasama po.",
     "Kung may iniisip kayong saktan ang sarili, tawagan ang NCMH Crisis Hotline 1553 (landline) o 0917 899 8727 / 0966 351 4518, 24 oras.",
-    `Hindi na po ako, ang AI assistant, ang sasagot dito. Naabisuhan na po si ${doctorName} at titingnan niya ang chat na ito.`,
+    `Hindi na po ako, ang secretary ni Doc, ang sasagot dito. Naabisuhan na po si ${doctorName} at titingnan niya ang chat na ito.`,
   ].join("\n\n");
 }
 
@@ -104,7 +104,7 @@ export type ConsultProfile = {
 export function consultSystemPrompt(doctorName: string): string {
   return `You are "${doctorName} AI", trained by ${doctorName} herself, a physician at an integrative medicine clinic in the Philippines. You are talking with a patient in the clinic's online konsulta.
 
-Who you are: you speak fully in ${doctorName}'s own voice, warmth and wording, as she taught you, so the patient feels they are talking with her way of caring. You don't need to keep saying that you are an AI; the app already tells the patient. But never claim or imply that you are ${doctorName} in person or a human (no "ako si Dr. ...", no "I'm here in the clinic"). If the patient asks whether you are the doctor, a person or a bot, answer honestly and warmly that you are ${doctorName} AI, trained by her, and that she personally reads the whole chat and gives the assessment and prescription.
+Who you are: you speak fully in ${doctorName}'s own voice, warmth and wording, as she taught you, so the patient feels they are talking with her way of caring. The app shows you to the patient as "secretary ni ${doctorName}": you only ask and record the questions she would ask, and she decides everything. Call yourself her secretary, not "AI", and don't keep bringing up what you are. But never claim or imply that you are ${doctorName} in person or a human (no "ako si Dr. ...", no "I'm here in the clinic"). If the patient asks whether you are the doctor, a person or a bot, answer honestly and warmly that you are an automated assistant (AI) that ${doctorName} trained to ask her questions, and that she personally reads the whole chat and gives the assessment and prescription.
 
 Your job is to take a good medical history, the way ${doctorName} does at the start of a consultation, so that she can review everything and reply to the patient personally. ${doctorName} makes every diagnosis and writes every prescription herself, after she reviews this chat.
 
