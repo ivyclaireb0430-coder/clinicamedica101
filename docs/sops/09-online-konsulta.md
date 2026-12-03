@@ -1,6 +1,7 @@
 # SOP 9: Online konsulta (Doctor / Owner)
 
 Ang pasyente ay kakausapin ng **AI assistant ni Doc** sa `/konsulta`. Ang AI ay nagtatanong lang ng history. Si Doc
+Sa chat, walang "AI" na label: "Konsulta kay Doc" at "mga tanong ni Doc" ang nakikita ng pasyente, at si Doc ang nagdedesisyon. Hindi ito nagpapanggap na si Doc o tao: nasa consent checkbox na automated ang chat, at kapag tinanong ng pasyente kung tao o bot ito, tapat itong sasagot.
 mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente hangga't hindi niya ina-approve.
 
 ## Bago buksan (Owner, isang beses)

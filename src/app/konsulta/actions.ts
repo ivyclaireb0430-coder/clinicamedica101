@@ -41,7 +41,7 @@ const startSchema = z.object({
   sex: z.enum(["FEMALE", "MALE", "OTHER", "UNDISCLOSED"]),
   m: z.string().max(120).optional(),
   consentPrivacy: z.literal("on", { errorMap: () => ({ message: "Kailangan ang privacy consent" }) }),
-  consentAi: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon na AI assistant ang kausap" }) }),
+  consentAi: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa paalala tungkol sa chat" }) }),
   consentEmergency: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa emergency notice" }) }),
 });
 
@@ -99,7 +99,7 @@ export async function startConsult(formData: FormData) {
   await addConsultMessage(
     session.id,
     "AI",
-    `Hi ${d.firstName}! Kumusta po kayo? Ito po ang ${doctor} AI, sinanay ni Doc mismo. Ikuwento lang po ninyo ang inyong nararamdaman, at babasahin ito ni ${doctor} bago siya sumagot at magreseta. Ano po ang pangunahing nararamdaman ninyo ngayon, at kailan po ito nagsimula?`,
+    `Hi ${d.firstName}! Kumusta po kayo? Ikuwento lang po ninyo ang inyong nararamdaman, at babasahin ito ni ${doctor} bago siya sumagot at magreseta. Ano po ang pangunahing nararamdaman ninyo ngayon, at kailan po ito nagsimula?`,
   );
   await setConsultCookie(session.id);
   redirect(`/konsulta/${session.token}`);

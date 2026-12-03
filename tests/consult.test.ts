@@ -157,7 +157,7 @@ describe("Messenger link to online konsulta", () => {
   it("sends the konsulta button and says the doctor prescribes", async () => {
     const r = await handleMessage(ctx({ consultUrl: "https://x.test/konsulta?m=t", doctorName: "Dr. Irene Lim" }), { step: "IDLE" }, { payload: "MENU_CONSULT" }, deps());
     expect(r.replies[0].button?.url).toBe("https://x.test/konsulta?m=t");
-    expect(r.replies[0].text).toMatch(/AI assistant po ni Dr\. Irene Lim/);
+    expect(r.replies[0].text).toMatch(/mga tanong ni Dr\. Irene Lim/);
     expect(r.replies[0].text).toMatch(/reseta/);
   });
 
