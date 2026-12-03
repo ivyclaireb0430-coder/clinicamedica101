@@ -39,10 +39,9 @@ const startSchema = z.object({
   email: z.string().trim().max(120).optional(),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ilagay ang birthday"),
   sex: z.enum(["FEMALE", "MALE", "OTHER", "UNDISCLOSED"]),
-  choice: z.enum(["CHAT", "VIDEO"], { errorMap: () => ({ message: "Pumili po: chat lang o may video call kay Doc" }) }),
   m: z.string().max(120).optional(),
   consentPrivacy: z.literal("on", { errorMap: () => ({ message: "Kailangan ang privacy consent" }) }),
-  consentAi: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon tungkol sa secretary ni Doc" }) }),
+  consentAi: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa paalala tungkol sa chat" }) }),
   consentEmergency: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa emergency notice" }) }),
 });
 
@@ -60,10 +59,7 @@ export async function startConsult(formData: FormData) {
   if (!(await consultOpen())) redirect("/konsulta");
   const raw = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string" && v !== ""));
   const parsed = startSchema.safeParse(raw);
-  const back = (msg: string) =>
-    redirect(
-      `/konsulta?error=${encodeURIComponent(msg)}${raw.m ? `&m=${encodeURIComponent(String(raw.m))}` : ""}${raw.choice === "CHAT" || raw.choice === "VIDEO" ? `&choice=${raw.choice}` : ""}`,
-    );
+  const back = (msg: string) => redirect(`/konsulta?error=${encodeURIComponent(msg)}${raw.m ? `&m=${encodeURIComponent(String(raw.m))}` : ""}`);
   if (!parsed.success) back(parsed.error.issues[0].message);
   const d = parsed.data!;
   const mobile = normalizePhMobile(d.mobile);
@@ -93,8 +89,6 @@ export async function startConsult(formData: FormData) {
       email,
       birthDate: d.birthDate,
       sex: d.sex,
-      // Chosen up front, before the patient tells their concern; the video add-on is asked for when they send it to Doc.
-      wantsVideo: d.choice === "VIDEO",
       consentVersion: CONSULT_CONSENT_VERSION,
       consentAt: now,
     },
@@ -105,7 +99,7 @@ export async function startConsult(formData: FormData) {
   await addConsultMessage(
     session.id,
     "AI",
-    `Hi ${d.firstName}! Kumusta po kayo? Ako po ang secretary ni ${doctor}. Itatala ko po ang inyong kuwento, at si ${doctor} mismo ang babasa nito bago siya sumagot at magreseta. Ano po ang pangunahing nararamdaman ninyo ngayon, at kailan po ito nagsimula?`,
+    `Hi ${d.firstName}! Kumusta po kayo? Ikuwento lang po ninyo ang inyong nararamdaman, at babasahin ito ni ${doctor} bago siya sumagot at magreseta. Ano po ang pangunahing nararamdaman ninyo ngayon, at kailan po ito nagsimula?`,
   );
   await setConsultCookie(session.id);
   redirect(`/konsulta/${session.token}`);
@@ -163,13 +157,11 @@ export async function sendConsultMessage(token: string, text: string): Promise<C
   return { reply: decision.reply, readyForDoctor: decision.kind === "reply" && decision.readyForDoctor };
 }
 
-/** Sends the story to Doc. Chat only or with a video call was chosen on the start form (the patient can still switch here). */
-export async function submitConsultToDoctor(token: string, change?: "CHAT" | "VIDEO"): Promise<{ error?: string }> {
+export async function submitConsultToDoctor(token: string, choice: "CHAT" | "VIDEO" = "CHAT"): Promise<{ error?: string }> {
   const session = await sessionForPatient(token);
   if (!session) return { error: "Expired na po ang session. I-refresh ang page." };
   if (session.status !== "ACTIVE") return {};
-  if (change !== undefined && change !== "CHAT" && change !== "VIDEO") return { error: "Pumili po: chat lang o may video call." };
-  const choice = change ?? (session.wantsVideo ? "VIDEO" : "CHAT");
+  if (choice !== "CHAT" && choice !== "VIDEO") return { error: "Pumili po: chat lang o may video call." };
   const history = await loadConsultLines(session.id);
   if (!history.some((l) => l.from === "patient")) return { error: "Ikuwento muna po ang inyong concern." };
   const apiKey = await aiApiKey();

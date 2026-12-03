@@ -1,7 +1,7 @@
 # SOP 9: Online konsulta (Doctor / Owner)
 
 Ang pasyente ay kakausapin ng **AI assistant ni Doc** sa `/konsulta`. Ang AI ay nagtatanong lang ng history. Si Doc
-Sa pasyente, "secretary ni Doc" ang tawag dito (hindi "AI"): itinatala lang nito ang mga tanong ni Doc, at si Doc ang nagdedesisyon. Kapag tinanong ng pasyente kung tao o bot ito, tapat itong sasagot.
+Sa chat, walang "AI" na label: "Konsulta kay Doc" at "mga tanong ni Doc" ang nakikita ng pasyente, at si Doc ang nagdedesisyon. Hindi ito nagpapanggap na si Doc o tao: nasa consent checkbox na automated ang chat, at kapag tinanong ng pasyente kung tao o bot ito, tapat itong sasagot.
 mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente hangga't hindi niya ina-approve.
 
 ## Bago buksan (Owner, isang beses)
@@ -26,7 +26,7 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 
 ## Pagkatapos ipadala ng pasyente
 
-- Sa simula pa lang, bago magkuwento, pipili ang pasyente: **Chat lang** o **May video call kay Doc** (puwede pang palitan bago ipadala; kasama na sa babayaran ang dagdag para sa video). Kapag video, may "📹 Gusto ng video call" sa listahan: mag-alok ng mga oras sa page ng pasyente.
+- Bago ipadala, pipili ang pasyente: **Chat lang** o **May video call kay Doc** (kasama na sa babayaran ang dagdag para sa video). Kapag video, may "📹 Gusto ng video call" sa listahan: mag-alok ng mga oras sa page ng pasyente.
 - Puwede pang **magdagdag ng nakalimutan** ang pasyente (text o picture/PDF), diretso kay Doc at hindi sa AI, hanggang **isara ni Doc** ang konsulta. Naka-highlight na "Dagdag" ito sa usapan; hindi ito kasama sa AI summary.
 - Kapag may dagdag pagkatapos ninyong sumagot, lalabas ito sa tab na **May dagdag ang pasyente** (at sa badge ng Konsulta). Sagutin sa **Mensahe sa pasyente**, o pindutin ang **Nabasa ko na**.
 - Kapag tapos na: **Isara ang konsulta**. Makikita pa rin ng pasyente ang sagot at e-reseta, pero hindi na siya makakapagdagdag.

@@ -13,8 +13,8 @@ import { clinicHoursText, replyClinicHours, replyPromiseText, videoCallMinutes }
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string; choice?: string }> }) {
-  const { error, m, choice } = await searchParams;
+export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
+  const { error, m } = await searchParams;
   const [open, doctor, feeNote, phone, fees, replyHours, videoMin, rules] = await Promise.all([
     consultOpen(),
     consultDoctorName(),
@@ -53,19 +53,18 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-2xl text-white" aria-hidden="true">🩺</span>
           <div>
             <h1 className="text-xl font-bold leading-tight">Online konsulta</h1>
-            <p className="text-sm text-slate-600">kay {doctor}, sa tulong ng kanyang secretary</p>
+            <p className="text-sm text-slate-600">kay {doctor}</p>
           </div>
         </div>
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <b>Paalala:</b> Ang unang magtatanong sa inyo ay ang <b>secretary ni Doc</b>, para maitala ang inyong kuwento. Hindi siya ang magdedesisyon:
-          babasahin ni {doctor} mismo ang buong usapan, at <b>si {doctor} ang magbibigay ng assessment at reseta</b> kung kailangan.
+          <b>Paano ito gumagana:</b> Gaya ng routine interview sa clinic bago kayo makita ni Doc, sasagutin muna ninyo sa chat ang mga tanong ni Doc tungkol sa inyong nararamdaman. Pagkatapos, babasahin ni {doctor}
+          mismo ang buong usapan, at <b>siya ang magbibigay ng assessment at reseta</b> kung kailangan.
         </div>
         <ol className="space-y-1 text-sm">
-          <li>1. Piliin kung chat lang o may video call kay Doc, at punan ang form sa ibaba.</li>
-          <li>2. Ikuwento sa secretary ni Doc ang inyong concern. Puwedeng mag-attach ng picture o lab result.</li>
-          <li>3. Pindutin ang <b>Ipadala kay Doc</b>.</li>
+          <li>1. Sagutin ang mga tanong ni Doc sa chat. Puwedeng mag-attach ng picture o lab result.</li>
+          <li>2. Pindutin ang <b>Ipadala kay Doc</b>, at piliin kung chat lang o may video call.</li>
           <li>
-            4. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}, <b>{replyPromiseText(replyHours)}</b>
+            3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}, <b>{replyPromiseText(replyHours)}</b>
             {fees.chat > 0 ? " matapos ma-confirm ang bayad" : " matapos ninyong ipadala"}. Kasama na rito ang e-reseta kung kailangan.
           </li>
         </ol>
@@ -76,7 +75,7 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
               <b>Chat lang:</b> ipapakita sa inyong konsulta page ang eksaktong petsa at oras kung kailan asahan ang sagot at e-reseta.
             </li>
             <li>
-              <b>Kung may video call:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
+              <b>Kung kailangan ng video call:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
               puwede sa inyo (o sasabihin kung kailan kayo puwede). Kapag pareho na kayong payag, ite-text o ie-email namin ang petsa at oras, may paalala pa bago
               ang call.
             </li>
@@ -88,9 +87,9 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
             <p className="font-semibold">💳 Bayad (GCash)</p>
             <ul className="mt-1 space-y-0.5">
               <li>Chat konsulta kay {doctor}: <b>{fees.chat ? peso(fees.chat) : "Libre"}</b></li>
-              {fees.videoAddon > 0 && <li>Kung may video call kay Doc: <b>{peso(fees.video)}</b> lahat (dagdag na {peso(fees.videoAddon)})</li>}
+              {fees.videoAddon > 0 && <li>Kung kailangan ng video call kay Doc: <b>{peso(fees.video)}</b> lahat (dagdag na {peso(fees.videoAddon)})</li>}
             </ul>
-            <p className="mt-1 text-xs text-slate-600">Ipapakita ang GCash QR pagkatapos ninyong ikuwento ang concern.</p>
+            <p className="mt-1 text-xs text-slate-600">Pipili kayo ng chat lang o may video call bago ipadala kay Doc. Ipapakita ang GCash QR pagkatapos ninyong magsimula.</p>
           </div>
         )}
         {feeNote && <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-900">{feeNote}</p>}
@@ -105,26 +104,6 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
       {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <form action={startConsult} className="card space-y-3">
-        <fieldset className="space-y-2">
-          <legend className="font-semibold">Paano po ninyo gustong makausap si {doctor}? *</legend>
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60">
-            <input type="radio" name="choice" value="CHAT" required className="mt-1" defaultChecked={choice === "CHAT"} />
-            <span>
-              <span className="block font-medium">💬 Chat lang ({fees.chat ? peso(fees.chat) : "Libre"})</span>
-              <span className="block text-xs text-slate-600">Babasahin ni Doc ang inyong kuwento, at dito niya ipapadala ang sagot at e-reseta.</span>
-            </span>
-          </label>
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60">
-            <input type="radio" name="choice" value="VIDEO" required className="mt-1" defaultChecked={choice === "VIDEO"} />
-            <span>
-              <span className="block font-medium">📹 May video call kay Doc ({fees.video ? peso(fees.video) : "Libre"})</span>
-              <span className="block text-xs text-slate-600">
-                Pagkatapos ng inyong kuwento, mag-aalok si Doc ng mga oras ({videoMin} minuto) at kayo ang pipili. Pagkatapos ng tawag, ipapadala niya ang sagot at
-                e-reseta.
-              </span>
-            </span>
-          </label>
-        </fieldset>
         <h2 className="font-semibold">Tungkol sa inyo</h2>
         {m && <input type="hidden" name="m" value={m} />}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -173,9 +152,9 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
           <label className="flex items-start gap-2">
             <input type="checkbox" name="consentAi" className="mt-1" required />
             <span>
-              Naiintindihan ko na ang secretary ni Doc na unang magtatanong sa akin ay automated na sistema ng clinic, hindi si {doctor} mismo, at na ang aking
-              mga sagot ay ipoproseso ng service provider ng clinic (Anthropic, sa labas ng Pilipinas) para lang sa konsultang ito. Ang assessment at reseta ay
-              manggagaling lang kay {doctor}.
+              Naiintindihan ko na ang mga tanong sa chat ay mula sa automated na sistema (AI) na sinanay ni {doctor}, hindi si {doctor} mismo habang nagcha-chat,
+              at na ang aking mga sagot ay ipoproseso ng service provider ng clinic (Anthropic, sa labas ng Pilipinas) para lang sa konsultang ito. Ang assessment
+              at reseta ay manggagaling lang kay {doctor}.
             </span>
           </label>
           <label className="flex items-start gap-2">

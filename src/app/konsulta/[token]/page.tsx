@@ -203,10 +203,10 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     );
   const header = (
     <div className="card mb-3 flex items-center gap-3 p-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">📝</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-sky-500 text-xl text-white" aria-hidden="true">🩺</span>
       <div className="min-w-0 text-sm">
-        <p className="font-semibold">Secretary ni {doctor}</p>
-        <p className="text-xs text-slate-500">Itinatala ang mga tanong ni Doc. Si {doctor} ang magbabasa ng usapan at magbibigay ng assessment at reseta.</p>
+        <p className="font-semibold">Konsulta kay {doctor}</p>
+        <p className="text-xs text-slate-500">Sagutin po ang mga tanong ni Doc. Si {doctor} mismo ang magbabasa at magbibigay ng assessment at reseta.</p>
       </div>
     </div>
   );
@@ -218,7 +218,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         {video}
         {payments}
         {header}
-        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} wantsVideo={session.wantsVideo} />
+        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} />
       </KonsultaShell>
     );
   }
@@ -336,7 +336,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         <div className="mt-2 space-y-2">
           {lines.map((l, i) => (
             <p key={i} className={l.from === "patient" ? "text-right" : ""}>
-              <span className="text-xs text-slate-500">{l.from === "patient" ? "Kayo" : l.from === "system" ? "Paalala" : l.from === "doctor" ? doctor : "Secretary ni Doc"}: </span>
+              <span className="text-xs text-slate-500">{l.from === "patient" ? "Kayo" : l.from === "system" ? "Paalala" : l.from === "doctor" ? doctor : "Tanong"}: </span>
               <span className="whitespace-pre-wrap">{l.text}</span>
             </p>
           ))}
