@@ -30,6 +30,12 @@ export function parseBotcakeInput(src: Record<string, unknown>): BotcakeInput | 
   return { id: id.slice(0, 64), text: text.slice(0, 2000), name: name && !/^\{\{.*\}\}$/.test(name) ? name.slice(0, 80) : undefined };
 }
 
+/** Which required fields are missing or still an unfilled {{variable}}, for troubleshooting. */
+export function missingFields(src: Record<string, unknown>): string[] {
+  const ok = (v: string | undefined) => Boolean(v) && !/^\{\{.*\}\}$/.test(v!);
+  return [ok(pick(src, ID_FIELDS)) ? "" : "psid", ok(pick(src, TEXT_FIELDS)) ? "" : "text"].filter(Boolean);
+}
+
 /** Stored as the conversation id so a Botcake contact never collides with a real Messenger PSID format check. */
 export function botcakeConversationId(id: string): string {
   return /^\d+$/.test(id) ? id : `bc_${createHash("sha256").update(id).digest("hex").slice(0, 24)}`;

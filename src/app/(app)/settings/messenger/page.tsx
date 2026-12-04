@@ -37,6 +37,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const smtpReady = Boolean(await loadSmtp());
   const appUrl = process.env.APP_URL ?? "https://your-domain";
   const bcKey = await botcakeKey();
+  const bcLast = parseLastCall(await getSetting("botcakeLastCall"));
   const bcUrl = bcKey ? `${appUrl.replace(/\/$/, "")}/api/webhooks/botcake?key=${bcKey}` : "";
 
   return (
@@ -218,6 +219,10 @@ export default async function MessengerSettings({ searchParams }: { searchParams
                 Ipadala ng Botcake (POST, JSON): <code>{'{"psid": "{{psid}}", "text": "{{last_user_input}}", "first_name": "{{first_name}}"}'}</code>. Ibabalik
                 ang sagot sa <code>messages</code> at sa <code>reply</code>.
               </p>
+              <p>
+                Huling tawag ng Botcake:{" "}
+                {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {LAST_CALL_LABELS[bcLast.result.split(":")[0]] ?? bcLast.result}{bcLast.result.startsWith("missing:") ? ` (${bcLast.result.slice(8)})` : ""}</b> : <b>wala pa</b>}
+              </p>
               <div className="flex gap-2">
                 <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Gumawa ng bagong link</button></form>
                 <form action={setBotcakeLink}><input type="hidden" name="on" value="0" /><button className="btn-secondary">I-off</button></form>
@@ -255,6 +260,23 @@ export default async function MessengerSettings({ searchParams }: { searchParams
       </div>
     </>
   );
+}
+
+const LAST_CALL_LABELS: Record<string, string> = {
+  ok: "✅ sumagot ang AI",
+  wrong_key: "❌ maling key (luma ang link sa Botcake)",
+  missing: "❌ walang laman na variable",
+  rate_limited: "⚠️ sobrang dami ng tawag mula sa iisang tao",
+  error: "❌ nagka-error sa app",
+};
+
+function parseLastCall(raw: string): { at: string; result: string; method: string } | null {
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v.at === "string" && typeof v.result === "string" ? { at: v.at, result: v.result, method: String(v.method ?? "") } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function WebhookStatus() {

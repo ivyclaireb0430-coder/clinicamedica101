@@ -18,6 +18,7 @@ export const SETTING_DEFAULTS = {
   aiUsage: "", // "YYYY-MM-DD:count"
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link
+  botcakeLastCall: "", // JSON {at, result}: the last call from Botcake, shown in Settings for troubleshooting (no message text)
   // Online konsulta with the doctor's AI assistant (/konsulta). Off until the doctor's consent is confirmed and she turns it on.
   consultEnabled: "0",
   consultDoctorName: "", // blank = the doctor name of the landing pages
