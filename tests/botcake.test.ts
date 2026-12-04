@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botcakeConversationId, botcakeResponse, keyMatches, newBotcakeKey, parseBotcakeInput } from "@/lib/messenger/botcake";
+import { missingFields, botcakeConversationId, botcakeResponse, keyMatches, newBotcakeKey, parseBotcakeInput } from "@/lib/messenger/botcake";
 import { botcakeTexts, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
 
 describe("Botcake input", () => {
@@ -12,6 +12,11 @@ describe("Botcake input", () => {
     expect(parseBotcakeInput({ psid: "{{psid}}", text: "hi" })).toBeNull();
     expect(parseBotcakeInput({ psid: "1", text: "{{last_user_input}}" })).toBeNull();
     expect(parseBotcakeInput({ psid: "1", text: "hi", first_name: "{{first_name}}" })?.name).toBeUndefined();
+  });
+  it("names the missing fields", () => {
+    expect(missingFields({ psid: "{{psid}}", text: "" })).toEqual(["psid", "text"]);
+    expect(missingFields({ psid: "12", text: "{{last_text_input}}" })).toEqual(["text"]);
+    expect(missingFields({ psid: "12", text: "hi" })).toEqual([]);
   });
   it("keeps numeric ids and hashes others", () => {
     expect(botcakeConversationId("2456")).toBe("2456");

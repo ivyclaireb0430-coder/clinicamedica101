@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createRateLimiter } from "@/lib/funnel";
-import { botcakeResponse, keyMatches, parseBotcakeInput } from "@/lib/messenger/botcake";
+import { botcakeResponse, keyMatches, missingFields, parseBotcakeInput } from "@/lib/messenger/botcake";
 import { answerBotcake, botcakeKey } from "@/lib/messenger/botcake-reply";
+import { setSetting } from "@/lib/settings";
 
 // Botcake asks here for the AI's answer to a patient's message on the real Page (until Meta approves our app).
 const allow = createRateLimiter(20, 60 * 60 * 1000);
@@ -24,19 +25,41 @@ async function readInput(req: Request): Promise<Record<string, unknown>> {
   return fields;
 }
 
+/** For the status line in Settings → Messenger. Never stores the message or the key. */
+async function note(result: string, method: string) {
+  try {
+    await setSetting("botcakeLastCall", JSON.stringify({ at: new Date().toISOString(), result, method }));
+  } catch {
+    // status only
+  }
+}
+
 async function handle(req: Request) {
   const expected = await botcakeKey();
   const given = new URL(req.url).searchParams.get("key") ?? req.headers.get("x-botcake-key") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!keyMatches(given, expected)) return new Response("Forbidden", { status: 403 });
+  if (!keyMatches(given, expected)) {
+    if (expected) await note("wrong_key", req.method);
+    return new Response("Forbidden", { status: 403 });
+  }
 
-  const input = parseBotcakeInput(await readInput(req));
-  if (!input) return NextResponse.json({ error: "Missing psid or text", ...botcakeResponse([]) }, { status: 400 });
-  if (!allow(input.id)) return NextResponse.json(botcakeResponse([]), { status: 429 });
+  const fields = await readInput(req);
+  const input = parseBotcakeInput(fields);
+  if (!input) {
+    await note(`missing:${missingFields(fields).join(",")}`, req.method);
+    return NextResponse.json({ error: "Missing psid or text", ...botcakeResponse([]) }, { status: 400 });
+  }
+  if (!allow(input.id)) {
+    await note("rate_limited", req.method);
+    return NextResponse.json(botcakeResponse([]), { status: 429 });
+  }
 
   try {
-    return NextResponse.json(botcakeResponse(await answerBotcake(input)));
+    const texts = await answerBotcake(input);
+    await note("ok", req.method);
+    return NextResponse.json(botcakeResponse(texts));
   } catch (err) {
     console.error("Botcake AI reply failed:", (err as Error).name);
+    await note("error", req.method);
     return NextResponse.json(botcakeResponse([]), { status: 500 });
   }
 }
