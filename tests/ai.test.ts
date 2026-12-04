@@ -200,3 +200,11 @@ describe("Messenger bot with AI", () => {
     expect(r.replies[0].text).toContain("ipapasa ko po ito sa doktor");
   });
 });
+
+describe("AI identity rules", () => {
+  it("speaks as the clinic, never claims to be human, and is honest when asked", async () => {
+    const { SYSTEM_PROMPT } = await import("@/lib/messenger/ai");
+    expect(SYSTEM_PROMPT).toMatch(/never claim to be a human/);
+    expect(SYSTEM_PROMPT).toMatch(/sincerely asks whether they are talking to a real person/);
+  });
+});
