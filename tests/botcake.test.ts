@@ -55,3 +55,11 @@ describe("Botcake texts from the AI decision", () => {
     expect(botcakeTexts({ action: "answer", reply: "Ok po", notifyDoctor: true }, "staff", null).flagDoctor).toBe(true);
   });
 });
+
+describe("Botcake channel note", () => {
+  it("tells the AI there are no buttons", async () => {
+    const { BOTCAKE_CHANNEL_NOTE } = await import("@/lib/messenger/botcake-reply");
+    expect(BOTCAKE_CHANNEL_NOTE).toMatch(/no buttons/);
+    expect(BOTCAKE_CHANNEL_NOTE).toMatch(/action "book"/);
+  });
+});

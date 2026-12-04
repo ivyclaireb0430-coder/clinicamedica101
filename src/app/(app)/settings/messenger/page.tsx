@@ -216,8 +216,8 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               <p>Link para sa Botcake (lihim ito: sa Botcake lang ilagay, huwag i-send sa chat):</p>
               <input readOnly className="input w-full font-mono text-xs" value={bcUrl} />
               <p className="muted">
-                Ipadala ng Botcake (POST, JSON): <code>{'{"psid": "{{psid}}", "text": "{{last_user_input}}", "first_name": "{{first_name}}"}'}</code>. Ibabalik
-                ang sagot sa <code>messages</code> at sa <code>reply</code>.
+                Sa Botcake: &quot;Add a request for dynamic content&quot;, GET, ang link na ito, at Params <code>psid</code> = PSID at <code>text</code> = Last text input
+                (piliin gamit ang {"{ }"}). Ipapakita ng Botcake ang sagot bilang message.
               </p>
               <p>
                 Huling tawag ng Botcake:{" "}
