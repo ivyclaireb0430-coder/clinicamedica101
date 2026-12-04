@@ -5,10 +5,11 @@ import { messengerConfigured, REMINDER_TEMPLATE_BODY } from "@/lib/messenger/met
 import { googleConfigured } from "@/lib/google";
 import { loadSmtp } from "@/lib/email";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setupReminderTemplate } from "../actions";
+import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, setupReminderTemplate } from "../actions";
 import { aiConfigured } from "@/lib/messenger/ai";
 import { aiApiKey, aiUsageToday } from "@/lib/messenger/ai-context";
 import { AiTester } from "./AiTester";
+import { botcakeKey } from "@/lib/messenger/botcake-reply";
 import { META_FIELDS, SECRET_FIELDS, fieldsFromServer, loadStoredMetaCreds, type MetaField } from "@/lib/messenger/meta-creds";
 
 const FB_ERRORS: Record<string, string> = {
@@ -19,7 +20,7 @@ const FB_ERRORS: Record<string, string> = {
   username: "Page username (walang @ o space)",
 };
 
-export default async function MessengerSettings({ searchParams }: { searchParams: Promise<{ comment_error?: string; saved?: string; template?: string; template_error?: string; key_error?: string; fb_error?: string; webhook?: string; webhook_error?: string }> }) {
+export default async function MessengerSettings({ searchParams }: { searchParams: Promise<{ comment_error?: string; saved?: string; template?: string; template_error?: string; key_error?: string; fb_error?: string; webhook?: string; webhook_error?: string; botcake?: string }> }) {
   await requirePermission("settings:manage");
   const sp = await searchParams;
   const [automation, reminders, sms, noShowHours, template] = await Promise.all([
@@ -35,6 +36,8 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const smsReady = Boolean(process.env.SEMAPHORE_API_KEY);
   const smtpReady = Boolean(await loadSmtp());
   const appUrl = process.env.APP_URL ?? "https://your-domain";
+  const bcKey = await botcakeKey();
+  const bcUrl = bcKey ? `${appUrl.replace(/\/$/, "")}/api/webhooks/botcake?key=${bcKey}` : "";
 
   return (
     <>
@@ -198,6 +201,31 @@ export default async function MessengerSettings({ searchParams }: { searchParams
             </div>
             <button className="btn">Save</button>
           </form>
+        </section>
+
+        <section id="botcake" className="card space-y-2 text-sm md:col-span-2">
+          <h2>Botcake → AI na sagot</h2>
+          <p>
+            Habang hinihintay ang Meta, puwedeng tawagin ng Botcake ang link na ito para sa sagot ng AI sa mga tanong na hindi alam ng
+            Botcake. Nasa Inbox dito ang mga usapan. Walang AI label sa sagot. Kailangang naka-on ang AI replies sa itaas.
+          </p>
+          {sp.botcake && <p className="rounded bg-green-50 p-2 text-green-800">Na-save. ✅</p>}
+          {bcUrl ? (
+            <>
+              <p>Link para sa Botcake (lihim ito: sa Botcake lang ilagay, huwag i-send sa chat):</p>
+              <input readOnly className="input w-full font-mono text-xs" value={bcUrl} />
+              <p className="muted">
+                Ipadala ng Botcake (POST, JSON): <code>{'{"psid": "{{psid}}", "text": "{{last_user_input}}", "first_name": "{{first_name}}"}'}</code>. Ibabalik
+                ang sagot sa <code>messages</code> at sa <code>reply</code>.
+              </p>
+              <div className="flex gap-2">
+                <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Gumawa ng bagong link</button></form>
+                <form action={setBotcakeLink}><input type="hidden" name="on" value="0" /><button className="btn-secondary">I-off</button></form>
+              </div>
+            </>
+          ) : (
+            <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn" disabled={aiOn !== "1" || !aiReady}>Gumawa ng link para sa Botcake</button></form>
+          )}
         </section>
 
         <section className="card space-y-2 text-sm md:col-span-2">
