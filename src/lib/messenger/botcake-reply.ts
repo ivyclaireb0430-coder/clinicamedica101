@@ -24,6 +24,10 @@ export function bookingLine(url: string | null): string {
   return url ? `📅 Pumili po ng petsa at oras dito: ${url}` : "";
 }
 
+/** Botcake shows plain text only, so the prompt's "booking button" doesn't exist here. */
+export const BOTCAKE_CHANNEL_NOTE =
+  "Channel note (overrides any mention of buttons): this chat shows plain text only, with no buttons or menu. Never mention a button. To invite booking, say they can just reply that they want to book. When they want to book, set action \"book\" and say you are sending the link where they can pick a date and time; the system adds the link after your reply.";
+
 /** The texts to send back, from the AI decision (null = no AI answer). Pure, for tests. */
 export const STAFF_LATER_TEXT = "Salamat po sa mensahe! 😊 Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
 
@@ -53,7 +57,7 @@ export async function answerBotcake(input: BotcakeInput): Promise<string[]> {
       loadClinicFacts(), loadHistory(conversation.id), loadStyleExamples(), getSetting("aiHealthInquiries"),
     ]);
     decision = await decideAiReply(
-      { text: input.text, facts, history, firstName, examples, allowHealth: health === "1" },
+      { text: input.text, facts: `${facts}\n\n${BOTCAKE_CHANNEL_NOTE}`, history, firstName, examples, allowHealth: health === "1" },
       async (args) => ((await takeAiQuota()) ? generateAiDecision({ ...args, apiKey: await aiApiKey() }) : null),
     );
   }
