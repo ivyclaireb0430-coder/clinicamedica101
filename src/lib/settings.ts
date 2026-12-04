@@ -16,6 +16,8 @@ export const SETTING_DEFAULTS = {
   aiHealthInquiries: "1", // AI also answers health inquiries (no medical advice; invites to book). Owner asked for this, Nov 17 2026.
   aiDailyLimit: "100", // max AI replies per day (cost cap); over the cap, the scripted bot hands off to staff
   aiUsage: "", // "YYYY-MM-DD:count"
+  // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
+  botcakeKeyEnc: "", // encrypted access key in the Botcake link
   // Online konsulta with the doctor's AI assistant (/konsulta). Off until the doctor's consent is confirmed and she turns it on.
   consultEnabled: "0",
   consultDoctorName: "", // blank = the doctor name of the landing pages

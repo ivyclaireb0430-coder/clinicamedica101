@@ -187,6 +187,17 @@ export async function saveMessengerSettings(formData: FormData) {
   redirect("/settings/messenger?saved=1");
 }
 
+/** Turn on the Botcake link with a new key (an old link stops working), or turn it off. */
+export async function setBotcakeLink(formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const on = formData.get("on") === "1";
+  const { encrypt } = await import("@/lib/crypto");
+  const { newBotcakeKey } = await import("@/lib/messenger/botcake");
+  await setSetting("botcakeKeyEnc", on ? encrypt(newBotcakeKey()) : "");
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: on ? "Botcake AI link created" : "Botcake AI link turned off" });
+  redirect("/settings/messenger?botcake=1#botcake");
+}
+
 /** Re-subscribe the Page to Messenger webhook events (also the pages_manage_metadata test call for App Review). */
 export async function resubscribeWebhooks() {
   const user = await requirePermission("settings:manage");
