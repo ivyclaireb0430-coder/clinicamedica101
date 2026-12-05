@@ -63,7 +63,7 @@ describe("AI reply safety", () => {
   it("never sends emergencies to the AI", async () => {
     const call = vi.fn();
     expect(isEmergency("hirap po huminga si mama")).toBe(true);
-    expect(await decideAiReply({ text: "chest pain po ngayon", facts, history: [], allowHealth: true }, call)).toEqual({ action: "handoff", reply: "" });
+    expect(await decideAiReply({ text: "chest pain po ngayon", facts, history: [], allowHealth: true }, call)).toEqual({ action: "handoff", reply: "", urgent: true });
     expect(call).not.toHaveBeenCalled();
   });
 

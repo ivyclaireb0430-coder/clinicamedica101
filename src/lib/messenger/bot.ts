@@ -1,6 +1,6 @@
 import { renderScript, unfilledBlanks } from "../scripts";
 import type { OutMessage, QuickReply } from "./meta";
-import type { AiDecision } from "./ai";
+import { isEmergency, mentionsEr, mentionsSelfHarm, type AiDecision } from "./ai";
 
 // Messenger conversation logic. Pure apart from the injected deps, so it can be unit-tested.
 // Rules: never diagnose, recommend treatment or promise results. Anything medical goes to the doctor.
@@ -174,6 +174,28 @@ function script(ctx: BotContext, key: string, extra: Record<string, string> = {}
   return renderScript(ctx.scripts[key] ?? "", { first_name: ctx.firstName, ...extra }).replace("[link]", ctx.privacyUrl);
 }
 
+export const CLINIC_INVITE = "Mas mainam po na personal kayong makita ng doktor dito sa clinic para matingnan nang buo. Sabihin lang po kung gusto ninyong mag-book. 😊";
+export const URGENT_LINE = "Sinabihan na po namin agad ang doktor at staff.";
+// National Center for Mental Health crisis hotline (24/7). Kept for self-harm messages only.
+export const CRISIS_LINE = "Kung kailangan po ninyo ng makakausap ngayon, bukas 24/7 ang NCMH Crisis Hotline: 1553.";
+
+/**
+ * The "passed to the doctor" reply, from the clinic's doctor_handoff script.
+ * The owner asked (Dec 5 2026) that it never mention the ER: any such sentence in the saved script is dropped,
+ * and the patient is invited to the clinic instead (or told staff were alerted, for an urgent message).
+ */
+export function handoffText(scriptBody: string, opts: { urgent?: boolean; selfHarm?: boolean } = {}): string {
+  const sentences = scriptBody.split(/(?<=[.!?])\s+/).filter((s) => s.trim() && !mentionsEr(s));
+  const base = sentences.join(" ").trim() || "Salamat po sa pagbahagi. Ipapasa po namin ito sa doktor at siya mismo ang sasagot.";
+  if (opts.selfHarm) return `${base} ${URGENT_LINE} ${CRISIS_LINE}`;
+  if (opts.urgent) return `${base} ${URGENT_LINE}`;
+  return `${base} ${CLINIC_INVITE}`;
+}
+
+function doctorHandoff(ctx: BotContext, opts: { urgent?: boolean; selfHarm?: boolean } = {}) {
+  return handoffText(script(ctx, "doctor_handoff"), opts);
+}
+
 const BACK_TO_MENU: QuickReply[] = [{ title: "Bumalik sa menu", payload: "MENU" }];
 
 // The bot adds no privacy notice of its own: the owner chose to drop it from the chat (Nov 19 2026, after being told
@@ -256,7 +278,7 @@ export async function handleMessage(ctx: BotContext, state: FlowState, input: In
     case "MENU_CONSULT":
       if (ctx.consultUrl) return consultReply(ctx);
       await deps.handoff();
-      return { replies: [{ text: script(ctx, "doctor_handoff"), quickReplies: menu(ctx) }], state: IDLE };
+      return { replies: [{ text: doctorHandoff(ctx), quickReplies: menu(ctx) }], state: IDLE };
     case "MENU_DOCTOR":
       await deps.handoff();
       return {
@@ -267,10 +289,11 @@ export async function handleMessage(ctx: BotContext, state: FlowState, input: In
       // Unknown free text: could be a symptom or complaint. Never answer medically; hand off to the doctor.
       await deps.handoff();
       if (ctx.recentlyHandedOff) return { replies: [], state: IDLE };
-      if (ctx.consultUrl) {
-        return { replies: [{ text: script(ctx, "doctor_handoff") }, ...consultReply(ctx).replies], state: IDLE };
+      {
+        const flags = { urgent: isEmergency(text), selfHarm: mentionsSelfHarm(text) };
+        if (ctx.consultUrl) return { replies: [{ text: doctorHandoff(ctx, flags) }, ...consultReply(ctx).replies], state: IDLE };
+        return { replies: [{ text: doctorHandoff(ctx, flags), quickReplies: menu(ctx) }], state: IDLE };
       }
-      return { replies: [{ text: script(ctx, "doctor_handoff"), quickReplies: menu(ctx) }], state: IDLE };
   }
 }
 
@@ -284,7 +307,7 @@ async function aiResult(ctx: BotContext, decision: AiDecision, deps: BotDeps): P
       return { replies: [{ text: script(ctx, "first_reply"), quickReplies: menu(ctx) }], state: IDLE };
     }
     if (ctx.recentlyHandedOff) return { replies: [], state: IDLE };
-    return { replies: [{ text: decision.reply || script(ctx, "doctor_handoff"), quickReplies: menu(ctx), byAi: Boolean(decision.reply) }], state: IDLE };
+    return { replies: [{ text: decision.reply || doctorHandoff(ctx, decision), quickReplies: menu(ctx), byAi: Boolean(decision.reply) }], state: IDLE };
   }
   if (decision.action === "book") {
     await deps.setStage("REPLIED");

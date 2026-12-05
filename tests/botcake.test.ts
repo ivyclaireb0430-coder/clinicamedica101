@@ -49,7 +49,7 @@ describe("Botcake texts from the AI decision", () => {
   });
   it("hands off to staff when there is no AI answer", () => {
     expect(botcakeTexts(null, "staff", null)).toEqual({ texts: [STAFF_LATER_TEXT], byAi: false, flagDoctor: true });
-    expect(botcakeTexts({ action: "handoff", reply: "" }, "staff", null).texts).toEqual(["staff"]);
+    expect(botcakeTexts({ action: "handoff", reply: "" }, "staff.", null).texts[0]).toMatch(/^staff\. Mas mainam po/);
   });
   it("flags health questions for the doctor", () => {
     expect(botcakeTexts({ action: "answer", reply: "Ok po", notifyDoctor: true }, "staff", null).flagDoctor).toBe(true);
@@ -61,5 +61,36 @@ describe("Botcake channel note", () => {
     const { BOTCAKE_CHANNEL_NOTE } = await import("@/lib/messenger/botcake-reply");
     expect(BOTCAKE_CHANNEL_NOTE).toMatch(/no buttons/);
     expect(BOTCAKE_CHANNEL_NOTE).toMatch(/action "book"/);
+  });
+});
+
+describe("No ER wording (owner's rule)", () => {
+  const OLD = "Salamat po sa pagbahagi, Ana. Para masagot ito nang tama at ligtas, ipapasa ko po ito sa doktor at siya mismo ang sasagot. Kung emergency po ito (hal. hirap huminga, matinding pananakit ng dibdib), pumunta po agad sa pinakamalapit na ER.";
+  it("drops the ER sentence from the saved script and invites to the clinic", async () => {
+    const { handoffText, CLINIC_INVITE } = await import("@/lib/messenger/bot");
+    const t = handoffText(OLD);
+    expect(t).not.toMatch(/\bER\b|emergency/i);
+    expect(t).toContain("ipapasa ko po ito sa doktor");
+    expect(t).toContain(CLINIC_INVITE);
+  });
+  it("urgent messages: staff alerted, no ER; self-harm adds the crisis hotline", async () => {
+    const { handoffText, URGENT_LINE, CRISIS_LINE, CLINIC_INVITE } = await import("@/lib/messenger/bot");
+    const u = handoffText(OLD, { urgent: true });
+    expect(u).toContain(URGENT_LINE);
+    expect(u).not.toContain(CLINIC_INVITE);
+    expect(u).not.toMatch(/\bER\b/);
+    expect(handoffText(OLD, { urgent: true, selfHarm: true })).toContain(CRISIS_LINE);
+  });
+  it("AI replies that mention the ER are not sent", async () => {
+    const { replyProblems, decideAiReply } = await import("@/lib/messenger/ai");
+    expect(replyProblems("Pumunta po kayo sa pinakamalapit na ER.", "")).toContain("ER mention");
+    expect(replyProblems("Welcome po sa Clinica Medica 101", "")).not.toContain("ER mention");
+    const d = await decideAiReply({ text: "hirap po huminga", facts: "", history: [] }, async () => null);
+    expect(d).toMatchObject({ action: "handoff", urgent: true });
+  });
+  it("does not repeat the long hand-off text in a recently handed-off chat", () => {
+    const r = botcakeTexts({ action: "handoff", reply: "" }, "long text", null, { count: 4 });
+    expect(r.texts[0]).not.toBe("long text");
+    expect(botcakeTexts({ action: "handoff", reply: "", urgent: true }, "long text", null, { count: 4 }).texts[0]).toContain("long text");
   });
 });

@@ -7,6 +7,7 @@ import { decideAiReply, generateAiDecision, type AiDecision } from "./ai";
 import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, takeAiQuota } from "./ai-context";
 import { findOrCreateConversation, storeOutgoing } from "./handler";
 import { bookingUrl } from "./booking-link";
+import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
 
 /** The key Botcake must send; blank when the Botcake connection is off. */
@@ -31,10 +32,28 @@ export const BOTCAKE_CHANNEL_NOTE =
 /** The texts to send back, from the AI decision (null = no AI answer). Pure, for tests. */
 export const STAFF_LATER_TEXT = "Salamat po sa mensahe! 😊 Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
 
-export function botcakeTexts(decision: AiDecision | null, handoffText: string, bookUrl: string | null): { texts: string[]; byAi: boolean; flagDoctor: boolean } {
+/** Short follow-ups when the conversation was already passed to staff, so the same long text isn't repeated. */
+export const FOLLOW_UP_ACKS = [
+  "Noted po 😊 Nakita na rin po ito ng aming staff.",
+  "Sige po, nasabihan na po namin sila. Salamat po sa paghihintay.",
+  "Salamat po. Kasama na po ito sa ipinasa namin.",
+];
+
+export function botcakeTexts(
+  decision: AiDecision | null,
+  handoffText: string,
+  bookUrl: string | null,
+  recentHandoff: { count: number } | null = null,
+): { texts: string[]; byAi: boolean; flagDoctor: boolean } {
+  const scripted = !decision || (decision.action === "handoff" && !decision.reply);
+  if (scripted && recentHandoff && !decision?.urgent) {
+    return { texts: [FOLLOW_UP_ACKS[recentHandoff.count % FOLLOW_UP_ACKS.length]], byAi: false, flagDoctor: true };
+  }
   // No AI answer (AI off, daily cap, or an error): a plain acknowledgement; staff see it in the Inbox.
   if (!decision) return { texts: [STAFF_LATER_TEXT], byAi: false, flagDoctor: true };
-  if (decision.action === "handoff") return { texts: [decision.reply || handoffText], byAi: Boolean(decision.reply), flagDoctor: true };
+  if (decision.action === "handoff") {
+    return { texts: [decision.reply || handoffFromScript(handoffText, decision)], byAi: Boolean(decision.reply), flagDoctor: true };
+  }
   const texts = [decision.reply];
   if (decision.action === "book" && bookUrl) texts.push(bookingLine(bookUrl));
   return { texts: texts.filter(Boolean), byAi: true, flagDoctor: Boolean(decision.notifyDoctor) };
@@ -63,8 +82,13 @@ export async function answerBotcake(input: BotcakeInput): Promise<string[]> {
   }
 
   const handoffScript = (await db.script.findUnique({ where: { key: "doctor_handoff" } }))?.body ?? "Salamat po sa mensahe ninyo. Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
-  const handoffText = renderScript(handoffScript, { first_name: firstName ?? "po" }).replace("[link]", `${process.env.APP_URL ?? ""}/privacy`);
-  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookingUrl(conversation.id));
+  const body = firstName ? handoffScript : handoffScript.replace(/,?\s*\{first_name\}/g, "");
+  const handoffText = renderScript(body, { first_name: firstName ?? "" }).replace("[link]", `${process.env.APP_URL ?? ""}/privacy`);
+  const recent =
+    conversation.needsDoctor && conversation.needsDoctorAt && now.getTime() - conversation.needsDoctorAt.getTime() < 12 * 60 * 60 * 1000
+      ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
+      : null;
+  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookingUrl(conversation.id), recent);
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});
   if (flagDoctor) {

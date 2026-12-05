@@ -57,7 +57,8 @@ describe("Messenger bot", () => {
     const r = await handleMessage(ctx(), IDLE, { text: "masakit tiyan ko tuwing gabi, ano iinumin ko?" }, d);
     expect(d.handoff).toHaveBeenCalled();
     expect(r.replies[0].text).toContain("ipapasa ko po ito sa doktor");
-    expect(r.replies[0].text).toContain("ER");
+    expect(r.replies[0].text).not.toMatch(/\bER\b/);
+    expect(r.replies[0].text).toContain("dito sa clinic");
   });
 
   it("stays quiet on repeat hand-offs within the quiet period", async () => {
