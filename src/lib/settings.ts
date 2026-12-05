@@ -17,8 +17,9 @@ export const SETTING_DEFAULTS = {
   aiDailyLimit: "100", // max AI replies per day (cost cap); over the cap, the scripted bot hands off to staff
   aiUsage: "", // "YYYY-MM-DD:count"
   // Sent through Botcake when the AI can't answer (daily limit, no credits, error). {first_name} and {link} (booking calendar) are filled in.
+  // Owner's wording (Dec 6 2026). {link} is the chat's own booking calendar (name and number prefilled).
   aiFallbackText:
-    "Hello po, {first_name}! 😊 Salamat po sa message. Puwede na po kayong pumili ng petsa at oras para sa consultation dito: {link} Babalikan din po namin kayo dito sa chat para sa iba pa ninyong tanong.",
+    "Magpa-schedule na lang po ng consultation para mas mabigyan ng tamang solusyon ang inyong nararamdaman. Para sa schedule, i-click lang po ang link na ito: {link}",
   aiLastError: "", // JSON {at, reason}: why the last AI call gave no answer (no patient text)
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link
