@@ -27,6 +27,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
     getSetting("automationEnabled"), getSetting("remindersEnabled"), getSetting("smsEnabled"), getSetting("autoNoShowHours"), getSetting("utilityTemplateName"),
   ]);
   const [aiOn, aiHealth, aiLimit, aiUsed] = await Promise.all([getSetting("aiRepliesEnabled"), getSetting("aiHealthInquiries"), getSetting("aiDailyLimit"), aiUsageToday()]);
+  const aiLastError = parseAiError(await getSetting("aiLastError"));
   const [commentOn, commentPrivate, commentPublic] = await Promise.all([getSetting("commentRepliesEnabled"), getSetting("commentPrivateText"), getSetting("commentPublicText")]);
   const fbFromServer = fieldsFromServer();
   const fbStored = await loadStoredMetaCreds().catch(() => ({}) as Partial<Record<MetaField, string>>);
@@ -130,6 +131,11 @@ export default async function MessengerSettings({ searchParams }: { searchParams
             nagbibigay ng medical advice. Ang emergency ay laging ipinapasa sa doktor na may payong pumunta sa ER.
           </p>
           <div>AI provider key: <b>{aiFromServer ? "Set (sa server)" : aiReady ? "Set" : "Not set yet"}</b> · Nagamit ngayong araw: <b>{aiUsed}</b> / {aiLimit}</div>
+          {aiLastError && (
+            <div className="rounded bg-amber-50 p-2 text-amber-900">
+              Huling error ng AI: <b>{formatDateTime(new Date(aiLastError.at))}</b>: {aiErrorLabel(aiLastError.reason)}
+            </div>
+          )}
           {!aiFromServer && (
             <form action={saveAiApiKey} className="flex flex-wrap items-end gap-2">
               <div className="min-w-64 flex-1">
@@ -221,7 +227,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               </p>
               <p>
                 Huling tawag ng Botcake:{" "}
-                {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {LAST_CALL_LABELS[bcLast.result.split(":")[0]] ?? bcLast.result}{bcLast.result.startsWith("missing:") ? ` (${bcLast.result.slice(8)})` : ""}</b> : <b>wala pa</b>}
+                {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {lastCallLabel(bcLast.result)}</b> : <b>wala pa</b>}
               </p>
               <div className="flex gap-2">
                 <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Gumawa ng bagong link</button></form>
@@ -262,6 +268,18 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   );
 }
 
+const FALLBACK_LABELS: Record<string, string> = {
+  ai_off: "⚠️ hindi sumagot ang AI: naka-off ang AI replies o walang API key",
+  cap: "⚠️ hindi sumagot ang AI: naabot na ang limit ngayong araw",
+  ai_error: "❌ hindi sumagot ang AI: nagka-error (tingnan ang \"Huling error ng AI\" sa itaas)",
+};
+
+function lastCallLabel(result: string): string {
+  if (result.startsWith("fallback:")) return FALLBACK_LABELS[result.slice(9)] ?? result;
+  if (result.startsWith("missing:")) return `${LAST_CALL_LABELS.missing} (${result.slice(8)})`;
+  return LAST_CALL_LABELS[result] ?? result;
+}
+
 const LAST_CALL_LABELS: Record<string, string> = {
   ok: "✅ sumagot ang AI",
   wrong_key: "❌ maling key (luma ang link sa Botcake)",
@@ -269,6 +287,24 @@ const LAST_CALL_LABELS: Record<string, string> = {
   rate_limited: "⚠️ sobrang dami ng tawag mula sa iisang tao",
   error: "❌ nagka-error sa app",
 };
+
+function parseAiError(raw: string): { at: string; reason: string } | null {
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v.at === "string" && typeof v.reason === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function aiErrorLabel(reason: string): string {
+  if (reason === "cap") return "naabot ang limit ngayong araw (taasan ang Max AI replies sa ibaba)";
+  if (/credit balance|billing|insufficient/i.test(reason)) return "ubos na ang credits sa Anthropic account (mag-top up sa console.anthropic.com → Billing)";
+  if (/^api:401|authentication|invalid x-api-key/i.test(reason)) return "mali o expired ang AI API key (palitan sa ibaba)";
+  if (/^api:429|rate.?limit/i.test(reason)) return "sobrang daming request nang sabay (rate limit); kusang babalik";
+  if (/^api:5\d\d|overloaded/i.test(reason)) return "may problema sa AI provider; kusang babalik";
+  return reason;
+}
 
 function parseLastCall(raw: string): { at: string; result: string; method: string } | null {
   try {

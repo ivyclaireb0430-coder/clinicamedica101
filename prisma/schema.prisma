@@ -234,6 +234,7 @@ model Conversation {
   lastMessageAt     DateTime  @default(now())
   nudgeSentAt       DateTime?
   unread            Int       @default(0)
+  viaBotcake        Boolean   @default(false) // answered through Botcake (real Page) until Meta approves our app: replies from the app can't reach it
   createdAt         DateTime  @default(now())
 
   messages          Message[]

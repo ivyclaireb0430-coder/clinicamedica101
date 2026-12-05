@@ -51,11 +51,11 @@ export default async function ConversationPage({ params, searchParams }: { param
               <button className="btn-secondary">Mark handled</button>
             </form>
           )}
-          <form action={setPaused.bind(null, id, !convo.automationPaused)}>
+          {!convo.viaBotcake && <form action={setPaused.bind(null, id, !convo.automationPaused)}>
             <button className={convo.automationPaused ? "btn" : "btn-secondary"}>
               {convo.automationPaused ? "Resume auto-replies" : "Pause auto-replies"}
             </button>
-          </form>
+          </form>}
         </div>
       </div>
       {convo.needsDoctor && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Naghihintay ng sagot ng doktor.</p>}
@@ -76,10 +76,19 @@ export default async function ConversationPage({ params, searchParams }: { param
         ))}
       </div>
 
+      {convo.viaBotcake ? (
+        <section className="card text-sm">
+          <p>
+            Galing sa <b>Botcake</b> ang usapang ito (ang tunay na Page). Habang hinihintay ang approval ng Meta, hindi pa makakapag-send ang app dito.
+            Sumagot po muna sa <b>Botcake</b> o sa <b>Meta Business Suite inbox</b> ng Page.
+          </p>
+        </section>
+      ) : (
       <section className="card">
         {!inWindow && inAgentWindow && <p className="muted mb-2">Lampas 24 oras na: ipapadala ito bilang “human agent” reply (puwede hanggang 7 araw).</p>}
         <ReplyBox action={sendReply.bind(null, id)} scripts={scripts} values={values} disabled={!inAgentWindow} />
       </section>
+      )}
     </>
   );
 }

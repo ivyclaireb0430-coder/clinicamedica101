@@ -33,6 +33,15 @@ export async function takeAiQuota(): Promise<boolean> {
   return true;
 }
 
+/** Why the last AI call gave no answer (time + short reason), shown in Settings → Messenger. */
+export async function recordAiFailure(reason: string): Promise<void> {
+  try {
+    await setSetting("aiLastError", JSON.stringify({ at: new Date().toISOString(), reason: reason.slice(0, 200) }));
+  } catch {
+    // status only
+  }
+}
+
 export async function aiUsageToday(): Promise<number> {
   const today = todayManila();
   const [day, count] = (await getSetting("aiUsage")).split(":");
