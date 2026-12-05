@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { missingFields, botcakeConversationId, botcakeResponse, keyMatches, newBotcakeKey, parseBotcakeInput } from "@/lib/messenger/botcake";
-import { botcakeTexts, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
+import { botcakeTexts, renderFallback, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
 
 describe("Botcake input", () => {
   it("reads common field names", () => {
@@ -92,5 +92,18 @@ describe("No ER wording (owner's rule)", () => {
     const r = botcakeTexts({ action: "handoff", reply: "" }, "long text", null, { count: 4 });
     expect(r.texts[0]).not.toBe("long text");
     expect(botcakeTexts({ action: "handoff", reply: "", urgent: true }, "long text", null, { count: 4 }).texts[0]).toContain("long text");
+  });
+});
+
+describe("Fallback reply (editable)", () => {
+  it("fills the name and booking link", () => {
+    expect(renderFallback("Hello po, {first_name}! Pumili po dito: {link}", "Ana", "https://x/book/t")).toBe("Hello po, Ana! Pumili po dito: https://x/book/t");
+  });
+  it("drops the name cleanly and the link sentence when missing", () => {
+    expect(renderFallback("Hello po, {first_name}! Pumili po dito: {link}. Salamat po.", undefined, null)).toBe("Hello po! Salamat po.");
+    expect(renderFallback("", undefined, null)).toBe(STAFF_LATER_TEXT);
+  });
+  it("is what Botcake gets when the AI gives no answer", () => {
+    expect(botcakeTexts(null, "h", null, null, "custom").texts).toEqual(["custom"]);
   });
 });
