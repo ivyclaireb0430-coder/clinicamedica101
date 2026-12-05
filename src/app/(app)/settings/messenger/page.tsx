@@ -129,7 +129,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
           <p>
             Kapag hindi tugma sa mga button o keyword ang message (hal. galing sa ad: &quot;interested po&quot;, &quot;may HMO ba?&quot;), ang AI ang
             sasagot gamit lang ang clinic info: fees, promo, oras, location, services, at hihikayatin silang mag-book. Hindi ito
-            nagbibigay ng medical advice. Ang emergency ay laging ipinapasa sa doktor na may payong pumunta sa ER.
+            nagbibigay ng medical advice. Ang mukhang emergency ay agad na ipinapasa sa doktor at staff.
           </p>
           <div>AI provider key: <b>{aiFromServer ? "Set (sa server)" : aiReady ? "Set" : "Not set yet"}</b> · Nagamit ngayong araw: <b>{aiUsed}</b> / {aiLimit}</div>
           {aiLastError && (
