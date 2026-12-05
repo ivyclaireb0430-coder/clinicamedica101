@@ -32,6 +32,18 @@ export const BOTCAKE_CHANNEL_NOTE =
 /** The texts to send back, from the AI decision (null = no AI answer). Pure, for tests. */
 export const STAFF_LATER_TEXT = "Salamat po sa mensahe! 😊 Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
 
+/**
+ * The reply when the AI can't answer (limit, no credits, error), from Settings → Messenger.
+ * {first_name} and {link} (the booking calendar) are filled in; an empty name drops cleanly.
+ */
+export function renderFallback(template: string, firstName: string | undefined, bookUrl: string | null): string {
+  let t = (template || STAFF_LATER_TEXT).trim();
+  t = firstName ? t.replace(/\{first_name\}/g, firstName) : t.replace(/,?\s*\{first_name\}/g, "");
+  // No link available: drop the sentence that holds it.
+  t = bookUrl ? t.replace(/\{link\}/g, bookUrl) : t.split(/(?<=[.!?])\s+/).filter((s) => !s.includes("{link}")).join(" ");
+  return t.trim() || STAFF_LATER_TEXT;
+}
+
 /** Short follow-ups when the conversation was already passed to staff, so the same long text isn't repeated. */
 export const FOLLOW_UP_ACKS = [
   "Noted po 😊 Nakita na rin po ito ng aming staff.",
@@ -44,13 +56,14 @@ export function botcakeTexts(
   handoffText: string,
   bookUrl: string | null,
   recentHandoff: { count: number } | null = null,
+  fallbackText: string = STAFF_LATER_TEXT,
 ): { texts: string[]; byAi: boolean; flagDoctor: boolean } {
   const scripted = !decision || (decision.action === "handoff" && !decision.reply);
   if (scripted && recentHandoff && !decision?.urgent) {
     return { texts: [FOLLOW_UP_ACKS[recentHandoff.count % FOLLOW_UP_ACKS.length]], byAi: false, flagDoctor: true };
   }
   // No AI answer (AI off, daily cap, or an error): a plain acknowledgement; staff see it in the Inbox.
-  if (!decision) return { texts: [STAFF_LATER_TEXT], byAi: false, flagDoctor: true };
+  if (!decision) return { texts: [fallbackText], byAi: false, flagDoctor: true };
   if (decision.action === "handoff") {
     return { texts: [decision.reply || handoffFromScript(handoffText, decision)], byAi: Boolean(decision.reply), flagDoctor: true };
   }
@@ -105,7 +118,9 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
     conversation.needsDoctor && conversation.needsDoctorAt && now.getTime() - conversation.needsDoctorAt.getTime() < 12 * 60 * 60 * 1000
       ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
       : null;
-  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookingUrl(conversation.id), recent);
+  const bookUrl = bookingUrl(conversation.id);
+  const fallbackText = renderFallback(await getSetting("aiFallbackText"), firstName, bookUrl);
+  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText);
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});
   if (flagDoctor) {

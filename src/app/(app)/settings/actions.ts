@@ -187,6 +187,16 @@ export async function saveMessengerSettings(formData: FormData) {
   redirect("/settings/messenger?saved=1");
 }
 
+/** The Botcake reply when the AI can't answer. Blank = back to the default. */
+export async function saveAiFallbackText(formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const { SETTING_DEFAULTS } = await import("@/lib/settings");
+  const text = z.string().trim().max(900).parse(formData.get("aiFallbackText") ?? "");
+  await setSetting("aiFallbackText", text || SETTING_DEFAULTS.aiFallbackText);
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "AI fallback reply updated" });
+  redirect("/settings/messenger?botcake=1#botcake");
+}
+
 /** Turn on the Botcake link with a new key (an old link stops working), or turn it off. */
 export async function setBotcakeLink(formData: FormData) {
   const user = await requirePermission("settings:manage");

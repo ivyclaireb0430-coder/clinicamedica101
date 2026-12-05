@@ -16,6 +16,9 @@ export const SETTING_DEFAULTS = {
   aiHealthInquiries: "1", // AI also answers health inquiries (no medical advice; invites to book). Owner asked for this, Nov 17 2026.
   aiDailyLimit: "100", // max AI replies per day (cost cap); over the cap, the scripted bot hands off to staff
   aiUsage: "", // "YYYY-MM-DD:count"
+  // Sent through Botcake when the AI can't answer (daily limit, no credits, error). {first_name} and {link} (booking calendar) are filled in.
+  aiFallbackText:
+    "Hello po, {first_name}! 😊 Salamat po sa message. Puwede na po kayong pumili ng petsa at oras para sa consultation dito: {link} Babalikan din po namin kayo dito sa chat para sa iba pa ninyong tanong.",
   aiLastError: "", // JSON {at, reason}: why the last AI call gave no answer (no patient text)
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link

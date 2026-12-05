@@ -5,7 +5,7 @@ import { messengerConfigured, REMINDER_TEMPLATE_BODY } from "@/lib/messenger/met
 import { googleConfigured } from "@/lib/google";
 import { loadSmtp } from "@/lib/email";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, setupReminderTemplate } from "../actions";
+import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, saveAiFallbackText, setupReminderTemplate } from "../actions";
 import { aiConfigured } from "@/lib/messenger/ai";
 import { aiApiKey, aiUsageToday } from "@/lib/messenger/ai-context";
 import { AiTester } from "./AiTester";
@@ -39,6 +39,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const appUrl = process.env.APP_URL ?? "https://your-domain";
   const bcKey = await botcakeKey();
   const bcLast = parseLastCall(await getSetting("botcakeLastCall"));
+  const aiFallback = await getSetting("aiFallbackText");
   const bcUrl = bcKey ? `${appUrl.replace(/\/$/, "")}/api/webhooks/botcake?key=${bcKey}` : "";
 
   return (
@@ -229,6 +230,15 @@ export default async function MessengerSettings({ searchParams }: { searchParams
                 Huling tawag ng Botcake:{" "}
                 {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {lastCallLabel(bcLast.result)}</b> : <b>wala pa</b>}
               </p>
+              <form action={saveAiFallbackText} className="space-y-1">
+                <label className="label" htmlFor="aiFallbackText">Sagot kapag hindi makasagot ang AI (naabot ang limit, ubos ang credits, o may error)</label>
+                <textarea id="aiFallbackText" name="aiFallbackText" rows={4} maxLength={900} className="input w-full" defaultValue={aiFallback} />
+                <p className="muted">
+                  Puwedeng gamitin ang <code>{"{first_name}"}</code> (pangalan ng pasyente) at <code>{"{link}"}</code> (link para pumili ng petsa). Huwag
+                  maglagay ng presyo na puwedeng magbago nang hindi naa-update dito.
+                </p>
+                <button className="btn-secondary">I-save ang sagot</button>
+              </form>
               <div className="flex gap-2">
                 <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Gumawa ng bagong link</button></form>
                 <form action={setBotcakeLink}><input type="hidden" name="on" value="0" /><button className="btn-secondary">I-off</button></form>
