@@ -34,6 +34,25 @@ export function startOfWeek(date: string): string {
   return addDays(date, wd === 0 ? -6 : 1 - wd);
 }
 
+/** First day ("YYYY-MM-01") of the month containing `date`. */
+export function startOfMonth(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** First day of the month `months` away from the month containing `date`. */
+export function addMonths(date: string, months: number): string {
+  const d = new Date(`${startOfMonth(date)}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Monday-start weeks covering the whole month of `date`: [first grid day, day after the last grid day). */
+export function monthGrid(date: string): { from: string; to: string } {
+  const from = startOfWeek(startOfMonth(date));
+  const lastDay = addDays(addMonths(date, 1), -1);
+  return { from, to: addDays(startOfWeek(lastDay), 7) };
+}
+
 export function todayManila(now = new Date()): string {
   return manilaDateString(now);
 }
@@ -45,6 +64,13 @@ const timeFmt = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour
 
 export function formatDate(d: Date): string {
   return dateFmt.format(d);
+}
+
+const monthFmt = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "long", year: "numeric" });
+
+/** "December 2026" for a Manila date string. */
+export function formatMonth(date: string): string {
+  return monthFmt.format(manilaToUtc(date, "12:00"));
 }
 
 export function formatTime(d: Date): string {
