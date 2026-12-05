@@ -14,7 +14,13 @@ import * as z from "zod/v4";
 // - Any error, refusal, timeout or daily cap = fall back to the scripted bot (hand off to staff).
 
 export type AiAction = "answer" | "book" | "handoff";
-export type AiDecision = { action: AiAction; reply: string; /** also flag the conversation for the doctor */ notifyDoctor?: boolean };
+export type AiDecision = {
+  action: AiAction;
+  reply: string;
+  /** also flag the conversation for the doctor */ notifyDoctor?: boolean;
+  /** a possible emergency in the patient's message: staff are told right away */ urgent?: boolean;
+  /** self-harm in the patient's message: the reply adds the crisis hotline */ selfHarm?: boolean;
+};
 export type HistoryLine = { from: "patient" | "clinic"; text: string };
 
 const DecisionSchema = z.object({
@@ -41,15 +47,26 @@ const HEALTH_PATTERNS: RegExp[] = [
 ];
 
 /** True if the text talks about health: symptoms, conditions, medicines, results. */
+/** The owner asked (Dec 5 2026) that replies never mention the ER: patients know it, and it sounds automated. */
+export function mentionsEr(text: string): boolean {
+  return /\b(ER|911)\b/.test(text) || /emergency|emerhensiya|pinakamalapit na ospital|nearest hospital/i.test(text);
+}
+
 export function mentionsHealth(text: string): boolean {
   return HEALTH_PATTERNS.some((re) => re.test(text));
 }
 
 const EMERGENCY = /\b(hirap\s+(po\s+)?(huminga|makahinga)|hindi\s+(po\s+)?makahinga|can'?t breathe|difficulty breathing|chest pain|sakit sa dibdib|naninikip ang dibdib|nahimatay|hinimatay|faint(ed|ing)?|unconscious|seizure|kombulsyon|nangingisay|stroke|heart attack|atake sa puso|suicid\w*|magpakamatay|patayin ang sarili|self[- ]harm|overdose|matinding pagdurugo|severe bleeding|ER agad|emergency)\b/i;
 
+const SELF_HARM = /\b(suicid\w*|magpakamatay|patayin ang sarili|self[- ]harm|ayoko nang mabuhay|gusto ko nang mamatay)\b/i;
+
 /** Possible emergency: never answered by the AI. */
 export function isEmergency(text: string): boolean {
-  return EMERGENCY.test(text);
+  return EMERGENCY.test(text) || SELF_HARM.test(text);
+}
+
+export function mentionsSelfHarm(text: string): boolean {
+  return SELF_HARM.test(text);
 }
 
 /** Mask phone numbers and emails before text leaves the server. */
@@ -86,6 +103,7 @@ export function replyProblems(reply: string, facts: string): string[] {
   for (const n of pesoAmounts(reply)) if (!known.has(n)) problems.push(`unknown price ₱${n}`);
   if (/\b\d+\s?(mg|mcg|ml|tablets?|capsules?)\b/i.test(reply)) problems.push("dose");
   if (/https?:\/\/|www\./i.test(reply)) problems.push("link");
+  if (mentionsEr(reply)) problems.push("ER mention");
   if (/\b(diagnos\w*|prescri\w*|iinumin|uminom ng|inumin ninyo|take (this|these|it)|you (may|might) have|baka (may|ito ay)|sanhi nito|caused by)\b/i.test(reply)) problems.push("medical wording");
   if (/\b(cure[sd]?|gagaling|mapapagaling|magagamot|mawawala (na )?ang|guarantee\w*|garantisado|siguradong|100%)/i.test(reply)) problems.push("promise of results");
   return problems;
@@ -142,6 +160,7 @@ How to write:
 - Keep it short for a phone screen: 1 to 4 sentences, no headings, no markdown, no bullet lists unless listing fees. At most one emoji.
 - Address the patient by first name only if it is given.
 - When it fits, end with a gentle invitation to book (the patient will see a booking button). Don't push.
+- Sound like a real person from the clinic chatting naturally: vary your wording, don't repeat a sentence or phrase the clinic already said in this conversation, and don't say again that you'll forward to the staff if you already did.
 - Speak as the clinic ("kami", "Clinica Medica 101"). Don't call yourself an AI or a bot unprompted, but never claim to be a human, a staff member or the doctor, and never make up a name for yourself. If the patient sincerely asks whether they are talking to a real person or a bot, answer honestly that this is the clinic's automated assistant, offer that a staff member will reply personally, and set action "handoff".
 
 What you may say:
@@ -152,7 +171,8 @@ What you may say:
 Medical safety (most important):
 - You are not a doctor. Never diagnose, guess a cause, interpret symptoms or results, recommend or comment on medicines, supplements, food or doses, say the clinic can cure or fix a specific condition, or promise outcomes.
 - When the patient writes about their health (symptoms, a condition, medicines, results, "can you help with X"): show care in one short sentence without repeating their details, say that the doctor personally listens to the whole story and checks this in a consultation, and invite them to book a consultation. Where it fits, mention the Vector Scan promo as an add-on that is part of the doctor's assessment, without saying it detects, diagnoses or treats their condition. Use action "book" if they want to come in, otherwise "answer". The doctor also sees the conversation.
-- If it sounds like an emergency (trouble breathing, chest pain, severe bleeding, fainting, thoughts of self-harm), set action "handoff" and tell them to go to the nearest ER or call 911 right away.
+- Never mention the ER, emergency rooms, hospitals or 911 (the clinic owner's rule: patients already know, and it sounds automated). For health concerns, warmly invite them to see the doctor here at the clinic instead.
+- If it sounds like an emergency (trouble breathing, chest pain, severe bleeding, fainting), set action "handoff" and say kindly that you are telling the doctor and staff right away.
 - Complaints, refunds, billing disputes, requests to speak to a person, and anything about an existing patient's records: action "handoff", reply kindly that the staff will reply personally.
 
 Actions:
@@ -224,7 +244,7 @@ export async function decideAiReply(
   call: typeof generateAiDecision = generateAiDecision,
 ): Promise<AiDecision | null> {
   // Empty reply = the caller sends the fixed doctor hand-off script (which includes the ER advice).
-  if (isEmergency(input.text)) return { action: "handoff", reply: "" };
+  if (isEmergency(input.text)) return { action: "handoff", reply: "", urgent: true, ...(mentionsSelfHarm(input.text) ? { selfHarm: true } : {}) };
   const health = mentionsHealth(input.text);
   if (health && !input.allowHealth) return { action: "handoff", reply: "" };
   const decision = await call({

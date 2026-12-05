@@ -74,6 +74,6 @@ export const SCRIPTS = [
   },
   {
     key: "doctor_handoff", category: "Unang reply", title: "Ipapasa sa doktor (medical na tanong)",
-    body: "Salamat po sa pagbahagi, {first_name}. Para masagot ito nang tama at ligtas, ipapasa ko po ito sa doktor at siya mismo ang sasagot. Kung emergency po ito (hal. hirap huminga, matinding pananakit ng dibdib), pumunta po agad sa pinakamalapit na ER.",
+    body: "Salamat po sa pagbahagi, {first_name}. Para masagot ito nang tama at ligtas, ipapasa ko po ito sa doktor at siya mismo ang sasagot.",
   },
 ];
