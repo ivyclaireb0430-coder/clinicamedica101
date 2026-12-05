@@ -215,6 +215,8 @@ export async function generateAiDecision(input: {
   model?: string;
   /** From the server environment or the key saved in Settings. */
   apiKey?: string | null;
+  /** Told why no decision came back (for the status line in Settings). Never gets patient text. */
+  onFail?: (reason: string) => void;
 }): Promise<AiDecision | null> {
   const apiKey = input.apiKey || process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return null;
@@ -227,10 +229,14 @@ export async function generateAiDecision(input: {
       messages: [{ role: "user", content: buildUserContent(input.facts, input.history, input.firstName, input.examples) }],
     });
     // A safety refusal or a cut-off answer goes to staff instead.
-    if (response.stop_reason !== "end_turn" || !response.parsed_output) return null;
+    if (response.stop_reason !== "end_turn" || !response.parsed_output) {
+      input.onFail?.(`stop:${response.stop_reason}`);
+      return null;
+    }
     return response.parsed_output;
   } catch (err) {
     console.error("AI reply failed:", err instanceof Anthropic.APIError ? `${err.status} ${err.name}` : (err as Error).name);
+    input.onFail?.(err instanceof Anthropic.APIError ? `api:${err.status ?? ""} ${String(err.message).slice(0, 160)}` : `error:${(err as Error).name}`);
     return null;
   }
 }

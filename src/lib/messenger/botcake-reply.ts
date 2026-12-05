@@ -4,7 +4,7 @@ import { getSetting } from "../settings";
 import { renderScript } from "../scripts";
 import { notifyDoctor } from "../notify";
 import { decideAiReply, generateAiDecision, type AiDecision } from "./ai";
-import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, takeAiQuota } from "./ai-context";
+import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, recordAiFailure, takeAiQuota } from "./ai-context";
 import { findOrCreateConversation, storeOutgoing } from "./handler";
 import { bookingUrl } from "./booking-link";
 import { handoffText as handoffFromScript } from "./bot";
@@ -60,24 +60,41 @@ export function botcakeTexts(
 }
 
 /** Answer one patient message that Botcake forwarded. Records it in the clinic inbox; sends nothing to Messenger. */
-export async function answerBotcake(input: BotcakeInput): Promise<string[]> {
+/** texts to send; aiStatus says whether the AI answered, or why not ("ai_off", "cap", "ai_error"). */
+export async function answerBotcake(input: BotcakeInput): Promise<{ texts: string[]; aiStatus: string }> {
   const psid = botcakeConversationId(input.id);
   const { conversation } = await findOrCreateConversation(psid, undefined, input.name);
   const now = new Date();
   await db.message.create({ data: { conversationId: conversation.id, direction: "IN", sender: "PATIENT", textEnc: encrypt(input.text) } });
-  await db.conversation.update({ where: { id: conversation.id }, data: { lastUserMessageAt: now, lastMessageAt: now, unread: { increment: 1 } } });
+  await db.conversation.update({ where: { id: conversation.id }, data: { lastUserMessageAt: now, lastMessageAt: now, unread: { increment: 1 }, viaBotcake: true } });
   await db.lead.update({ where: { id: conversation.leadId }, data: { lastContactAt: now } });
 
   const lead = conversation.lead;
   const firstName = lead.firstName === "Messenger user" ? undefined : lead.firstName;
   let decision: AiDecision | null = null;
+  let aiStatus = "ai_off";
   if (await aiEnabled()) {
+    aiStatus = "ai";
     const [facts, history, examples, health] = await Promise.all([
       loadClinicFacts(), loadHistory(conversation.id), loadStyleExamples(), getSetting("aiHealthInquiries"),
     ]);
     decision = await decideAiReply(
       { text: input.text, facts: `${facts}\n\n${BOTCAKE_CHANNEL_NOTE}`, history, firstName, examples, allowHealth: health === "1" },
-      async (args) => ((await takeAiQuota()) ? generateAiDecision({ ...args, apiKey: await aiApiKey() }) : null),
+      async (args) => {
+        if (!(await takeAiQuota())) {
+          aiStatus = "cap";
+          await recordAiFailure("cap");
+          return null;
+        }
+        return generateAiDecision({
+          ...args,
+          apiKey: await aiApiKey(),
+          onFail: (r) => {
+            aiStatus = "ai_error";
+            void recordAiFailure(r);
+          },
+        });
+      },
     );
   }
 
@@ -95,5 +112,5 @@ export async function answerBotcake(input: BotcakeInput): Promise<string[]> {
     await db.conversation.update({ where: { id: conversation.id }, data: { needsDoctor: true, needsDoctorAt: new Date() } });
     await notifyDoctor().catch(() => undefined);
   }
-  return texts;
+  return { texts, aiStatus };
 }

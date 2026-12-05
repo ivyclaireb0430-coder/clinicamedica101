@@ -54,8 +54,8 @@ async function handle(req: Request) {
   }
 
   try {
-    const texts = await answerBotcake(input);
-    await note("ok", req.method);
+    const { texts, aiStatus } = await answerBotcake(input);
+    await note(aiStatus === "ai" ? "ok" : `fallback:${aiStatus}`, req.method);
     return NextResponse.json(botcakeResponse(texts));
   } catch (err) {
     console.error("Botcake AI reply failed:", (err as Error).name);

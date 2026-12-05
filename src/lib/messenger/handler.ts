@@ -7,7 +7,7 @@ import { getOpenSlots, createAppointment, rescheduleAppointment, setAppointmentS
 import { notifyDoctor } from "../notify";
 import { fetchProfile, sendText, type OutMessage } from "./meta";
 import { decideAiReply, generateAiDecision } from "./ai";
-import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, takeAiQuota } from "./ai-context";
+import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, recordAiFailure, takeAiQuota } from "./ai-context";
 import { bookingToken, bookingUrl } from "./booking-link";
 
 /** "Online konsulta" in the menu when it is open, with a signed link that ties the konsulta to this chat's lead. */
@@ -176,7 +176,13 @@ export async function handleEvent(event: MessagingEvent, opts: { observeOnly?: b
         loadClinicFacts(), loadHistory(conversation.id), loadStyleExamples(), getSetting("aiHealthInquiries"),
       ]);
       // The daily cap counts only real calls to the AI provider.
-      return decideAiReply({ text: incoming, facts, history, firstName, examples, allowHealth: health === "1" }, async (args) => ((await takeAiQuota()) ? generateAiDecision({ ...args, apiKey: await aiApiKey() }) : null));
+      return decideAiReply({ text: incoming, facts, history, firstName, examples, allowHealth: health === "1" }, async (args) => {
+        if (!(await takeAiQuota())) {
+          await recordAiFailure("cap");
+          return null;
+        }
+        return generateAiDecision({ ...args, apiKey: await aiApiKey(), onFail: (r) => void recordAiFailure(r) });
+      });
     };
   }
   const state: FlowState = parseState(conversation.flowState);
