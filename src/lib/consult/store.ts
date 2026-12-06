@@ -176,9 +176,39 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
   if (result.ok) await setSetting("lastConsultNotifyAt", now.toISOString());
 }
 
-export const VIDEO_KINDS = ["MEET", "ZOOM", "JITSI", "OTHER"] as const;
+export const VIDEO_KINDS = ["MESSENGER", "MEET", "ZOOM", "JITSI", "OTHER"] as const;
 export type VideoKind = (typeof VIDEO_KINDS)[number];
-export const VIDEO_LABELS: Record<VideoKind, string> = { MEET: "Google Meet", ZOOM: "Zoom", JITSI: "Jitsi (bagong room)", OTHER: "Ibang link" };
+export const VIDEO_LABELS: Record<VideoKind, string> = {
+  MESSENGER: "Messenger video call (Facebook Page ng clinic)",
+  MEET: "Google Meet",
+  ZOOM: "Zoom",
+  JITSI: "Jitsi (bagong room)",
+  OTHER: "Ibang link",
+};
+
+/** Owner, Dec 6 2026: Doc can video call the patient in Messenger, from the clinic's Facebook Page, instead of a Zoom link. */
+export function isMessengerCall(s: { videoKind?: string | null }): boolean {
+  return s.videoKind === "MESSENGER";
+}
+
+/** The clinic Page's Messenger link (m.me), so the patient can open the chat or call the Page. Null when the Page username is not set. */
+export function pageMessengerUrl(): string | null {
+  const page = (process.env.FB_PAGE_USERNAME ?? "").trim();
+  return /^[\w.-]{3,50}$/.test(page) ? `https://m.me/${page}` : null;
+}
+
+/** Messenger calls need the patient's Messenger chat with the Page: Meta lets the Page call only people who message it. */
+export function canMessengerCall(conversation: { psid?: string | null } | null | undefined): boolean {
+  return Boolean(conversation?.psid);
+}
+
+/** The video call kind Doc's form starts on: the default in settings, if it can be used for this patient. */
+export function defaultVideoKind(pref: string, opts: { meetLink: string; zoomLink: string; messenger: boolean }): VideoKind {
+  const usable = (k: string) =>
+    (k === "MESSENGER" && opts.messenger) || (k === "MEET" && Boolean(opts.meetLink)) || (k === "ZOOM" && Boolean(opts.zoomLink)) || k === "JITSI";
+  if (usable(pref)) return pref as VideoKind;
+  return opts.meetLink ? "MEET" : opts.zoomLink ? "ZOOM" : "JITSI";
+}
 
 /** A link that is safe to show to a patient as a button: https only, no credentials, sane length. */
 export function safeVideoUrl(raw: string): string | null {
@@ -191,8 +221,12 @@ export function safeVideoUrl(raw: string): string | null {
   }
 }
 
-/** The video call link for a kind: the doctor's saved Meet or Zoom link, a new private Jitsi room, or a pasted link. */
+/**
+ * The video call link for a kind: the doctor's saved Meet or Zoom link, a new private Jitsi room, or a pasted link.
+ * For Messenger there is no room link: Doc calls the patient from the Page, so this is the Page's m.me link (or null).
+ */
 export async function videoLinkFor(kind: VideoKind, pasted = ""): Promise<string | null> {
+  if (kind === "MESSENGER") return pageMessengerUrl();
   if (kind === "JITSI") return `https://meet.jit.si/ClinicaMedica101-${randomBytes(12).toString("hex")}`;
   if (kind === "MEET") return safeVideoUrl(await getSetting("consultMeetLink"));
   if (kind === "ZOOM") return safeVideoUrl(await getSetting("consultZoomLink"));
@@ -204,13 +238,41 @@ export type PatientNotice = "reply" | "video-proposed" | "video" | "video-remind
 /** Patient texts for each notice. Only the konsulta link goes out, never health details or the video link itself. */
 export function patientNoticeText(
   kind: PatientNotice,
-  s: { firstName: string; token: string; videoAt: Date | null },
+  s: { firstName: string; token: string; videoAt: Date | null; videoKind?: string | null },
   doctor: string,
   opts: { minutes?: number; replyDue?: Date | null } = {},
 ): { text: string; subject: string } {
   const link = consultUrl(s.token);
   const when = s.videoAt ? formatDateTime(s.videoAt) : "";
   const len = opts.minutes ? ` (${opts.minutes} minuto)` : "";
+  if (isMessengerCall(s)) {
+    const page = pageMessengerUrl();
+    const how = `Tatawagan po kayo ni ${doctor} sa Messenger, mula sa Facebook Page ng clinic. Kapag may lumabas na "call request" o "Allow calls" sa chat, pindutin po ang Allow para matawagan kayo.${page ? ` Puwede rin po kayong tumawag sa Page sa oras na iyon: ${page}` : ""}`;
+    switch (kind) {
+      case "video-proposed":
+        return {
+          subject: `Pumili ng oras para sa Messenger video call kay ${doctor}`,
+          text: `Hi ${s.firstName}! Gusto po kayong makausap ni ${doctor} sa Messenger video call. Pumili po ng oras na puwede kayo (o sabihin kung kailan kayo puwede) dito: ${link}`,
+        };
+      case "video":
+        return {
+          subject: `Kumpirmado: Messenger video call kay ${doctor} sa ${when}`,
+          text: `Hi ${s.firstName}! Kumpirmado na po ang video call ninyo kay ${doctor} sa ${when}${len}. ${how} Detalye: ${link}`,
+        };
+      case "video-reminder":
+        return {
+          subject: `Paalala: Messenger video call kay ${doctor} sa ${when}`,
+          text: `Hi ${s.firstName}! Paalala po: ang video call ninyo kay ${doctor} ay sa ${when}. Humanap ng tahimik na lugar at buksan ang Messenger. ${how}`,
+        };
+      case "video-paid":
+        return {
+          subject: `Kumpirmado ang bayad sa video call kay ${doctor}`,
+          text: `Hi ${s.firstName}! Kumpirmado na po ang bayad sa video call. Kita tayo sa ${when}. ${how}`,
+        };
+      default:
+        break;
+    }
+  }
   switch (kind) {
     case "video-proposed":
       return {

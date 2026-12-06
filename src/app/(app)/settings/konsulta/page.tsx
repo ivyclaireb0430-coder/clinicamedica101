@@ -13,7 +13,7 @@ import { consultFees, peso } from "@/lib/consult/payment";
 export default async function KonsultaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   await requirePermission("settings:manage");
   const { saved, error } = await searchParams;
-  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultDailyLimit", "consultUsage"] as const;
+  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultVideoDefault", "consultDailyLimit", "consultUsage"] as const;
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
   const payKeys = ["consultFeeChatPhp", "consultFeeVideoPhp", "consultGcashName", "consultGcashNumber", "consultGcashQrKey", "consultPayFirst"] as const;
   const payValues = Object.fromEntries(await Promise.all(payKeys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof payKeys)[number], string>;
@@ -100,6 +100,21 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
           <div>
             <label className="label" htmlFor="consultZoomLink">Zoom link ni Doc</label>
             <input className="input" id="consultZoomLink" name="consultZoomLink" type="url" defaultValue={values.consultZoomLink} maxLength={500} placeholder="https://us05web.zoom.us/j/…" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="consultVideoDefault">Karaniwang gamit sa video call</label>
+            <select className="input" id="consultVideoDefault" name="consultVideoDefault" defaultValue={values.consultVideoDefault || "MESSENGER"}>
+              <option value="MESSENGER">Messenger video call (tatawag si Doc mula sa Facebook Page ng clinic)</option>
+              <option value="ZOOM">Zoom</option>
+              <option value="MEET">Google Meet</option>
+              <option value="JITSI">Jitsi (bagong room kada tawag)</option>
+            </select>
+            <p className="muted mt-1 text-xs">
+              Puwede pa ring pumili ng iba si Doc sa bawat konsulta. Ang Messenger ay para lang sa pasyenteng may Messenger chat sa Page; sa iba, Zoom, Meet o
+              Jitsi ang gagamitin. Para gumana: sa Page settings, i-on ang <b>Receive and make calls</b>, at ilagay ang Page username sa{" "}
+              <Link className="underline" href="/settings/messenger">Messenger settings</Link>
+              {process.env.FB_PAGE_USERNAME ? <> (ngayon: <code>m.me/{process.env.FB_PAGE_USERNAME}</code>)</> : <b> (wala pa)</b>} para maipadala sa pasyente ang link ng Page.
+            </p>
           </div>
           <p className="muted text-xs sm:col-span-2">
             Ang Jitsi ay hindi kailangan ng link dito: gagawa ito ng bagong pribadong room kada tawag. Para sa Meet at Zoom, gamitin ang link na may waiting room o

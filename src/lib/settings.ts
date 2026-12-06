@@ -33,6 +33,9 @@ export const SETTING_DEFAULTS = {
   consultFeeNote: "", // e.g. "Libre muna ang online konsulta" (shown to patients and known to the AI)
   consultMeetLink: "", // the doctor's own Google Meet link for konsulta video calls
   consultZoomLink: "", // the doctor's own Zoom link for konsulta video calls
+  // Owner, Dec 6 2026: video calls in Messenger (from the clinic's Facebook Page) by default. Doc can still pick Zoom, Meet or Jitsi
+  // per konsulta, and patients with no Messenger chat fall back to those. MESSENGER | MEET | ZOOM | JITSI
+  consultVideoDefault: "MESSENGER",
   // Owner, Nov 30 2026: live konsulta (video call) goes in an open slot of the clinic schedule, never on top of a face-to-face patient.
   consultVideoMin: "30", // length of one video call slot, in minutes
   // Chat-only konsulta: Doc replies (with the e-reseta) within this many clinic hours (Settings → Schedule) after the payment is confirmed.

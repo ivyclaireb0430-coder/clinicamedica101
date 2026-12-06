@@ -20,9 +20,10 @@ export async function saveKonsultaSettings(formData: FormData) {
       consultFeeNote: z.string().trim().max(300),
       consultMeetLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
       consultZoomLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
+      consultVideoDefault: z.enum(["MESSENGER", "MEET", "ZOOM", "JITSI"]),
       consultDailyLimit: z.coerce.number().int().min(0).max(5000),
     })
-    .safeParse({ consultEnabled: formData.get("consultEnabled") === "1" ? "1" : "0", ...Object.fromEntries(["consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultDailyLimit"].map((k) => [k, formData.get(k) ?? ""])) });
+    .safeParse({ consultEnabled: formData.get("consultEnabled") === "1" ? "1" : "0", ...Object.fromEntries(["consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultVideoDefault", "consultDailyLimit"].map((k) => [k, formData.get(k) ?? ""])) });
   if (!parsed.success) redirect("/settings/konsulta?error=link");
   const d = parsed.data;
   if (d.consultEnabled === "1" && formData.get("doctorConsent") !== "on") {

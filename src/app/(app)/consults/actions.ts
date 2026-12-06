@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { decryptOptional, encrypt, encryptJson } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
-import { addConsultMessage, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
+import { addConsultMessage, canMessengerCall, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
 import { formatDateTime, manilaToUtc } from "@/lib/time";
 import { videoCallMinutes, videoClash } from "@/lib/consult/schedule";
 import { dangerousDrug } from "@/lib/consult/ai";
@@ -147,8 +147,15 @@ export async function proposeVideoCall(id: string, formData: FormData) {
     if (i > 0 && times[i].getTime() < times[i - 1].getTime() + minutes * 60_000) redirect(`/consults/${id}?video=overlap`);
     if (await videoClash(times[i], end, id)) redirect(`/consults/${id}?video=taken`);
   }
+  const messenger = d.data.kind === "MESSENGER";
+  if (messenger) {
+    // Meta lets the Page call only people who chat with it, so the patient needs a Messenger conversation.
+    const lead = session.leadId ? await db.lead.findUnique({ where: { id: session.leadId }, select: { conversation: { select: { psid: true } } } }) : null;
+    if (!canMessengerCall(lead?.conversation)) redirect(`/consults/${id}?video=nomessenger`);
+  }
+  // Messenger has no room link: the Page's m.me link (if the Page username is set) goes to the patient instead.
   const url = await videoLinkFor(d.data.kind, d.data.link);
-  if (!url) redirect(`/consults/${id}?video=${d.data.kind === "OTHER" ? "link" : "nolink"}`);
+  if (!url && !messenger) redirect(`/consults/${id}?video=${d.data.kind === "OTHER" ? "link" : "nolink"}`);
   await db.consultSession.update({
     where: { id },
     data: {
@@ -159,7 +166,8 @@ export async function proposeVideoCall(id: string, formData: FormData) {
       videoAt: null,
       videoEndAt: null,
       videoRemindedAt: null,
-      videoUrlEnc: encrypt(url),
+      videoUrlEnc: url ? encrypt(url) : null,
+      videoKind: d.data.kind,
     },
   });
   await audit({
@@ -180,7 +188,7 @@ export async function cancelVideoCall(id: string) {
   const s = await db.consultSession.findUnique({ where: { id }, select: { videoAt: true, videoStatus: true } });
   await db.consultSession.update({
     where: { id },
-    data: { videoStatus: null, videoOptions: null, videoProposedAt: null, videoNoteEnc: null, videoAt: null, videoEndAt: null, videoRemindedAt: null, videoUrlEnc: null },
+    data: { videoStatus: null, videoOptions: null, videoProposedAt: null, videoNoteEnc: null, videoAt: null, videoEndAt: null, videoRemindedAt: null, videoUrlEnc: null, videoKind: null },
   });
   // No call, nothing to pay for it, unless the patient already sent money (then staff refund or keep it for the next call).
   await db.consultPayment.deleteMany({ where: { sessionId: id, kind: "VIDEO", status: { in: ["UNPAID", "REJECTED"] } } });
