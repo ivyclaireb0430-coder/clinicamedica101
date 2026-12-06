@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { decrypt, decryptOptional } from "@/lib/crypto";
 import { formatDate, formatDateTime, formatTime } from "@/lib/time";
-import { consultCookieName, consultCookieValid, consultDoctorName, readPrescription } from "@/lib/consult/store";
+import { consultCookieName, consultCookieValid, consultDoctorName, isMessengerCall, pageMessengerUrl, readPrescription } from "@/lib/consult/store";
 import { verifyConsultMobile } from "../actions";
 import { KonsultaShell } from "../Shell";
 import { InstallApp } from "../InstallApp";
@@ -121,12 +121,14 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     );
   const videoUrl = decryptOptional(session.videoUrlEnc);
   const videoOpen = ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status);
+  const messengerCall = isMessengerCall(session);
+  const pageLink = messengerCall ? (videoUrl ?? pageMessengerUrl()) : null;
   const offered = parseVideoOptions(session.videoOptions).filter((d) => d > now);
   const videoMsg = videoNotice ? VIDEO_NOTICES[videoNotice] : undefined;
   const videoAsk =
     videoOpen && session.videoStatus === "PROPOSED" ? (
       <div id="video" className="card mb-3 space-y-3 border-sky-300 bg-sky-50 text-sm text-sky-950">
-        <p className="font-semibold">📹 Gusto kayong makausap ni {doctor} sa video call</p>
+        <p className="font-semibold">📹 Gusto kayong makausap ni {doctor} sa {messengerCall ? "Messenger video call" : "video call"}</p>
         {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
         <p>
           Pumili po ng oras na <b>puwede kayo</b>. Kapag pumili kayo, saka pa lang ito mabo-book, at ite-text o ie-email namin ang petsa at oras. Oras sa
@@ -166,7 +168,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       </div>
     ) : null;
   const video =
-    session.videoAt && videoUrl && videoOpen && session.videoStatus !== "PROPOSED" && session.videoStatus !== "DECLINED" ? (
+    session.videoAt && (videoUrl || messengerCall) && videoOpen && session.videoStatus !== "PROPOSED" && session.videoStatus !== "DECLINED" ? (
       <div id="video" className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
         {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
         <p className="font-semibold">📹 Kumpirmado ang video call ninyo kay {doctor}</p>
@@ -179,16 +181,37 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           </p>
           {videoMinutes > 0 && <p className="text-xs text-slate-600">{videoMinutes} minuto · oras sa Pilipinas</p>}
         </div>
-        <p>
-          Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring buksan sa browser. Magte-text o email
-          din kami ng paalala bago ang video call.
-        </p>
-        {videoLocked ? (
+        {messengerCall ? (
+          <div className="space-y-1">
+            <p>
+              <b>Sa Messenger po ang video call.</b> Tatawagan kayo ni {doctor} mula sa Facebook Page ng clinic sa oras na iyon. Siguraduhing naka-login ang
+              Messenger sa phone ninyo at naka-on ang notifications.
+            </p>
+            <p>
+              Kapag may lumabas na <b>call request</b> o <b>&quot;Allow calls&quot;</b> mula sa Page sa chat, pindutin ang <b>Allow</b> para matawagan kayo. Puwede rin
+              kayong tumawag sa Page sa oras ng call. Magte-text o email din kami ng paalala bago ang video call.
+            </p>
+          </div>
+        ) : (
+          <p>
+            Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring buksan sa browser. Magte-text o email
+            din kami ng paalala bago ang video call.
+          </p>
+        )}
+        {messengerCall && !videoLocked ? (
+          pageLink && (
+            <a href={pageLink} target="_blank" rel="noopener noreferrer" className="btn w-full">Buksan ang Messenger ng clinic</a>
+          )
+        ) : videoLocked ? (
           <p className="rounded bg-amber-100 p-2 text-amber-950">
-            Lalabas ang <b>Sumali sa video call</b> button kapag na-confirm na ang bayad para sa video call (tingnan ang Bayad sa GCash sa ibaba).
+            {messengerCall ? (
+              <>Tatawagan kayo ni Doc sa Messenger kapag na-confirm na ang bayad para sa video call (tingnan ang Bayad sa GCash sa ibaba).</>
+            ) : (
+              <>Lalabas ang <b>Sumali sa video call</b> button kapag na-confirm na ang bayad para sa video call (tingnan ang Bayad sa GCash sa ibaba).</>
+            )}
           </p>
         ) : (
-          <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="btn w-full">Sumali sa video call</a>
+          <a href={videoUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="btn w-full">Sumali sa video call</a>
         )}
         {videoUpcoming && session.status !== "SENT" && (
           <p>Pagkatapos ng video call, ipapadala ni {doctor} dito ang kanyang sagot at e-reseta (kung kailangan), {promise} matapos ang call.</p>

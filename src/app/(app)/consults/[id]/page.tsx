@@ -9,7 +9,7 @@ import { formatDate, formatDateTime, formatTime, manilaTimeString, manilaToUtc, 
 import { parseVideoOptions, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd, videoSlotDays } from "@/lib/consult/schedule";
 import { getSetting } from "@/lib/settings";
 import { ageFromBirthDate } from "@/lib/consult/ai";
-import { CONSULT_STATUS_LABELS, consultDoctorName, readPrescription, readSummary, VIDEO_LABELS } from "@/lib/consult/store";
+import { canMessengerCall, CONSULT_STATUS_LABELS, consultDoctorName, defaultVideoKind, isMessengerCall, pageMessengerUrl, readPrescription, readSummary, VIDEO_KINDS, VIDEO_LABELS } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
 import { markInfoSeen, sendFollowUp, askPatient, cancelVideoCall, closeConsult, proposeVideoCall } from "../actions";
 import { DoctorReplyForm } from "./DoctorReplyForm";
@@ -43,6 +43,7 @@ const VIDEO_NOTICES: Record<string, string> = {
   nolink: "Wala pang naka-save na link para diyan. Ilagay muna sa More → Online konsulta settings, o pumili ng Jitsi.",
   "notify-failed": "Naka-schedule na, pero hindi naipadala ang abiso. Tawagan o i-text ang pasyente.",
   overlap: "Nagpapatong ang mga oras na inalok. Pumili ng magkakahiwalay na oras.",
+  nomessenger: "Walang Messenger chat ang pasyenteng ito sa Page, kaya hindi siya matatawagan doon. Pumili ng Zoom, Meet o Jitsi.",
   taken: "May naka-book na sa oras na iyon (face-to-face na pasyente, Google Calendar, o ibang video call). Pumili ng ibang oras.",
 };
 
@@ -52,7 +53,9 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const { video, followup } = await searchParams;
   const s = await db.consultSession.findUnique({
     where: { id },
-    include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
+    include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } },
+      lead: { select: { conversation: { select: { id: true, psid: true } } } },
+    },
   });
   if (!s) notFound();
   await audit({ userId: user.id, action: "VIEW", entity: "ConsultSession", entityId: id });
@@ -68,7 +71,11 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const replyLocked = canReply && s.status !== "EMERGENCY" && mustPayFirst && !isSettled(chatPayment);
   const videoUrl = decryptOptional(s.videoUrlEnc);
   const canVideo = s.status === "ACTIVE" || s.status === "SUBMITTED" || s.status === "SENT";
-  const [meetLink, zoomLink] = await Promise.all([getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
+  const [meetLink, zoomLink, videoPref] = await Promise.all([getSetting("consultMeetLink"), getSetting("consultZoomLink"), getSetting("consultVideoDefault")]);
+  const conversation = s.lead?.conversation ?? null;
+  const hasMessenger = canMessengerCall(conversation);
+  const startKind = defaultVideoKind(videoPref, { meetLink, zoomLink, messenger: hasMessenger });
+  const messengerCall = isMessengerCall(s);
   const nextHour = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
   const [slots, timing] = await Promise.all([
     canVideo && s.videoStatus !== "CONFIRMED" ? videoSlotDays({ excludeSessionId: s.id }) : Promise.resolve({ minutes: 0, days: [] }),
@@ -244,14 +251,33 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               )}
               {video?.startsWith("sent-") && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naabisuhan ang pasyente ({video.slice(5)}).</p>}
               {video && VIDEO_NOTICES[video] && <p className="rounded bg-red-50 p-2 text-red-700">{VIDEO_NOTICES[video]}</p>}
-              {s.videoStatus === "CONFIRMED" && s.videoAt && videoUrl ? (
+              {s.videoStatus === "CONFIRMED" && s.videoAt && (videoUrl || messengerCall) ? (
                 <>
                   <p className="rounded bg-emerald-50 p-2 text-emerald-900">
                     ✅ Pumayag ang pasyente: <b>{formatDateTime(s.videoAt)}</b>
                     {videoEndAt && <> – <b>{formatTime(videoEndAt)}</b></>}
+                    {messengerCall && <> · sa <b>Messenger</b></>}
                   </p>
+                  {messengerCall && (
+                    <div className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-sky-950">
+                      <p className="font-semibold">Paano tumawag sa Messenger</p>
+                      <ol className="list-decimal pl-5">
+                        <li>Sa oras ng call, buksan ang chat ng pasyente bilang Page (Meta Business Suite o Facebook Page app sa phone).</li>
+                        <li>Pindutin ang video call icon. Kung hindi pa siya pumapayag tumanggap ng tawag, magpadala muna ng call request at hintaying i-tap niya ang Allow.</li>
+                        <li>Puwede ring ang pasyente ang tumawag sa Page: nasabihan na siya.</li>
+                      </ol>
+                      <p className="muted mt-1">Kailangang naka-on ang <b>Receive and make calls</b> sa Page settings.</p>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
-                    <a className="btn" href={videoUrl} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
+                    {messengerCall ? (
+                      <>
+                        <a className="btn" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">Buksan ang inbox ng Page</a>
+                        {conversation && <Link className="btn-secondary" href={`/inbox/${conversation.id}`}>Chat sa app</Link>}
+                      </>
+                    ) : (
+                      <a className="btn" href={videoUrl ?? "#"} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
+                    )}
                     <form action={cancelVideoCall.bind(null, s.id)}>
                       <button className="btn-secondary">I-cancel</button>
                     </form>
@@ -263,7 +289,9 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                 </>
               ) : s.videoStatus === "PROPOSED" ? (
                 <>
-                  <p className="rounded bg-amber-50 p-2 text-amber-900">⏳ Hinihintay pumili ang pasyente sa mga oras na inalok ninyo:</p>
+                  <p className="rounded bg-amber-50 p-2 text-amber-900">
+                    ⏳ Hinihintay pumili ang pasyente sa mga oras na inalok ninyo{s.videoKind && VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS] ? <> ({VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS]})</> : null}:
+                  </p>
                   <ul className="list-disc pl-5">
                     {offered.map((d) => (
                       <li key={d.toISOString()}>
@@ -332,11 +360,13 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     </div>
                   </details>
                   <fieldset className="space-y-1">
-                    {(["MEET", "ZOOM", "JITSI", "OTHER"] as const).map((k) => (
-                      <label key={k} className="flex items-center gap-2">
-                        <input type="radio" name="kind" value={k} required defaultChecked={k === (meetLink ? "MEET" : zoomLink ? "ZOOM" : "JITSI")} />
+                    {VIDEO_KINDS.map((k) => (
+                      <label key={k} className={`flex items-center gap-2 ${k === "MESSENGER" && !hasMessenger ? "opacity-60" : ""}`}>
+                        <input type="radio" name="kind" value={k} required disabled={k === "MESSENGER" && !hasMessenger} defaultChecked={k === startKind} />
                         <span>
                           {VIDEO_LABELS[k]}
+                          {k === "MESSENGER" && !hasMessenger && <span className="muted"> (walang Messenger chat ang pasyenteng ito)</span>}
+                          {k === "MESSENGER" && hasMessenger && !pageMessengerUrl() && <span className="muted"> (walang Page username sa settings, kaya walang link ng Page sa mensahe)</span>}
                           {k === "MEET" && !meetLink && <span className="muted"> (wala pang link sa settings)</span>}
                           {k === "ZOOM" && !zoomLink && <span className="muted"> (wala pang link sa settings)</span>}
                         </span>
