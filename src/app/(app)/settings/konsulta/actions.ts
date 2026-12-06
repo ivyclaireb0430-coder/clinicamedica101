@@ -82,8 +82,16 @@ export async function saveKonsultaPayment(formData: FormData) {
 export async function saveKonsultaTiming(formData: FormData) {
   const user = await requirePermission("settings:manage");
   const parsed = z
-    .object({ consultReplyHours: z.coerce.number().int().min(1).max(72), consultVideoMin: z.coerce.number().int().min(10).max(120) })
-    .safeParse({ consultReplyHours: formData.get("consultReplyHours"), consultVideoMin: formData.get("consultVideoMin") });
+    .object({
+      consultReplyHours: z.coerce.number().int().min(1).max(72),
+      consultVideoMin: z.coerce.number().int().min(10).max(120),
+      consultReplyClock: z.enum(["CLINIC", "ALL"]).default("CLINIC"),
+    })
+    .safeParse({
+      consultReplyHours: formData.get("consultReplyHours"),
+      consultVideoMin: formData.get("consultVideoMin"),
+      consultReplyClock: formData.get("consultReplyClock") ?? undefined,
+    });
   if (!parsed.success) redirect("/settings/konsulta?error=timing#oras");
   for (const [k, v] of Object.entries(parsed.data)) await setSetting(k as Parameters<typeof setSetting>[0], String(v));
   await audit({
@@ -91,7 +99,7 @@ export async function saveKonsultaTiming(formData: FormData) {
     action: "UPDATE",
     entity: "Setting",
     entityId: "konsulta-timing",
-    detail: `konsulta reply within ${parsed.data.consultReplyHours} clinic hours, video call ${parsed.data.consultVideoMin} min`,
+    detail: `konsulta reply within ${parsed.data.consultReplyHours} ${parsed.data.consultReplyClock === "ALL" ? "hours (24/7)" : "clinic hours"}, video call ${parsed.data.consultVideoMin} min`,
   });
   revalidatePath("/settings/konsulta");
   redirect("/settings/konsulta?saved=1#oras");

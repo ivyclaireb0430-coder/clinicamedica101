@@ -215,7 +215,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               )}
               {replyDue && (
                 <p className={`rounded-lg p-2 ${replyDue < new Date() ? "bg-red-50 text-red-800" : "bg-sky-50 text-sky-900"}`}>
-                  ⏰ Sinabihan ang pasyente na darating ang sagot at e-reseta bago mag-<b>{formatDateTime(replyDue)}</b> ({replyPromiseText(timing.hours)}
+                  ⏰ Sinabihan ang pasyente na darating ang sagot at e-reseta bago mag-<b>{formatDateTime(replyDue)}</b> ({replyPromiseText(timing.hours, timing.allHours)}
                   {s.videoAt ? " matapos ang video call" : " matapos ma-confirm ang bayad"}).{replyDue < new Date() ? " Lampas na po ito." : ""}
                 </p>
               )}

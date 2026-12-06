@@ -40,6 +40,8 @@ export const SETTING_DEFAULTS = {
   consultVideoMin: "30", // length of one video call slot, in minutes
   // Chat-only konsulta: Doc replies (with the e-reseta) within this many clinic hours (Settings → Schedule) after the payment is confirmed.
   consultReplyHours: "7",
+  // Owner, Dec 6 2026: chat konsulta is open 24 hours. CLINIC = count the reply time in clinic hours only; ALL = plain hours, day and night.
+  consultReplyClock: "CLINIC",
   // GCash payment for online konsulta (Owner, Nov 28 2026): ₱500 chat konsulta, ₱1,000 with a video call with Doc. 0 = free.
   consultFeeChatPhp: "500",
   consultFeeVideoPhp: "1000", // total with a video call; the patient pays the difference when Doc schedules one

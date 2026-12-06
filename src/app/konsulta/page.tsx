@@ -8,24 +8,23 @@ import { consultFees, peso } from "@/lib/consult/payment";
 import { KonsultaShell } from "./Shell";
 import { InstallApp } from "./InstallApp";
 import { MyConsults } from "./MyConsults";
-import { clinicHoursText, replyClinicHours, replyPromiseText, videoCallMinutes } from "@/lib/consult/schedule";
+import { clinicHoursText, replyPromiseText, replyTiming, videoCallMinutes } from "@/lib/consult/schedule";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
   const { error, m } = await searchParams;
-  const [open, doctor, feeNote, phone, fees, replyHours, videoMin, rules] = await Promise.all([
+  const [open, doctor, feeNote, phone, fees, timing, videoMin] = await Promise.all([
     consultOpen(),
     consultDoctorName(),
     getSetting("consultFeeNote"),
     getSetting("clinicPhone"),
     consultFees(),
-    replyClinicHours(),
+    replyTiming(),
     videoCallMinutes(),
-    db.scheduleRule.findMany(),
   ]);
-  const hoursText = clinicHoursText(rules);
+  const hoursText = clinicHoursText(timing.rules);
 
   if (!open) {
     return (
@@ -56,15 +55,19 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
             <p className="text-sm text-slate-600">kay {doctor}</p>
           </div>
         </div>
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          🌙 <b>Bukas 24 oras ang chat konsulta.</b> Hindi ito live, kaya puwede kayong magsimula, magpadala kay Doc, at magbayad kahit gabi o madaling-araw.
+          Babasahin ito ni {doctor} at sasagutin {replyPromiseText(timing.hours, timing.allHours)}.
+        </div>
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <b>Paano ito gumagana:</b> Gaya ng routine interview sa clinic bago kayo makita ni Doc, sasagutin muna ninyo sa chat ang mga tanong ni Doc tungkol sa inyong nararamdaman. Pagkatapos, babasahin ni {doctor}
+          <b>Paano ito gumagana:</b> Gaya ng routine interview sa clinic bago kayo makita ni Doc, sasagutin muna ninyo sa chat ang mga tanong ni Doc tungkol sa inyong nararamdaman. Pagkatapos, babasahin ni {doctor}{" "}
           mismo ang buong usapan, at <b>siya ang magbibigay ng assessment at reseta</b> kung kailangan.
         </div>
         <ol className="space-y-1 text-sm">
           <li>1. Sagutin ang mga tanong ni Doc sa chat. Puwedeng mag-attach ng picture o lab result.</li>
           <li>2. Pindutin ang <b>Ipadala kay Doc</b>, at piliin kung chat lang o may video call.</li>
           <li>
-            3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}, <b>{replyPromiseText(replyHours)}</b>
+            3. Makakatanggap kayo ng text o email kapag nakasagot na si {doctor}, <b>{replyPromiseText(timing.hours, timing.allHours)}</b>
             {fees.chat > 0 ? " matapos ma-confirm ang bayad" : " matapos ninyong ipadala"}. Kasama na rito ang e-reseta kung kailangan.
           </li>
         </ol>
@@ -75,12 +78,21 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
               <b>Chat lang:</b> ipapakita sa inyong konsulta page ang eksaktong petsa at oras kung kailan asahan ang sagot at e-reseta.
             </li>
             <li>
-              <b>Kung kailangan ng video call:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
+              <b>Gusto ninyo ng video call:</b> piliin ito bago ipadala kay Doc, o kahit nakapagpadala na kayo ng chat lang, pindutin ang{" "}
+              <b>Gusto ko ng video call</b> sa inyong konsulta page.
+            </li>
+            <li>
+              <b>Kapag may video call na:</b> mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya ({videoMin} minuto), at <b>kayo ang pipili</b> ng
               puwede sa inyo (o sasabihin kung kailan kayo puwede). Kapag pareho na kayong payag, ite-text o ie-email namin ang petsa at oras, may paalala pa bago
               ang call.
             </li>
           </ul>
-          {hoursText && <p className="mt-1 text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc, kaya sa mga oras na ito siya sumasagot online.</p>}
+          {hoursText && (
+            <p className="mt-1 text-xs text-slate-600">
+              Oras ng clinic: {hoursText}. Puwede kayong magpadala anumang oras; ang video call ay sa oras ng clinic lang
+              {timing.allHours ? "" : ", at doon din binibilang ang oras ng sagot ni Doc"}.
+            </p>
+          )}
         </div>
         {(fees.chat > 0 || fees.videoAddon > 0) && (
           <div className="rounded-lg border border-brand-200 bg-brand-50/60 p-3 text-sm">
@@ -89,7 +101,7 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
               <li>Chat konsulta kay {doctor}: <b>{fees.chat ? peso(fees.chat) : "Libre"}</b></li>
               {fees.videoAddon > 0 && <li>Kung kailangan ng video call kay Doc: <b>{peso(fees.video)}</b> lahat (dagdag na {peso(fees.videoAddon)})</li>}
             </ul>
-            <p className="mt-1 text-xs text-slate-600">Pipili kayo ng chat lang o may video call bago ipadala kay Doc. Ipapakita ang GCash QR pagkatapos ninyong magsimula.</p>
+            <p className="mt-1 text-xs text-slate-600">Pipili kayo ng chat lang o may video call bago ipadala kay Doc. Puwede ring lumipat sa video call pagkatapos, babayaran lang ang dagdag. Ipapakita ang GCash QR pagkatapos ninyong magsimula.</p>
           </div>
         )}
         {feeNote && <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-900">{feeNote}</p>}

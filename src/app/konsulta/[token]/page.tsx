@@ -10,8 +10,8 @@ import { InstallApp } from "../InstallApp";
 import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
-import { consultFees, gcashDetails, isSettled, payFirst } from "@/lib/consult/payment";
-import { addConsultInfo, pickVideoTime, askOtherVideoTime } from "../actions";
+import { consultFees, gcashDetails, isSettled, payFirst, peso } from "@/lib/consult/payment";
+import { addConsultInfo, pickVideoTime, askOtherVideoTime, requestVideoUpgrade } from "../actions";
 import { clinicHoursText, parseVideoOptions, videoCallMinutes, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
 
 const VIDEO_NOTICES: Record<string, { tone: string; text: string }> = {
@@ -19,6 +19,7 @@ const VIDEO_NOTICES: Record<string, { tone: string; text: string }> = {
   gone: { tone: "bg-red-50 text-red-700", text: "Pasensya na po, hindi na bakante ang oras na iyon. Pumili ng iba, o sabihin kung kailan kayo puwede." },
   note: { tone: "bg-red-50 text-red-700", text: "Paki-sulat po kung anong araw at oras kayo puwede." },
   asked: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naipadala na kay Doc." },
+  upgrade: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Naabisuhan na si Doc na gusto ninyo ng video call." },
 };
 
 const ADD_NOTICES: Record<string, { tone: string; text: string }> = {
@@ -44,6 +45,25 @@ function AddInfo({ token, doctor, notice, answered }: { token: string; doctor: s
       <textarea className="input" name="text" rows={3} maxLength={2000} placeholder="Hal. Nakalimutan ko pong sabihin na may allergy ako sa…" />
       <input className="block w-full text-xs" type="file" name="file" accept="image/*,application/pdf" aria-label="Picture o lab result (optional)" />
       <button className="btn w-full">Ipadala kay Doc</button>
+    </form>
+  );
+}
+
+/** A chat-only konsulta can still become a video call (Owner, Dec 6 2026): the patient pays the difference via GCash. */
+function VideoUpgrade({ token, doctor, addon, answered }: { token: string; doctor: string; addon: number; answered: boolean }) {
+  return (
+    <form action={requestVideoUpgrade.bind(null, token)} id="video" className="card mb-3 space-y-2 border-sky-200 bg-sky-50/60 text-sm text-sky-950">
+      <p className="font-semibold">📹 Gusto ninyo bang makausap si {doctor} sa video call{answered ? "" : " sa halip na chat lang"}?</p>
+      <p>
+        Puwede pa pong lumipat. Mag-aalok si {doctor} ng mga bakanteng oras sa schedule niya, at <b>kayo ang pipili</b> ng puwede sa inyo.
+        {addon > 0 ? (
+          <>
+            {" "}
+            Dagdag na bayad: <b>{peso(addon)}</b> sa GCash.
+          </>
+        ) : null}
+      </p>
+      <button className="btn w-full">Gusto ko ng video call</button>
     </form>
   );
 }
@@ -93,10 +113,11 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
-  const [gcash, mustPayFirst, timing, slotMinutes] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes()]);
+  const [gcash, mustPayFirst, timing, slotMinutes, fees] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes(), consultFees()]);
   const now = new Date();
-  const promise = replyPromiseText(timing.hours);
-  const hoursText = clinicHoursText(timing.rules);
+  const promise = replyPromiseText(timing.hours, timing.allHours);
+  // Counted day and night: the clinic schedule does not matter for the reply time.
+  const hoursText = timing.allHours ? "" : clinicHoursText(timing.rules);
   // When Doc's reply and e-reseta are due: counted in clinic hours from the payment confirmation (or the end of the video call).
   const clockStart = replyClockStart(session, session.payments, mustPayFirst);
   const replyDue = clockStart ? replyDueFrom(clockStart, timing) : null;
@@ -241,7 +262,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         {video}
         {payments}
         {header}
-        <ConsultChat token={token} doctor={doctor} initial={lines} fees={await consultFees()} />
+        <ConsultChat token={token} doctor={doctor} initial={lines} fees={fees} />
       </KonsultaShell>
     );
   }
@@ -296,10 +317,14 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
-      {session.status === "SUBMITTED" && session.wantsVideo && !session.videoStatus && (
-        <div className="card mb-3 border-sky-200 bg-sky-50 text-sm text-sky-950">
-          📹 Pinili ninyo ang video call. Magbibigay si {doctor} ng mga oras na puwede siya; aabisuhan kayo, at dito kayo pipili ng oras.
+      {(session.status === "SUBMITTED" || session.status === "SENT") && session.wantsVideo && !session.videoStatus && (
+        <div id="video" className="card mb-3 space-y-2 border-sky-200 bg-sky-50 text-sm text-sky-950">
+          {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
+          <p>📹 Pinili ninyo ang video call. Magbibigay si {doctor} ng mga oras na puwede siya; aabisuhan kayo, at dito kayo pipili ng oras.</p>
         </div>
+      )}
+      {session.status === "SUBMITTED" && !session.wantsVideo && !session.videoStatus && (
+        <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered={false} />
       )}
       {session.status === "SUBMITTED" && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
       {session.status !== "SENT" && payments}
@@ -348,6 +373,9 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         </div>
       )}
       {session.status === "SENT" && <AddInfo token={token} doctor={doctor} notice={add} answered />}
+      {session.status === "SENT" && !session.wantsVideo && !session.videoStatus && (
+        <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered />
+      )}
       {session.status === "SENT" && payments}
       {session.status === "CLOSED" && (
         <div className="card mb-3 text-center text-sm">

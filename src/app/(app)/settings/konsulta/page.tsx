@@ -18,7 +18,11 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
   const payKeys = ["consultFeeChatPhp", "consultFeeVideoPhp", "consultGcashName", "consultGcashNumber", "consultGcashQrKey", "consultPayFirst"] as const;
   const payValues = Object.fromEntries(await Promise.all(payKeys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof payKeys)[number], string>;
   const fees = await consultFees();
-  const timingValues = { consultReplyHours: await getSetting("consultReplyHours"), consultVideoMin: await getSetting("consultVideoMin") };
+  const timingValues = {
+    consultReplyHours: await getSetting("consultReplyHours"),
+    consultVideoMin: await getSetting("consultVideoMin"),
+    consultReplyClock: await getSetting("consultReplyClock"),
+  };
   const timing = await replyTiming();
   const hoursText = clinicHoursText(timing.rules);
   const sampleDue = replyDueFrom(new Date(), timing);
@@ -126,19 +130,31 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
 
       <form id="oras" action={saveKonsultaTiming} className="card mb-4 space-y-3 text-sm">
         <h2 className="font-semibold">⏰ Oras ng sagot at video call</h2>
+        <p className="rounded-lg bg-emerald-50 p-2 text-emerald-900">
+          🌙 Bukas 24 oras ang chat konsulta: puwedeng magsimula, magpadala kay Doc, at magbayad ang pasyente anumang oras. Ang pinipili rito ay kung paano
+          bibilangin ang oras ng sagot ni Doc.
+        </p>
         <p className="muted">
-          Binibilang ito sa oras ng clinic sa <Link className="underline" href="/settings/schedule">Settings → Schedule</Link>
+          Oras ng clinic: <Link className="underline" href="/settings/schedule">Settings → Schedule</Link>
           {hoursText ? ` (${hoursText})` : ""}, tinatanggal ang closed dates. Dahil may face-to-face na pasyente rin si Doc, ang video call ay sa bakanteng
           slot lang ng schedule, at hindi na ito mabo-book ng iba.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="consultReplyHours">Sagot at e-reseta sa loob ng (oras ng clinic)</label>
+            <label className="label" htmlFor="consultReplyHours">Sagot at e-reseta sa loob ng (oras)</label>
             <input className="input" id="consultReplyHours" name="consultReplyHours" type="number" min={1} max={72} step={1} defaultValue={timingValues.consultReplyHours} />
             <p className="muted text-xs">
               Para sa chat-only na pasyente. Mula sa pag-confirm ng bayad (o sa pagtatapos ng video call). Ipapakita sa pasyente ang eksaktong petsa at oras, at
               ite-text siya kapag na-confirm ang bayad. Hal. kung na-confirm ngayon: bago mag-{formatDateTime(sampleDue)}.
             </p>
+          </div>
+          <div>
+            <label className="label" htmlFor="consultReplyClock">Paano bibilangin ang oras ng sagot</label>
+            <select className="input" id="consultReplyClock" name="consultReplyClock" defaultValue={timingValues.consultReplyClock === "ALL" ? "ALL" : "CLINIC"}>
+              <option value="CLINIC">Oras ng clinic lang (hal. bayad ng 11 PM, bibilang pagbukas ng clinic)</option>
+              <option value="ALL">24 oras, araw at gabi</option>
+            </select>
+            <p className="muted text-xs">Kapag 24 oras, makikita ng pasyente na &quot;sa loob ng {timingValues.consultReplyHours || 7} oras&quot; kahit gabi pa ang bayad.</p>
           </div>
           <div>
             <label className="label" htmlFor="consultVideoMin">Haba ng isang video call (minuto)</label>
