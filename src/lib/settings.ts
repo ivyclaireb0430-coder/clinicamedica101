@@ -2,6 +2,7 @@ import { db } from "./db";
 
 /** Earlier default fallback wordings: a chat still on one of these gets the new default. */
 export const OLD_FALLBACK_TEXTS = [
+  "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\n\n📅 Pumili po ng petsa at oras dito:\n{link}",
   "Magpa-schedule na lang po ng consultation para mas mabigyan ng tamang solusyon ang inyong nararamdaman. Para sa schedule, i-click lang po ang link na ito: {link}",
 ];
 
@@ -23,9 +24,10 @@ export const SETTING_DEFAULTS = {
   aiUsage: "", // "YYYY-MM-DD:count"
   // Sent through Botcake when the AI can't answer (daily limit, no credits, error). {first_name} and {link} (booking calendar) are filled in.
   // Owner's wording (Dec 6 2026). {link} is the chat's own booking calendar (name and number prefilled).
-  // Owner, Dec 7 2026: say the price and "face to face consultation", and keep the link short and on its own line.
+  // Owner's own wording (Dec 7 2026): three choices, face to face consultation, Vector Scan promo and online konsulta,
+  // each with its price and link.
   aiFallbackText:
-    "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\n\n📅 Pumili po ng petsa at oras dito:\n{link}",
+    "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati. Para magbook ng schedule i-click lamang ang link sa baba.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\nhttps://app.clinicamedica101.org/start/consultation\n\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\nhttps://app.clinicamedica101.org/start/vector-scan\n\nPara naman sa Online Consultation:\nPuwede po ang online konsulta kay Dr. Irene Lim, kahit nasa bahay lang kayo.\n💬 Chat konsulta: ₱500\n📹 Video call: ₱1,000\n💳 Bayad sa GCash\n🩺 Magsimula po dito: i-click ang link sa baba:\nhttps://app.clinicamedica101.org/konsulta",
   // Owner, Dec 7 2026: the Botcake reply when a lead asks about online konsulta. {first_name}, {chat_fee}, {video_fee}
   // (from Settings → Online konsulta) and {link} (short link to the konsulta form, name and number prefilled) are filled in.
   onlineReplyText:
