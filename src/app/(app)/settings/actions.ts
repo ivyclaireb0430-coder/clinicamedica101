@@ -197,6 +197,16 @@ export async function saveAiFallbackText(formData: FormData) {
   redirect("/settings/messenger?botcake=1#botcake");
 }
 
+/** The Botcake reply when a lead asks about online konsulta. Blank = back to the default. */
+export async function saveOnlineReplyText(formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const { SETTING_DEFAULTS } = await import("@/lib/settings");
+  const text = z.string().trim().max(900).parse(formData.get("onlineReplyText") ?? "");
+  await setSetting("onlineReplyText", text || SETTING_DEFAULTS.onlineReplyText);
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "online konsulta reply updated" });
+  redirect("/settings/messenger?botcake=1#botcake");
+}
+
 /** Turn on the Botcake link with a new key (an old link stops working), or turn it off. */
 export async function setBotcakeLink(formData: FormData) {
   const user = await requirePermission("settings:manage");

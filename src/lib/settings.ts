@@ -26,6 +26,10 @@ export const SETTING_DEFAULTS = {
   // Owner, Dec 7 2026: say the price and "face to face consultation", and keep the link short and on its own line.
   aiFallbackText:
     "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\n\n📅 Pumili po ng petsa at oras dito:\n{link}",
+  // Owner, Dec 7 2026: the Botcake reply when a lead asks about online konsulta. {first_name}, {chat_fee}, {video_fee}
+  // (from Settings → Online konsulta) and {link} (short link to the konsulta form, name and number prefilled) are filled in.
+  onlineReplyText:
+    "Hi {first_name}! 😊 Puwede po ang online konsulta kay Dr. Irene Lim, kahit nasa bahay lang kayo.\n\n💬 Chat konsulta: {chat_fee}\n📹 Video call: {video_fee}\n💳 Bayad sa GCash\n\n3 hakbang lang: ikuwento ang nararamdaman, magbayad, at si Doc mismo ang sasagot at magbibigay ng e-reseta kung kailangan.\n\n🩺 Magsimula po dito:\n{link}",
   aiLastError: "", // JSON {at, reason}: why the last AI call gave no answer (no patient text)
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link

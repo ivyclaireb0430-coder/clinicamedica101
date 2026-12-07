@@ -32,6 +32,7 @@ export const authConfig = {
         pathname.startsWith("/intake/") ||
         pathname.startsWith("/book/") ||
         pathname.startsWith("/b/") ||
+        pathname.startsWith("/k/") ||
         pathname.startsWith("/feedback/") ||
         pathname === "/konsulta" ||
         pathname.startsWith("/konsulta/") ||
