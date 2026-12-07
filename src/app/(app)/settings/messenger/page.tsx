@@ -295,7 +295,7 @@ const LAST_CALL_LABELS: Record<string, string> = {
   wrong_key: "❌ maling key (luma ang link sa Botcake)",
   missing: "❌ walang laman na variable",
   rate_limited: "⚠️ sobrang dami ng tawag mula sa iisang tao",
-  error: "❌ nagka-error sa app",
+  error: "❌ nagka-error sa system",
 };
 
 function parseAiError(raw: string): { at: string; reason: string } | null {

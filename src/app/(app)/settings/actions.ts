@@ -468,7 +468,7 @@ export async function sendTestEmail(formData: FormData) {
   const to = z.string().trim().email().safeParse(formData.get("to"));
   if (!to.success) redirect("/settings/email?error=" + encodeURIComponent("Mukhang mali ang email address."));
   if (!(await loadBrevo()) && !(await loadSmtp())) redirect("/settings/email?error=" + encodeURIComponent("I-save muna ang email settings."));
-  const r = await sendEmail(to.data, "Test mula sa Clinica Medica 101 app", "Gumagana ang email ng clinic app. Dito manggagaling ang mga paalala sa pasyente.");
+  const r = await sendEmail(to.data, "Test mula sa Clinica Medica 101 system", "Gumagana ang email ng clinic system. Dito manggagaling ang mga paalala sa pasyente.");
   redirect(r.ok ? "/settings/email?test=ok" : "/settings/email?error=" + encodeURIComponent(r.error ?? "Hindi naipadala."));
 }
 

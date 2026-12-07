@@ -273,7 +273,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     {messengerCall ? (
                       <>
                         <a className="btn" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">Buksan ang inbox ng Page</a>
-                        {conversation && <Link className="btn-secondary" href={`/inbox/${conversation.id}`}>Chat sa app</Link>}
+                        {conversation && <Link className="btn-secondary" href={`/inbox/${conversation.id}`}>Chat sa Inbox</Link>}
                       </>
                     ) : (
                       <a className="btn" href={videoUrl ?? "#"} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
