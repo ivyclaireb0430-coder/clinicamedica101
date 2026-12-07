@@ -79,7 +79,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       {convo.viaBotcake ? (
         <section className="card text-sm">
           <p>
-            Galing sa <b>Botcake</b> ang usapang ito (ang tunay na Page). Habang hinihintay ang approval ng Meta, hindi pa makakapag-send ang app dito.
+            Galing sa <b>Botcake</b> ang usapang ito (ang tunay na Page). Habang hinihintay ang approval ng Meta, hindi pa makakapag-send ang system dito.
             Sumagot po muna sa <b>Botcake</b> o sa <b>Meta Business Suite inbox</b> ng Page.
           </p>
         </section>

@@ -69,7 +69,7 @@ export function PaymentCard({
               <p className="text-slate-600">Ipapadala ng clinic ang GCash details. Puwede rin pong tumawag o mag-message sa clinic.</p>
             ) : null}
             <p className="mt-2 text-xs text-slate-600">
-              Sa GCash app: <b>Pay QR</b> (i-scan o i-upload ang screenshot ng QR) o <b>Send Money</b> sa numero sa itaas. Itago ang resibo.
+              Sa GCash: <b>Pay QR</b> (i-scan o i-upload ang screenshot ng QR) o <b>Send Money</b> sa numero sa itaas. Itago ang resibo.
             </p>
           </div>
           <form action={submitConsultPayment.bind(null, token)} className="space-y-2">

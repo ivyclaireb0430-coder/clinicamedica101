@@ -215,7 +215,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           </div>
         ) : (
           <p>
-            Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop. Kung hihingi ng app, puwede ring buksan sa browser. Magte-text o email
+            Sa oras na iyon, pindutin ang button sa ibaba. Gumagana sa phone o laptop, diretso sa browser at walang kailangang i-download. Magte-text o email
             din kami ng paalala bago ang video call.
           </p>
         )}

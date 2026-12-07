@@ -217,10 +217,10 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       </form>
 
       <section className="card mb-4 space-y-3 text-sm">
-        <h2 className="font-semibold">Ipamigay sa pasyente: CM Konsulta app</h2>
+        <h2 className="font-semibold">Ipamigay sa pasyente: CM Konsulta link</h2>
         <p>
-          Puwedeng i-install ng pasyente ang online konsulta sa phone o laptop na parang app (pangalan: <b>CM Konsulta</b>, may logo ng clinic). Bubukas ito
-          diretso sa konsulta, hindi sa staff login. Pagbukas ng link, may <b>I-install ang app</b> na card na may steps para sa Android, iPhone, at laptop.
+          Puwedeng ilagay ng pasyente ang online konsulta sa home screen ng phone o laptop (pangalan: <b>CM Konsulta</b>, may logo ng clinic). Bubukas ito
+          diretso sa konsulta, hindi sa staff login. Pagbukas ng link, may <b>Ilagay sa home screen</b> na card na may steps para sa Android, iPhone, at laptop.
         </p>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <img src={qr} alt={`QR code ng ${patientLink}`} width={180} height={180} className="h-44 w-44 shrink-0 rounded-lg border border-slate-200 bg-white" />
