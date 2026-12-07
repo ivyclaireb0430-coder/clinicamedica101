@@ -1,5 +1,10 @@
 import { db } from "./db";
 
+/** Earlier default fallback wordings: a chat still on one of these gets the new default. */
+export const OLD_FALLBACK_TEXTS = [
+  "Magpa-schedule na lang po ng consultation para mas mabigyan ng tamang solusyon ang inyong nararamdaman. Para sa schedule, i-click lang po ang link na ito: {link}",
+];
+
 export const SETTING_DEFAULTS = {
   followUpDays: "3", // leads with no booking after N days go to "Needs follow-up"
   clinicName: "Clinica Medica 101 Center for Integrative Medicine",
@@ -18,8 +23,9 @@ export const SETTING_DEFAULTS = {
   aiUsage: "", // "YYYY-MM-DD:count"
   // Sent through Botcake when the AI can't answer (daily limit, no credits, error). {first_name} and {link} (booking calendar) are filled in.
   // Owner's wording (Dec 6 2026). {link} is the chat's own booking calendar (name and number prefilled).
+  // Owner, Dec 7 2026: say the price and "face to face consultation", and keep the link short and on its own line.
   aiFallbackText:
-    "Magpa-schedule na lang po ng consultation para mas mabigyan ng tamang solusyon ang inyong nararamdaman. Para sa schedule, i-click lang po ang link na ito: {link}",
+    "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\n\n📅 Pumili po ng petsa at oras dito:\n{link}",
   aiLastError: "", // JSON {at, reason}: why the last AI call gave no answer (no patient text)
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link

@@ -6,7 +6,8 @@ import { notifyDoctor } from "../notify";
 import { decideAiReply, generateAiDecision, type AiDecision } from "./ai";
 import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, recordAiFailure, takeAiQuota } from "./ai-context";
 import { findOrCreateConversation, storeOutgoing } from "./handler";
-import { bookingUrl } from "./booking-link";
+import { bookingUrl, newBookCode } from "./booking-link";
+import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
 
@@ -22,7 +23,33 @@ export async function botcakeKey(): Promise<string | null> {
 }
 
 export function bookingLine(url: string | null): string {
-  return url ? `📅 Pumili po ng petsa at oras dito: ${url}` : "";
+  return url ? `📅 Pumili po ng petsa at oras dito:\n${url}` : "";
+}
+
+/**
+ * Owner, Dec 7 2026: the long signed link looked messy in Messenger. Plain-text chats get a short link instead,
+ * /b/<code>, made once per chat. Falls back to the long link if the short one can't be made.
+ */
+export async function shortBookingUrl(conversationId: string): Promise<string | null> {
+  const base = process.env.APP_URL?.replace(/\/$/, "");
+  if (!base) return null;
+  const conv = await db.conversation.findUnique({ where: { id: conversationId }, select: { bookCode: true } });
+  if (conv?.bookCode) return `${base}/b/${conv.bookCode}`;
+  for (let i = 0; i < 3; i++) {
+    const code = newBookCode();
+    try {
+      await db.conversation.update({ where: { id: conversationId }, data: { bookCode: code } });
+      return `${base}/b/${code}`;
+    } catch {
+      // code taken (very unlikely): try another
+    }
+  }
+  return bookingUrl(conversationId);
+}
+
+/** The fallback wording from Settings; the earlier default (with no price) counts as the new default. */
+export function fallbackTemplate(saved: string): string {
+  return !saved || OLD_FALLBACK_TEXTS.includes(saved.trim()) ? SETTING_DEFAULTS.aiFallbackText : saved;
 }
 
 /** Botcake shows plain text only, so the prompt's "booking button" doesn't exist here. */
@@ -40,7 +67,12 @@ export function renderFallback(template: string, firstName: string | undefined, 
   let t = (template || STAFF_LATER_TEXT).trim();
   t = firstName ? t.replace(/\{first_name\}/g, firstName) : t.replace(/,?\s*\{first_name\}/g, "");
   // No link available: drop the sentence that holds it.
-  t = bookUrl ? t.replace(/\{link\}/g, bookUrl) : t.split(/(?<=[.!?])\s+/).filter((s) => !s.includes("{link}")).join(" ");
+  if (bookUrl) t = t.replace(/\{link\}/g, bookUrl);
+  else {
+    const lines = t.split("\n").map((line) => line.split(/(?<=[.!?])\s+/).filter((s) => !s.includes("{link}")).join(" "));
+    // A "…dito:" line that led into the dropped link goes too.
+    t = lines.filter((line, i) => !(line.trim().endsWith(":") && !(lines[i + 1] ?? "").trim())).join("\n").replace(/\n{3,}/g, "\n\n");
+  }
   return t.trim() || STAFF_LATER_TEXT;
 }
 
@@ -118,8 +150,8 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
     conversation.needsDoctor && conversation.needsDoctorAt && now.getTime() - conversation.needsDoctorAt.getTime() < 12 * 60 * 60 * 1000
       ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
       : null;
-  const bookUrl = bookingUrl(conversation.id);
-  const fallbackText = renderFallback(await getSetting("aiFallbackText"), firstName, bookUrl);
+  const bookUrl = await shortBookingUrl(conversation.id);
+  const fallbackText = renderFallback(fallbackTemplate(await getSetting("aiFallbackText")), firstName, bookUrl);
   const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText);
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});
