@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // Signed link from a Messenger chat to the booking form (/book/<token>), so a patient picks a date on a calendar
 // and fills in name, mobile and email in one go instead of answering one question at a time (owner, Nov 23 2026).
@@ -37,4 +37,11 @@ export function bookingUrl(conversationId: string): string | null {
   const base = process.env.APP_URL?.replace(/\/$/, "");
   const token = bookingToken(conversationId);
   return base && token ? `${base}/book/${token}` : null;
+}
+
+const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** A random short code (10 characters, about 58 bits): unguessable, but short enough to look clean in a chat. */
+export function newBookCode(): string {
+  return Array.from(randomBytes(10), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
 }

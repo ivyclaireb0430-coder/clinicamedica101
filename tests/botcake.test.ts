@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { missingFields, botcakeConversationId, botcakeResponse, keyMatches, newBotcakeKey, parseBotcakeInput } from "@/lib/messenger/botcake";
-import { botcakeTexts, renderFallback, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
+import { botcakeTexts, fallbackTemplate, renderFallback, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
+import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "@/lib/settings";
+import { newBookCode } from "@/lib/messenger/booking-link";
 
 describe("Botcake input", () => {
   it("reads common field names", () => {
@@ -43,7 +45,7 @@ describe("Botcake response", () => {
 describe("Botcake texts from the AI decision", () => {
   it("adds the booking link for a booking answer", () => {
     const r = botcakeTexts({ action: "book", reply: "Sige po!" }, "staff", "https://x/book/t");
-    expect(r.texts).toEqual(["Sige po!", "📅 Pumili po ng petsa at oras dito: https://x/book/t"]);
+    expect(r.texts).toEqual(["Sige po!", "📅 Pumili po ng petsa at oras dito:\nhttps://x/book/t"]);
     expect(r.byAi).toBe(true);
     expect(r.flagDoctor).toBe(false);
   });
@@ -105,5 +107,28 @@ describe("Fallback reply (editable)", () => {
   });
   it("is what Botcake gets when the AI gives no answer", () => {
     expect(botcakeTexts(null, "h", null, null, "custom").texts).toEqual(["custom"]);
+  });
+  it("default reply says face to face, the price, and puts the link on its own line", () => {
+    const t = renderFallback(SETTING_DEFAULTS.aiFallbackText, "Julius", "https://x/b/abc");
+    expect(t).toMatch(/^Hi Julius! /);
+    expect(t).toMatch(/Face to face consultation/);
+    expect(t).toMatch(/₱1,000/);
+    expect(t.endsWith("dito:\nhttps://x/b/abc")).toBe(true);
+    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, "https://x/b/abc")).toMatch(/^Hi! 😊/);
+  });
+  it("drops the link lines cleanly when there is no link", () => {
+    const t = renderFallback(SETTING_DEFAULTS.aiFallbackText, "Ana", null);
+    expect(t).not.toMatch(/\{link\}|dito:/);
+    expect(t).toMatch(/₱1,000/);
+  });
+  it("treats the earlier default wording as the new default, and keeps the owner's own", () => {
+    expect(fallbackTemplate(OLD_FALLBACK_TEXTS[0])).toBe(SETTING_DEFAULTS.aiFallbackText);
+    expect(fallbackTemplate("")).toBe(SETTING_DEFAULTS.aiFallbackText);
+    expect(fallbackTemplate("Sariling sagot {link}")).toBe("Sariling sagot {link}");
+  });
+  it("makes short, random booking codes", () => {
+    const a = newBookCode();
+    expect(a).toMatch(/^[A-Za-z2-9]{10}$/);
+    expect(newBookCode()).not.toBe(a);
   });
 });

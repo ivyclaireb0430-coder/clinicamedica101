@@ -9,7 +9,7 @@ import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, re
 import { aiConfigured } from "@/lib/messenger/ai";
 import { aiApiKey, aiUsageToday } from "@/lib/messenger/ai-context";
 import { AiTester } from "./AiTester";
-import { botcakeKey } from "@/lib/messenger/botcake-reply";
+import { botcakeKey, fallbackTemplate } from "@/lib/messenger/botcake-reply";
 import { META_FIELDS, SECRET_FIELDS, fieldsFromServer, loadStoredMetaCreds, type MetaField } from "@/lib/messenger/meta-creds";
 
 const FB_ERRORS: Record<string, string> = {
@@ -232,7 +232,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               </p>
               <form action={saveAiFallbackText} className="space-y-1">
                 <label className="label" htmlFor="aiFallbackText">Sagot kapag hindi makasagot ang AI (naabot ang limit, ubos ang credits, o may error)</label>
-                <textarea id="aiFallbackText" name="aiFallbackText" rows={4} maxLength={900} className="input w-full" defaultValue={aiFallback} />
+                <textarea id="aiFallbackText" name="aiFallbackText" rows={4} maxLength={900} className="input w-full" defaultValue={fallbackTemplate(aiFallback)} />
                 <p className="muted">
                   Puwedeng gamitin ang <code>{"{first_name}"}</code> (pangalan ng pasyente) at <code>{"{link}"}</code> (link para pumili ng petsa). Huwag
                   maglagay ng presyo na puwedeng magbago nang hindi naa-update dito.

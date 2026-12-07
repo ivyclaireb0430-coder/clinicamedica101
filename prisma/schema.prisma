@@ -235,6 +235,7 @@ model Conversation {
   nudgeSentAt       DateTime?
   unread            Int       @default(0)
   viaBotcake        Boolean   @default(false) // answered through Botcake (real Page) until Meta approves our app: replies from the app can't reach it
+  bookCode          String?   @unique // short booking link /b/<code> for plain-text chats (Owner, Dec 7 2026: the long link looked messy)
   createdAt         DateTime  @default(now())
 
   messages          Message[]

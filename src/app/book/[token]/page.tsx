@@ -1,3 +1,4 @@
+import { getSetting } from "@/lib/settings";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatPhp } from "@/lib/time";
@@ -70,10 +71,15 @@ export default async function MessengerBookingPage({
   const knownName = lead.firstName === "Messenger user" ? "" : [lead.firstName, lead.lastName].filter(Boolean).join(" ");
   const action = submitMessengerBooking.bind(null, token);
 
+  const address = await getSetting("clinicAddress");
   return (
     <Shell>
       <div id="form" className="card space-y-4">
-        <h1 className="text-xl font-bold text-cm-navy">Mag-book ng consultation</h1>
+        <div>
+          {/* Owner, Dec 7 2026: say plainly that this is a face to face visit at the clinic. */}
+          <h1 className="text-xl font-bold text-cm-navy">Mag-book ng face to face consultation</h1>
+          {address && <p className="text-sm text-slate-600">📍 {address}</p>}
+        </div>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {!type ? (
           <p className="text-sm">Pasensya na po, wala pang bukas na booking. Mag-message lang po sa amin sa Messenger.</p>
