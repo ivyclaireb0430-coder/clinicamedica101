@@ -193,7 +193,8 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
       : null;
   const bookUrl = await shortBookingUrl(conversation.id);
   let fallbackText = renderFallback(fallbackTemplate(await getSetting("aiFallbackText")), firstName, bookUrl);
-  if (konsultaOpen) fallbackText = `${fallbackText}\n\n${ONLINE_HINT}`;
+  // The owner's reply already offers online konsulta; the hint is only for a custom wording that doesn't.
+  if (konsultaOpen && !/online/i.test(fallbackText)) fallbackText = `${fallbackText}\n\n${ONLINE_HINT}`;
   const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText);
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});

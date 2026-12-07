@@ -108,21 +108,22 @@ describe("Fallback reply (editable)", () => {
   it("is what Botcake gets when the AI gives no answer", () => {
     expect(botcakeTexts(null, "h", null, null, "custom").texts).toEqual(["custom"]);
   });
-  it("default reply says face to face, the price, and puts the link on its own line", () => {
+  it("default reply gives the 3 choices with prices and links (owner's wording)", () => {
     const t = renderFallback(SETTING_DEFAULTS.aiFallbackText, "Julius", "https://x/b/abc");
-    expect(t).toMatch(/^Hi Julius! /);
-    expect(t).toMatch(/Face to face consultation/);
-    expect(t).toMatch(/₱1,000/);
-    expect(t.endsWith("dito:\nhttps://x/b/abc")).toBe(true);
-    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, "https://x/b/abc")).toMatch(/^Hi! 😊/);
+    expect(t).toMatch(/^Hi Julius! 😊 Face to face consultation po ito kay Dr\. Irene Lim/);
+    expect(t).toMatch(/Consultation: ₱1,000 \(Senior\/PWD: ₱800\)\nhttps:\/\/app\.clinicamedica101\.org\/start\/consultation/);
+    expect(t).toMatch(/Vector Scan promo: ₱3,000 \(dati ₱16,000\)\nhttps:\/\/app\.clinicamedica101\.org\/start\/vector-scan/);
+    expect(t).toMatch(/Chat konsulta: ₱500\n📹 Video call: ₱1,000/);
+    expect(t.endsWith("\nhttps://app.clinicamedica101.org/konsulta")).toBe(true);
+    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, null)).toMatch(/^Hi! 😊 Face to face/);
   });
-  it("drops the link lines cleanly when there is no link", () => {
-    const t = renderFallback(SETTING_DEFAULTS.aiFallbackText, "Ana", null);
+  it("drops the link lines cleanly from a custom wording when there is no link", () => {
+    const t = renderFallback("Hi {first_name}!\n\n💰 ₱1,000\n\n📅 Pumili po dito:\n{link}", "Ana", null);
     expect(t).not.toMatch(/\{link\}|dito:/);
     expect(t).toMatch(/₱1,000/);
   });
   it("treats the earlier default wording as the new default, and keeps the owner's own", () => {
-    expect(fallbackTemplate(OLD_FALLBACK_TEXTS[0])).toBe(SETTING_DEFAULTS.aiFallbackText);
+    for (const old of OLD_FALLBACK_TEXTS) expect(fallbackTemplate(old)).toBe(SETTING_DEFAULTS.aiFallbackText);
     expect(fallbackTemplate("")).toBe(SETTING_DEFAULTS.aiFallbackText);
     expect(fallbackTemplate("Sariling sagot {link}")).toBe("Sariling sagot {link}");
   });
