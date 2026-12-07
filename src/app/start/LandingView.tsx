@@ -320,20 +320,6 @@ export async function LandingView({
                   </li>
                 )}
               </ul>
-              {konsulta && (
-                // Owner, Dec 7 2026: ad leads who can't come to the clinic go straight to the online konsulta.
-                <div className="mt-6 rounded-2xl bg-white/10 p-4 ring-1 ring-white/30">
-                  <p className="font-semibold">{en ? "Can't come to the clinic?" : "Hindi makapunta sa clinic?"}</p>
-                  <p className="mt-1 text-sm text-blue-50">
-                    {en
-                      ? `Online konsulta with ${doctor}: chat ${konsulta.chat} or video call ${konsulta.video}, paid via GCash.`
-                      : `Online konsulta kay ${doctor}: chat ${konsulta.chat} o video call ${konsulta.video}, bayad sa GCash.`}
-                  </p>
-                  <Link href="/konsulta" className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-3 font-semibold text-cm-navy hover:bg-cm-sky">
-                    🩺 {en ? "Start online konsulta" : "Mag-online konsulta"}
-                  </Link>
-                </div>
-              )}
             </div>
             <div className="min-w-0 rounded-3xl bg-white p-5 shadow-2xl sm:p-7">
               {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -381,6 +367,25 @@ export async function LandingView({
             </div>
           </div>
         </section>
+
+        {konsulta && (
+          // Owner, Dec 7 2026: below the booking calendar, never above it, so "Mag-book" lands on the calendar.
+          <section className="mx-auto max-w-3xl px-4 py-8">
+            <div className="flex flex-col items-start gap-3 rounded-2xl border border-cm-blue/20 bg-cm-sky/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-cm-navy">{en ? "Can't come to the clinic?" : "Hindi makapunta sa clinic?"}</p>
+                <p className="text-sm text-slate-600">
+                  {en
+                    ? `Online konsulta with ${doctor}: chat ${konsulta.chat} or video call ${konsulta.video}, paid via GCash.`
+                    : `Online konsulta kay ${doctor}: chat ${konsulta.chat} o video call ${konsulta.video}, bayad sa GCash.`}
+                </p>
+              </div>
+              <Link href="/konsulta" className="inline-flex shrink-0 items-center justify-center rounded-full border border-cm-blue/30 bg-white px-5 py-2.5 text-sm font-semibold text-cm-blue hover:bg-cm-sky">
+                🩺 {en ? "Online konsulta" : "Mag-online konsulta"}
+              </Link>
+            </div>
+          </section>
+        )}
 
         {copy.faq.length > 0 && (
           <section className="mx-auto max-w-3xl px-4 py-12">
