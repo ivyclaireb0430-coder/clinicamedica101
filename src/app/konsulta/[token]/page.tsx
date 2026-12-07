@@ -10,6 +10,7 @@ import { InstallApp } from "../InstallApp";
 import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
+import { aiApiKey } from "@/lib/messenger/ai-context";
 import { consultFees, gcashDetails, isSettled, payFirst, peso } from "@/lib/consult/payment";
 import { addConsultInfo, pickVideoTime, askOtherVideoTime, requestVideoUpgrade } from "../actions";
 import { clinicHoursText, parseVideoOptions, videoCallMinutes, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
@@ -113,7 +114,9 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
-  const [gcash, mustPayFirst, timing, slotMinutes, fees] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes(), consultFees()]);
+  const [gcash, mustPayFirst, timing, slotMinutes, fees, aiKey] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes(), consultFees(), aiApiKey()]);
+  // Doc's optional questions show only when the AI can answer; without it the patient just adds notes for Doc.
+  const aiOn = Boolean(aiKey);
   const now = new Date();
   const promise = replyPromiseText(timing.hours, timing.allHours);
   // Counted day and night: the clinic schedule does not matter for the reply time.
@@ -274,7 +277,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   return (
     <KonsultaShell>
       <RememberConsult token={token} />
-      {video}
+      {/* Not paid yet: the payment comes first, the booked call below it. */}
+      {!(session.status === "SUBMITTED" && waitingForPayment) && video}
       {session.status === "EMERGENCY" && (
         <div className="card mb-3 space-y-2 border-red-300 bg-red-50 text-red-900">
           <h1 className="text-lg font-bold">🚑 Pumunta po agad sa pinakamalapit na ER o tumawag sa 911</h1>
@@ -284,10 +288,9 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       )}
       {session.status === "SUBMITTED" && waitingForPayment && (
         <div className="card mb-3 space-y-1 text-center">
-          <h1 className="text-lg font-bold">Isang hakbang na lang po 💳</h1>
+          <h1 className="text-lg font-bold">Huling hakbang: magbayad sa GCash 💳</h1>
           <p className="text-sm">
-            Tapos na ang inyong kuwento. Babasahin ito ni {doctor} kapag na-confirm na ang bayad sa GCash sa ibaba. Makakatanggap kayo ng text o email kapag may
-            sagot na siya.
+            Natanggap na po ang inyong konsulta. Magbayad sa GCash sa ibaba at i-upload ang screenshot. Ite-text namin kayo kapag may sagot na si {doctor}.
           </p>
           <ReplyWhen>
             ⏰ Matatanggap ninyo ang sagot ni {doctor} at ang e-reseta (kung kailangan) <b>{promise}</b> matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm
@@ -317,6 +320,19 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, pumunta agad sa ER o tumawag sa 911.</p>
         </div>
       )}
+      {session.status === "SUBMITTED" && payments}
+      {session.status === "SUBMITTED" && waitingForPayment && video}
+      {session.status === "SUBMITTED" && aiOn && (
+        <div className="mb-3 space-y-2">
+          <div className="card p-3 text-sm">
+            <p className="font-semibold">📝 Habang naghihintay (optional)</p>
+            <p className="text-xs text-slate-600">
+              May ilang tanong si {doctor} para mas mabilis at mas tama ang kanyang sagot. Puwede ring mag-attach ng picture o lab result.
+            </p>
+          </div>
+          <ConsultChat token={token} doctor={doctor} initial={lines.filter((l) => l.from !== "system")} fees={fees} optional />
+        </div>
+      )}
       {(session.status === "SUBMITTED" || session.status === "SENT") && session.wantsVideo && !session.videoStatus && (
         <div id="video" className="card mb-3 space-y-2 border-sky-200 bg-sky-50 text-sm text-sky-950">
           {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
@@ -326,8 +342,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       {session.status === "SUBMITTED" && !session.wantsVideo && !session.videoStatus && (
         <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered={false} />
       )}
-      {session.status === "SUBMITTED" && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
-      {session.status !== "SENT" && payments}
+      {session.status === "SUBMITTED" && !aiOn && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
+      {session.status !== "SENT" && session.status !== "SUBMITTED" && payments}
       {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
         <div className="card mb-3 space-y-3">

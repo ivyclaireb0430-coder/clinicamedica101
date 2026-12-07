@@ -6,7 +6,6 @@ import { sendEmail } from "../email";
 import { doctorEmail } from "../google";
 import { getNumberSetting, getSetting, setSetting } from "../settings";
 import { formatDateTime, todayManila } from "../time";
-import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
 import { consultFees, feeSummary, reviewWhere } from "./payment";
 import { replyClinicHours, replyClockAllHours, replyPromiseText, videoCallMinutes } from "./schedule";
@@ -28,8 +27,16 @@ export async function consultDoctorName(): Promise<string> {
 }
 
 /** Online konsulta is open to patients: switched on and an AI key is available. */
+/** "Maria Clara Santos" → first "Maria Clara", last "Santos". One word = first name only. */
+export function splitName(full: string): { firstName: string; lastName: string | null } {
+  const parts = full.trim().split(/\s+/);
+  if (parts.length < 2) return { firstName: parts[0].slice(0, 60), lastName: null };
+  return { firstName: parts.slice(0, -1).join(" ").slice(0, 60), lastName: parts[parts.length - 1].slice(0, 60) };
+}
+
+/** Konsulta is open when the owner turned it on. The AI is optional (Owner, Dec 7 2026): no key or no credits never closes it. */
 export async function consultOpen(): Promise<boolean> {
-  return (await getSetting("consultEnabled")) === "1" && Boolean(await aiApiKey());
+  return (await getSetting("consultEnabled")) === "1";
 }
 
 export function newConsultToken(): string {

@@ -2,11 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { sendConsultMessage, submitConsultToDoctor, uploadConsultFile } from "../actions";
+import { askFirstQuestion, sendConsultMessage, submitConsultToDoctor, uploadConsultFile } from "../actions";
 
 export type ChatLine = { from: "patient" | "ai" | "system" | "doctor"; text: string };
 
-export function ConsultChat({ token, doctor, initial, fees }: { token: string; doctor: string; initial: ChatLine[]; fees: { chat: number; video: number } }) {
+/**
+ * `optional` (Owner, Dec 7 2026): the konsulta is already with Doc; these are her extra questions while the patient waits.
+ * No "Ipadala kay Doc" step, and the first question is asked as soon as the chat opens.
+ */
+export function ConsultChat({
+  token,
+  doctor,
+  initial,
+  fees,
+  optional = false,
+}: {
+  token: string;
+  doctor: string;
+  initial: ChatLine[];
+  fees: { chat: number; video: number };
+  optional?: boolean;
+}) {
   const router = useRouter();
   const [lines, setLines] = useState<ChatLine[]>(initial);
   const [text, setText] = useState("");
@@ -18,13 +34,28 @@ export function ConsultChat({ token, doctor, initial, fees }: { token: string; d
   const fileInput = useRef<HTMLInputElement>(null);
   const patientCount = lines.filter((l) => l.from === "patient").length;
 
+  const asked = useRef(false);
+  const acted = useRef(false);
   useEffect(() => {
+    if (!optional || asked.current || initial.some((l) => l.from === "ai") || initial[initial.length - 1]?.from !== "patient") return;
+    asked.current = true;
+    start(async () => {
+      const r = await askFirstQuestion(token);
+      if (r.emergency) return router.refresh();
+      if (r.reply) setLines((cur) => [...cur, { from: "ai", text: r.reply! }]);
+      if (r.readyForDoctor) setReady(true);
+    });
+  }, [optional, initial, token, router]);
+
+  useEffect(() => {
+    if (optional && !acted.current) return; // don't pull the patient away from the payment card on load
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [lines.length, pending]);
 
   function send() {
     const msg = text.trim();
     if (!msg || pending) return;
+    acted.current = true;
     setError(null);
     setText("");
     setLines((cur) => [...cur, { from: "patient", text: msg }]);
@@ -128,7 +159,12 @@ export function ConsultChat({ token, doctor, initial, fees }: { token: string; d
         <button className="btn h-11 shrink-0" disabled={pending || !text.trim()}>Send</button>
       </form>
 
-      {patientCount > 0 && (
+      {optional && (
+        <p className="text-center text-xs text-slate-500">
+          {ready ? `Salamat po! Sapat na ito para kay ${doctor}.` : "Optional po ito."} Nasa {doctor} na ang inyong konsulta; walang kailangang pindutin.
+        </p>
+      )}
+      {!optional && patientCount > 0 && (
         <div className={`card space-y-2 p-3 text-sm ${ready ? "ring-2 ring-brand-400" : ""}`}>
           {!confirming ? (
             <>

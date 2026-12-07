@@ -5,7 +5,7 @@ type Payment = { id: string; kind: string; amountPhp: number; status: string; re
 
 const NOTICE: Record<string, { tone: string; text: string }> = {
   sent: { tone: "bg-emerald-50 text-emerald-800", text: "Salamat po! Natanggap namin ang reference no. Iche-check ito ng clinic sa GCash." },
-  ref: { tone: "bg-red-50 text-red-700", text: "Paki-check po ang GCash reference no. (13 numero, makikita sa resibo ng GCash)." },
+  ref: { tone: "bg-red-50 text-red-700", text: "Paki-upload po ang screenshot ng GCash resibo, o i-type ang reference no. (13 numero, nasa resibo ng GCash)." },
   file: { tone: "bg-red-50 text-red-700", text: "Larawan (JPG, PNG) o PDF lang po, hanggang 10 MB." },
   done: { tone: "bg-sky-50 text-sky-800", text: "Kumpirmado na po ang bayad na ito." },
 };
@@ -47,7 +47,7 @@ export function PaymentCard({
       ))}
       {pending.map((p) => (
         <p key={p.id} className="rounded bg-amber-50 p-2 text-amber-900">
-          ⏳ {PAYMENT_KIND_LABELS[p.kind as PaymentKind] ?? p.kind} ({peso(p.amountPhp)}): natanggap ang ref no. {p.reference}. Iche-check pa ng clinic sa GCash.
+          ⏳ {PAYMENT_KIND_LABELS[p.kind as PaymentKind] ?? p.kind} ({peso(p.amountPhp)}): natanggap na{p.reference ? ` ang ref no. ${p.reference}` : " ang screenshot"}. Iche-check pa ng clinic sa GCash.
         </p>
       ))}
       {due.length > 0 && (
@@ -80,18 +80,18 @@ export function PaymentCard({
               </p>
             ))}
             <div>
-              <label className="label" htmlFor="pay-ref">GCash reference no.{due.length > 1 ? ` (para sa ${peso(total)})` : ""}</label>
-              <input className="input" id="pay-ref" name="reference" inputMode="numeric" required maxLength={30} placeholder="hal. 1234 567 890123" />
-            </div>
-            <div>
-              <label className="label" htmlFor="pay-proof">Screenshot ng resibo (optional, pero mas mabilis ma-check)</label>
+              <label className="label" htmlFor="pay-proof">Screenshot ng GCash resibo</label>
               <input className="input" id="pay-proof" name="proof" type="file" accept="image/*,application/pdf" />
             </div>
+            <details className="text-xs">
+              <summary className="cursor-pointer text-slate-600">Walang screenshot? I-type ang reference no.</summary>
+              <input className="input mt-1" id="pay-ref" name="reference" inputMode="numeric" maxLength={30} placeholder="hal. 1234 567 890123" aria-label="GCash reference no." />
+            </details>
             <button className="btn w-full">Naipadala ko na ang {peso(total)}</button>
           </form>
           <p className="text-xs text-slate-500">
             {payFirst
-              ? "Libre ang pagsagot sa mga tanong. Babasahin at sasagutin ni Doc ang inyong konsulta kapag na-confirm na ang bayad."
+              ? "Babasahin at sasagutin ni Doc ang inyong konsulta kapag na-confirm na ng clinic ang bayad. Ite-text namin kayo."
               : "Puwedeng bayaran ngayon o habang hinihintay ang sagot ni Doc."}
           </p>
         </>

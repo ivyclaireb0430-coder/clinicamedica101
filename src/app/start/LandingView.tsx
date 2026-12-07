@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { consultOpen } from "@/lib/consult/store";
+import { consultFees, peso } from "@/lib/consult/payment";
 import { db } from "@/lib/db";
 import { getSetting, type SettingKey } from "@/lib/settings";
 import { formatPhp } from "@/lib/time";
@@ -112,6 +114,9 @@ export async function LandingView({
     bookingType ? bookableDays(bookingType.id) : [],
   ]);
   const messenger = messengerLink(code);
+  const konsulta = (await consultOpen())
+    ? await consultFees().then((f) => ({ chat: f.chat ? peso(f.chat) : "free", video: peso(f.video) }))
+    : null;
   const tel = telHref(base.clinicPhone);
   const hours = (en ? base.clinicHoursEn : base.clinicHours) || base.clinicHours;
   const action = submitLandingInquiry.bind(null, campaign?.trackingCode ?? null, pageId);
@@ -315,6 +320,20 @@ export async function LandingView({
                   </li>
                 )}
               </ul>
+              {konsulta && (
+                // Owner, Dec 7 2026: ad leads who can't come to the clinic go straight to the online konsulta.
+                <div className="mt-6 rounded-2xl bg-white/10 p-4 ring-1 ring-white/30">
+                  <p className="font-semibold">{en ? "Can't come to the clinic?" : "Hindi makapunta sa clinic?"}</p>
+                  <p className="mt-1 text-sm text-blue-50">
+                    {en
+                      ? `Online konsulta with ${doctor}: chat ${konsulta.chat} or video call ${konsulta.video}, paid via GCash.`
+                      : `Online konsulta kay ${doctor}: chat ${konsulta.chat} o video call ${konsulta.video}, bayad sa GCash.`}
+                  </p>
+                  <Link href="/konsulta" className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-3 font-semibold text-cm-navy hover:bg-cm-sky">
+                    🩺 {en ? "Start online konsulta" : "Mag-online konsulta"}
+                  </Link>
+                </div>
+              )}
             </div>
             <div className="min-w-0 rounded-3xl bg-white p-5 shadow-2xl sm:p-7">
               {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
