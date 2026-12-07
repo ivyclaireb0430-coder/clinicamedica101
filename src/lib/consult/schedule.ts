@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { ACTIVE_APPOINTMENT_STATUSES } from "../constants";
-import { getNumberSetting } from "../settings";
+import { getNumberSetting, getSetting } from "../settings";
 import { openSlots, overlaps, type Interval, type Rule } from "../slots";
 import { addDays, manilaDateString, manilaToUtc, todayManila, weekdayOf } from "../time";
 
@@ -10,6 +10,8 @@ import { addDays, manilaDateString, manilaToUtc, todayManila, weekdayOf } from "
  *   face-to-face patient, a Google Calendar event, or another video call. The patient is told the date and time.
  * - A chat-only konsulta gets a promised reply time: Doc answers within N clinic hours (Settings → Schedule) after the
  *   payment is confirmed, so a konsulta paid at night counts from the next clinic opening.
+ * - Owner, Dec 6 2026: the chat konsulta is open 24 hours (it is not live), so patients can start, send and pay anytime.
+ *   Settings → Online konsulta can also count the reply time in plain hours (24/7) instead of clinic hours.
  */
 
 /** Konsulta statuses where a scheduled video call still holds its slot. */
@@ -23,6 +25,11 @@ export async function videoCallMinutes(): Promise<number> {
 export async function replyClinicHours(): Promise<number> {
   const n = await getNumberSetting("consultReplyHours");
   return Math.min(72, Math.max(1, Number.isFinite(n) ? n : 7));
+}
+
+/** Reply time counted in plain hours, day and night (Settings → Online konsulta), instead of clinic hours. */
+export async function replyClockAllHours(): Promise<boolean> {
+  return (await getSetting("consultReplyClock")) === "ALL";
 }
 
 /** End of a video call that was saved before calls had an end time: assume the usual length. */
@@ -156,26 +163,28 @@ export function replyClockStart(
   return new Date(Math.max(...times));
 }
 
-export type ReplyTiming = { hours: number; rules: Rule[]; blockedDates: string[] };
+export type ReplyTiming = { hours: number; rules: Rule[]; blockedDates: string[]; allHours?: boolean };
 
 /** The schedule and promised hours, read once for a page. */
 export async function replyTiming(now = new Date()): Promise<ReplyTiming> {
   const today = todayManila(now);
-  const [hours, rules, blocked] = await Promise.all([
+  const [hours, rules, blocked, allHours] = await Promise.all([
     replyClinicHours(),
     db.scheduleRule.findMany(),
     db.blockedDate.findMany({ where: { date: { gte: addDays(today, -1), lte: addDays(today, 60) } } }),
+    replyClockAllHours(),
   ]);
-  return { hours, rules, blockedDates: blocked.map((b) => b.date) };
+  return { hours, rules, blockedDates: blocked.map((b) => b.date), allHours };
 }
 
 export function replyDueFrom(start: Date, t: ReplyTiming): Date {
+  if (t.allHours) return new Date(start.getTime() + t.hours * 3_600_000);
   return addClinicHours(start, t.hours, t.rules, t.blockedDates);
 }
 
-/** "sa loob ng 7 oras ng clinic" in patient words. */
-export function replyPromiseText(hours: number): string {
-  return `sa loob ng ${hours} oras ng clinic`;
+/** "sa loob ng 7 oras ng clinic" in patient words ("sa loob ng 7 oras" when counted day and night). */
+export function replyPromiseText(hours: number, allHours = false): string {
+  return allHours ? `sa loob ng ${hours} oras` : `sa loob ng ${hours} oras ng clinic`;
 }
 
 /** Short schedule text for patients, e.g. "Lun–Linggo 2:00 PM–9:00 PM". Empty without a schedule. */

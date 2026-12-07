@@ -278,6 +278,22 @@ export async function submitConsultPayment(token: string, formData: FormData) {
 }
 
 /**
+ * Owner, Dec 6 2026: a patient who sent a chat-only konsulta can still switch to a video call, until Doc closes it. The
+ * video add-on is asked for (GCash), Doc is told, and she offers times as usual; the patient picks one on this page.
+ */
+export async function requestVideoUpgrade(token: string) {
+  const session = await sessionForPatient(token);
+  if (!session || (session.status !== "SUBMITTED" && session.status !== "SENT") || session.wantsVideo || session.videoStatus) {
+    redirect(`/konsulta/${token}#video`);
+  }
+  await db.consultSession.update({ where: { id: session.id }, data: { wantsVideo: true } });
+  await requestConsultPayment(session.id, "VIDEO", (await consultFees()).videoAddon);
+  await audit({ action: "UPDATE", entity: "ConsultSession", entityId: session.id, detail: "patient switched from chat only to a video call" });
+  await notifyDoctorVideo(session.id, "upgrade");
+  redirect(`/konsulta/${token}?video=upgrade#video`);
+}
+
+/**
  * The patient agrees to one of the times Doc offered: now both agreed, so the call is booked (and the video call fee is
  * asked for). The time is checked again, in case something was booked on top of it.
  */

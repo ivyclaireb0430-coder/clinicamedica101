@@ -34,6 +34,8 @@ function tabsFor(payFirstOn: boolean): Tab[] {
     ...(payFirstOn ? [{ key: "unpaid", label: "Hinihintay ang bayad", where: { status: "SUBMITTED", ...chatUnpaidWhere } }] : []),
     { key: "emergency", label: "Emergency", where: { status: "EMERGENCY", closedAt: null } },
     { key: "followup", label: "May dagdag ang pasyente", where: FOLLOW_UP_WHERE },
+    // A patient who asked for a video call (at sending, or later from chat only) and still has no times from Doc.
+    { key: "video", label: "📹 Gusto ng video call", where: { status: { in: ["SUBMITTED", "SENT"] }, wantsVideo: true, videoStatus: null } },
     { key: "active", label: "Kausap pa ang AI", where: { status: "ACTIVE" } },
     { key: "done", label: "Nasagot, bukas pa", where: { status: "SENT" } },
     { key: "closed", label: "Sarado", where: { status: "CLOSED" } },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addClinicHours, clinicHoursText, parseVideoOptions, replyClockStart, videoEnd } from "@/lib/consult/schedule";
+import { addClinicHours, clinicHoursText, parseVideoOptions, replyClockStart, replyDueFrom, replyPromiseText, videoEnd } from "@/lib/consult/schedule";
 import { patientNoticeText } from "@/lib/consult/store";
 import { manilaToUtc } from "@/lib/time";
 
@@ -23,6 +23,23 @@ describe("reply time in clinic hours", () => {
   it("uses plain hours when there is no schedule", () => {
     const from = manilaToUtc("2026-12-01", "23:00");
     expect(addClinicHours(from, 24, [], [])).toEqual(new Date(from.getTime() + 24 * 3_600_000));
+  });
+});
+
+describe("reply time counted 24 hours (chat konsulta is open day and night)", () => {
+  it("paid at 11:30pm, 7 hours → 6:30am, not the next clinic opening", () => {
+    const t = { hours: 7, rules: daily, blockedDates: ["2026-12-02"], allHours: true };
+    expect(replyDueFrom(manilaToUtc("2026-12-01", "23:30"), t)).toEqual(manilaToUtc("2026-12-02", "06:30"));
+  });
+
+  it("clinic hours stay the default", () => {
+    const t = { hours: 7, rules: daily, blockedDates: [] };
+    expect(replyDueFrom(manilaToUtc("2026-12-01", "23:30"), t)).toEqual(manilaToUtc("2026-12-02", "21:00"));
+  });
+
+  it("tells the patient which way it is counted", () => {
+    expect(replyPromiseText(7)).toBe("sa loob ng 7 oras ng clinic");
+    expect(replyPromiseText(7, true)).toBe("sa loob ng 7 oras");
   });
 });
 

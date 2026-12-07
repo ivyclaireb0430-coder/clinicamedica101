@@ -9,7 +9,7 @@ import { formatDateTime, todayManila } from "../time";
 import { aiApiKey } from "../messenger/ai-context";
 import { sendToContact } from "../outreach";
 import { consultFees, feeSummary, reviewWhere } from "./payment";
-import { replyClinicHours, replyPromiseText, videoCallMinutes } from "./schedule";
+import { replyClinicHours, replyClockAllHours, replyPromiseText, videoCallMinutes } from "./schedule";
 import { ageFromBirthDate, CONSULT_LESSON_KINDS, type ConsultLessonKind, type ConsultLine, type ConsultProfile, type ConsultSummary } from "./ai";
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
@@ -68,7 +68,7 @@ export async function loadConsultLines(sessionId: string): Promise<ConsultLine[]
 }
 
 export async function consultProfile(session: { firstName: string; birthDate: string | null; sex: string | null }): Promise<ConsultProfile> {
-  const [doctorName, clinicName, note, lessons, fees, replyHours, videoMin] = await Promise.all([
+  const [doctorName, clinicName, note, lessons, fees, replyHours, videoMin, allHours] = await Promise.all([
     consultDoctorName(),
     getSetting("clinicName"),
     getSetting("consultFeeNote"),
@@ -76,9 +76,12 @@ export async function consultProfile(session: { firstName: string; birthDate: st
     consultFees(),
     replyClinicHours(),
     videoCallMinutes(),
+    replyClockAllHours(),
   ]);
   const timing =
-    `Sumasagot si Doc (kasama ang e-reseta kung kailangan) ${replyPromiseText(replyHours)} matapos ma-confirm ang bayad; makikita ng pasyente ang eksaktong oras sa konsulta page. ` +
+    `Bukas 24 oras ang chat konsulta: puwedeng magsimula, magpadala kay Doc, at magbayad kahit gabi o madaling-araw. ` +
+    `Kung gusto ng pasyente ng video call kahit nakapagpadala na siya ng chat lang, puwede niyang pindutin ang "Gusto ko ng video call" sa kanyang konsulta page. ` +
+    `Sumasagot si Doc (kasama ang e-reseta kung kailangan) ${replyPromiseText(replyHours, allHours)} matapos ma-confirm ang bayad; makikita ng pasyente ang eksaktong oras sa konsulta page. ` +
     `Kung kailangan ng video call, mag-aalok si Doc ng mga bakanteng ${videoMin}-minutong oras sa schedule niya, at ang pasyente ang pipili ng puwede sa kanya (o magsasabi kung kailan siya puwede); kapag pareho nang payag, sasabihin sa pasyente ang petsa at oras.`;
   return {
     doctorName,
@@ -336,15 +339,20 @@ export async function notifyPatientConsult(sessionId: string, kind: PatientNotic
 }
 
 /** Email Doc that the patient answered her video call offer. A link only, no patient details. */
-export async function notifyDoctorVideo(sessionId: string, answer: "picked" | "other-time") {
+export async function notifyDoctorVideo(sessionId: string, answer: "picked" | "other-time" | "upgrade") {
   const to = await doctorEmail();
   if (!to) return;
-  const subject =
-    answer === "picked" ? "Clinica Medica 101: pumili na ng oras ang pasyente para sa video call" : "Clinica Medica 101: humihingi ng ibang oras ang pasyente para sa video call";
+  const subject = {
+    picked: "Clinica Medica 101: pumili na ng oras ang pasyente para sa video call",
+    "other-time": "Clinica Medica 101: humihingi ng ibang oras ang pasyente para sa video call",
+    upgrade: "Clinica Medica 101: gusto ng pasyente ng video call sa halip na chat lang",
+  }[answer];
   const body = [
-    answer === "picked"
-      ? "Pumayag na ang pasyente sa isa sa mga oras na inalok ninyo. Naka-book na ito sa Calendar."
-      : "Hindi puwede ang pasyente sa mga oras na inalok ninyo. Tingnan ang sagot niya at mag-alok ng ibang oras.",
+    {
+      picked: "Pumayag na ang pasyente sa isa sa mga oras na inalok ninyo. Naka-book na ito sa Calendar.",
+      "other-time": "Hindi puwede ang pasyente sa mga oras na inalok ninyo. Tingnan ang sagot niya at mag-alok ng ibang oras.",
+      upgrade: "Chat lang ang pinili ng pasyente noong una, pero gusto na niya ng video call. Mag-alok ng mga oras sa konsulta page.",
+    }[answer],
     `Buksan: ${process.env.APP_URL ?? ""}/consults/${sessionId}`,
     "(Walang patient details sa email na ito para sa privacy.)",
   ].join("\n\n");
