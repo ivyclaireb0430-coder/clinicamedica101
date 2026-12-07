@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { missingFields, botcakeConversationId, botcakeResponse, keyMatches, newBotcakeKey, parseBotcakeInput } from "@/lib/messenger/botcake";
-import { botcakeTexts, fallbackTemplate, renderFallback, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
+import { botcakeTexts, fallbackTemplate, isOnlineInquiry, renderFallback, renderOnlineReply, STAFF_LATER_TEXT } from "@/lib/messenger/botcake-reply";
 import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "@/lib/settings";
 import { newBookCode } from "@/lib/messenger/booking-link";
 
@@ -130,5 +130,20 @@ describe("Fallback reply (editable)", () => {
     const a = newBookCode();
     expect(a).toMatch(/^[A-Za-z2-9]{10}$/);
     expect(newBookCode()).not.toBe(a);
+  });
+  it("spots questions about online konsulta, but not emergencies", () => {
+    for (const t of ["may online consultation po ba?", "pwede po video call?", "hindi po ako makakapunta, malayo po ako", "nasa probinsya po ako", "Online po?"]) {
+      expect(isOnlineInquiry(t)).toBe(true);
+    }
+    for (const t of ["magkano po?", "saan po kayo?", "pa-schedule po bukas"]) expect(isOnlineInquiry(t)).toBe(false);
+    expect(isOnlineInquiry("online po? hirap po akong huminga")).toBe(false);
+  });
+  it("fills in the online reply: name, fees and the short link on its own line", () => {
+    const t = renderOnlineReply(SETTING_DEFAULTS.onlineReplyText, "Julius", { chat: "₱500", video: "₱1,000" }, "https://x/k/abc");
+    expect(t).toMatch(/^Hi Julius! /);
+    expect(t).toMatch(/Chat konsulta: ₱500/);
+    expect(t).toMatch(/Video call: ₱1,000/);
+    expect(t.endsWith("dito:\nhttps://x/k/abc")).toBe(true);
+    expect(t).not.toMatch(/\{/);
   });
 });

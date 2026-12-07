@@ -4,6 +4,7 @@ import { getSetting } from "../settings";
 import { renderScript } from "../scripts";
 import { notifyDoctor } from "../notify";
 import { decideAiReply, generateAiDecision, type AiDecision } from "./ai";
+import { isConsultEmergency } from "../consult/ai";
 import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, recordAiFailure, takeAiQuota } from "./ai-context";
 import { findOrCreateConversation, storeOutgoing } from "./handler";
 import { bookingUrl, newBookCode } from "./booking-link";
@@ -46,6 +47,30 @@ export async function shortBookingUrl(conversationId: string): Promise<string | 
   }
   return bookingUrl(conversationId);
 }
+
+/** Short link to the online konsulta form for this chat, /k/<code> (same code as the booking link). */
+export async function shortKonsultaUrl(conversationId: string): Promise<string | null> {
+  const booking = await shortBookingUrl(conversationId);
+  return booking?.includes("/b/") ? booking.replace("/b/", "/k/") : null;
+}
+
+/** A lead asking about a konsulta from home: online, video call, can't come to the clinic, far away. */
+const ONLINE_INQUIRY =
+  /\b(online|on-line|teleconsult\w*|tele-?konsulta|e-?konsulta|video ?call|vcall|virtual|zoom|(hindi|di|d) (po )?(ako |kami )?(makakapunta|makapunta|makakarating|makarating)|malayo (po )?(ako|kami|kasi)|nasa (probinsya|probinsiya|abroad|ibang bansa)|out of town|from home|sa bahay lang)\b/i;
+
+export function isOnlineInquiry(text: string): boolean {
+  return ONLINE_INQUIRY.test(text) && !isConsultEmergency(text);
+}
+
+/** The online konsulta reply. Pure, for tests. */
+export function renderOnlineReply(template: string, firstName: string | undefined, fees: { chat: string; video: string }, url: string | null): string {
+  let t = template.trim().replace(/\{chat_fee\}/g, fees.chat).replace(/\{video_fee\}/g, fees.video);
+  t = firstName ? t.replace(/\{first_name\}/g, firstName) : t.replace(/,?\s*\{first_name\}/g, "");
+  return renderFallback(t, firstName, url);
+}
+
+/** The line added to the face to face reply when online konsulta is open. */
+export const ONLINE_HINT = "💻 Hindi makapunta sa clinic? I-reply lang po ang \"online\" para sa online konsulta.";
 
 /** The fallback wording from Settings; the earlier default (with no price) counts as the new default. */
 export function fallbackTemplate(saved: string): string {
@@ -116,6 +141,22 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
 
   const lead = conversation.lead;
   const firstName = lead.firstName === "Messenger user" ? undefined : lead.firstName;
+
+  // Owner, Dec 7 2026: a question about online konsulta gets the clean online reply (price + short link), not the AI.
+  const { consultOpen } = await import("../consult/store");
+  const konsultaOpen = await consultOpen().catch(() => false);
+  if (konsultaOpen && isOnlineInquiry(input.text)) {
+    const { consultFees, peso } = await import("../consult/payment");
+    const fees = await consultFees();
+    const text = renderOnlineReply(
+      (await getSetting("onlineReplyText")) || SETTING_DEFAULTS.onlineReplyText,
+      firstName,
+      { chat: fees.chat ? peso(fees.chat) : "libre", video: peso(fees.video) },
+      await shortKonsultaUrl(conversation.id),
+    );
+    await storeOutgoing(conversation.id, text, "BOT", {});
+    return { texts: [text], aiStatus: "online_reply" };
+  }
   let decision: AiDecision | null = null;
   let aiStatus = "ai_off";
   if (await aiEnabled()) {
@@ -151,7 +192,8 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
       ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
       : null;
   const bookUrl = await shortBookingUrl(conversation.id);
-  const fallbackText = renderFallback(fallbackTemplate(await getSetting("aiFallbackText")), firstName, bookUrl);
+  let fallbackText = renderFallback(fallbackTemplate(await getSetting("aiFallbackText")), firstName, bookUrl);
+  if (konsultaOpen) fallbackText = `${fallbackText}\n\n${ONLINE_HINT}`;
   const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText);
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});
