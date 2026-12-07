@@ -47,7 +47,7 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       {error === "qr" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save ang QR: PNG, JPG o WEBP lang, hanggang 10 MB.</p>}
       {!hasKey && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Wala pang AI API key. Ilagay muna sa <Link className="underline" href="/settings/messenger">Messenger settings</Link> (iisa ang key ng Messenger AI at ng online konsulta).
+          Walang AI API key (o naubos ang credits). Bukas pa rin ang online konsulta, pero walang optional na tanong ng AI at walang AI summary para kay Doc. Ilagay ang key sa <Link className="underline" href="/settings/messenger">Messenger settings</Link> (iisa ang key ng Messenger AI at ng online konsulta).
         </p>
       )}
 

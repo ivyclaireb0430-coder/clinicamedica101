@@ -9,10 +9,15 @@ import { encrypt, encryptJson } from "@/lib/crypto";
 import { deleteEncryptedFile, saveEncryptedFile, validateUpload } from "@/lib/files";
 import { verifyBookingToken } from "@/lib/messenger/booking-link";
 import { aiApiKey } from "@/lib/messenger/ai-context";
-import { normalizeEmail, normalizePhMobile } from "@/lib/messenger/bot";
+import { normalizePhMobile } from "@/lib/messenger/bot";
 import { CONSULT_CONSENT_VERSION, decideConsultReply, emergencyMessage, generateConsultSummary, isConsultEmergency } from "@/lib/consult/ai";
 import {
   CONSULT_COOKIE_MAX_AGE,
+  canMessengerCall,
+  splitName,
+  defaultVideoKind,
+  videoLinkFor,
+  type VideoKind,
   addConsultMessage,
   consultCookieName,
   consultCookieValid,
@@ -29,20 +34,20 @@ import {
   notifyPatientConsult,
   takeConsultQuota,
 } from "@/lib/consult/store";
-import { parseVideoOptions, videoCallMinutes, videoClash } from "@/lib/consult/schedule";
+import { parseVideoOptions, videoCallMinutes, videoClash, videoSlotDays } from "@/lib/consult/schedule";
+import { getSetting } from "@/lib/settings";
 import { consultFees, normalizeGcashRef, requestConsultPayment } from "@/lib/consult/payment";
 
+// Owner, Dec 7 2026: three steps for ad leads. Name, mobile, what they feel, chat or video (with the time picked right
+// away from Doc's open slots), one consent. Then one GCash payment. The AI questions are optional, after sending.
 const startSchema = z.object({
-  firstName: z.string().trim().min(1, "Ilagay ang pangalan").max(60),
-  lastName: z.string().trim().max(60).optional(),
+  name: z.string().trim().min(2, "Ilagay ang inyong pangalan").max(120),
   mobile: z.string().trim().min(1, "Ilagay ang mobile number"),
-  email: z.string().trim().max(120).optional(),
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ilagay ang birthday"),
-  sex: z.enum(["FEMALE", "MALE", "OTHER", "UNDISCLOSED"]),
+  concern: z.string().trim().min(3, "Ikuwento po nang maikli ang inyong nararamdaman").max(2000, "Hanggang 2,000 letra lang po"),
+  choice: z.enum(["CHAT", "VIDEO"], { errorMap: () => ({ message: "Pumili po: chat lang o video call" }) }),
+  videoAt: z.string().max(40).optional(),
   m: z.string().max(120).optional(),
-  consentPrivacy: z.literal("on", { errorMap: () => ({ message: "Kailangan ang privacy consent" }) }),
-  consentAi: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa paalala tungkol sa chat" }) }),
-  consentEmergency: z.literal("on", { errorMap: () => ({ message: "Kailangan sumang-ayon sa emergency notice" }) }),
+  consent: z.literal("on", { errorMap: () => ({ message: "Paki-check po ang pahintulot sa ibaba" }) }),
 });
 
 async function setConsultCookie(sessionId: string) {
@@ -59,13 +64,12 @@ export async function startConsult(formData: FormData) {
   if (!(await consultOpen())) redirect("/konsulta");
   const raw = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string" && v !== ""));
   const parsed = startSchema.safeParse(raw);
-  const back = (msg: string) => redirect(`/konsulta?error=${encodeURIComponent(msg)}${raw.m ? `&m=${encodeURIComponent(String(raw.m))}` : ""}`);
+  const back = (msg: string) => redirect(`/konsulta?error=${encodeURIComponent(msg)}${raw.m ? `&m=${encodeURIComponent(String(raw.m))}` : ""}#form`);
   if (!parsed.success) back(parsed.error.issues[0].message);
   const d = parsed.data!;
   const mobile = normalizePhMobile(d.mobile);
   if (!mobile) back("Paki-check ang mobile number (hal. 0917 123 4567)");
-  const email = d.email ? normalizeEmail(d.email) : null;
-  if (d.email && !email) back("Paki-check ang email");
+  const { firstName, lastName } = splitName(d.name);
 
   // Light abuse guard: at most 3 new konsulta per mobile number per day.
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -74,8 +78,24 @@ export async function startConsult(formData: FormData) {
   }
 
   const conversationId = d.m ? verifyBookingToken(d.m) : null;
-  const conversation = conversationId ? await db.conversation.findUnique({ where: { id: conversationId }, select: { leadId: true } }) : null;
-  const link = await linkConsultLead({ firstName: d.firstName, lastName: d.lastName ?? null, mobile: mobile!, email, leadId: conversation?.leadId });
+  const conversation = conversationId
+    ? await db.conversation.findUnique({ where: { id: conversationId }, select: { leadId: true, psid: true } })
+    : null;
+  const emergency = isConsultEmergency(d.concern);
+
+  // Video call: the time comes from Doc's open slots, so it is booked right away (no back-and-forth).
+  let video: { at: Date; end: Date; kind: VideoKind; url: string | null } | null = null;
+  if (d.choice === "VIDEO" && !emergency) {
+    const at = new Date(String(d.videoAt ?? ""));
+    if (Number.isNaN(at.getTime())) back("Pumili po ng oras para sa video call");
+    const { minutes, days } = await videoSlotDays();
+    if (!days.some((day) => day.slots.includes(at.toISOString()))) back("Pasensya na po, hindi na bakante ang oras na iyon. Pumili po ng iba.");
+    const [pref, meetLink, zoomLink] = await Promise.all([getSetting("consultVideoDefault"), getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
+    const kind = defaultVideoKind(pref, { meetLink, zoomLink, messenger: canMessengerCall(conversation) });
+    video = { at, end: new Date(at.getTime() + minutes * 60_000), kind, url: await videoLinkFor(kind) };
+  }
+
+  const link = await linkConsultLead({ firstName, lastName, mobile: mobile!, email: null, leadId: conversation?.leadId });
   const now = new Date();
   const session = await db.consultSession.create({
     data: {
@@ -83,26 +103,51 @@ export async function startConsult(formData: FormData) {
       channel: conversation ? "MESSENGER" : "WEBSITE",
       leadId: link.leadId,
       patientId: link.patientId,
-      firstName: d.firstName,
-      lastName: d.lastName ?? null,
+      firstName,
+      lastName,
       mobile: mobile!,
-      email,
-      birthDate: d.birthDate,
-      sex: d.sex,
       consentVersion: CONSULT_CONSENT_VERSION,
       consentAt: now,
+      status: emergency ? "EMERGENCY" : "SUBMITTED",
+      emergencyAt: emergency ? now : null,
+      submittedAt: emergency ? null : now,
+      wantsVideo: d.choice === "VIDEO",
+      ...(video
+        ? {
+            videoStatus: "CONFIRMED",
+            videoAt: video.at,
+            videoEndAt: video.end,
+            videoKind: video.kind,
+            videoUrlEnc: video.url ? encrypt(video.url) : null,
+            videoRemindedAt: video.at.getTime() - now.getTime() < 2 * 3_600_000 ? now : null,
+          }
+        : {}),
     },
   });
   await audit({ action: "CONSENT", entity: "ConsultSession", entityId: session.id, detail: `online konsulta consent ${CONSULT_CONSENT_VERSION}` });
-  await requestConsultPayment(session.id, "CHAT", (await consultFees()).chat);
-  const doctor = (await consultProfile(session)).doctorName;
-  await addConsultMessage(
-    session.id,
-    "AI",
-    `Hi ${d.firstName}! Kumusta po kayo? Ikuwento lang po ninyo ang inyong nararamdaman, at babasahin ito ni ${doctor} bago siya sumagot at magreseta. Ano po ang pangunahing nararamdaman ninyo ngayon, at kailan po ito nagsimula?`,
-  );
+  await addConsultMessage(session.id, "PATIENT", d.concern);
   await setConsultCookie(session.id);
-  redirect(`/konsulta/${session.token}`);
+
+  if (emergency) {
+    await addConsultMessage(session.id, "SYSTEM", emergencyMessage(await consultDoctorName()));
+    await audit({ action: "EMERGENCY", entity: "ConsultSession", entityId: session.id, detail: "possible emergency in the konsulta form: patient told to go to the ER / 911" });
+    await notifyDoctorConsult({ emergency: true }).catch(() => undefined);
+    redirect(`/konsulta/${session.token}`);
+  }
+
+  // One GCash payment covers both: the chat fee, plus the video add-on when a call was booked.
+  const fees = await consultFees();
+  await requestConsultPayment(session.id, "CHAT", fees.chat);
+  if (video) await requestConsultPayment(session.id, "VIDEO", fees.videoAddon);
+  await audit({
+    action: "SUBMIT",
+    entity: "ConsultSession",
+    entityId: session.id,
+    detail: video ? `video call booked for ${video.at.toISOString()} (${video.kind}), sent to doctor` : "chat only, sent to doctor",
+  });
+  await notifyDoctorConsult().catch(() => undefined);
+  if (video) await notifyPatientConsult(session.id, "video").catch(() => undefined);
+  redirect(`/konsulta/${session.token}?new=1`);
 }
 
 async function sessionForPatient(token: string) {
@@ -129,32 +174,69 @@ export type ChatResult = { error?: string; reply?: string; emergency?: boolean; 
 export async function sendConsultMessage(token: string, text: string): Promise<ChatResult> {
   const session = await sessionForPatient(token);
   if (!session) return { error: "Expired na po ang session. I-refresh ang page." };
-  if (session.status !== "ACTIVE") return { error: "Naipadala na po ito kay Doc." };
+  // ACTIVE: the old flow (chat first). SUBMITTED: Doc's optional questions while the patient waits (Owner, Dec 7 2026).
+  if (session.status !== "ACTIVE" && session.status !== "SUBMITTED") return { error: "Naipadala na po ito kay Doc." };
   const msg = z.string().trim().min(1).max(2000).safeParse(text);
   if (!msg.success) return { error: "Mag-type po ng mensahe (hanggang 2,000 letra)." };
   const count = await db.consultMessage.count({ where: { sessionId: session.id, sender: "PATIENT" } });
-  if (count >= 60) return { error: "Mahaba na po ang usapan. Pindutin na po ang \"Ipadala kay Doc\"." };
-
+  if (count >= 60) return { error: "Mahaba na po ang usapan. Salamat po, babasahin na ito ni Doc." };
   await addConsultMessage(session.id, "PATIENT", msg.data);
+  return aiTurn(session, msg.data);
+}
+
+/** The first of Doc's optional questions, right after the form: the AI answers the concern the patient typed. */
+export async function askFirstQuestion(token: string): Promise<ChatResult> {
+  const session = await sessionForPatient(token);
+  if (!session || session.status !== "SUBMITTED") return {};
+  const history = await loadConsultLines(session.id);
+  const last = history[history.length - 1];
+  if (!last || last.from !== "patient" || history.some((l) => l.from === "ai")) return {};
+  return aiTurn(session, last.text);
+}
+
+/** One AI turn. No AI (no key, no credits, over the daily cap, any error) = a calm line, and the konsulta still goes to Doc. */
+async function aiTurn(session: NonNullable<Awaited<ReturnType<typeof sessionForPatient>>>, text: string): Promise<ChatResult> {
+  const optional = session.status === "SUBMITTED";
   const apiKey = await aiApiKey();
   const profile = await consultProfile(session);
   const history = await loadConsultLines(session.id);
   const quota = apiKey ? await takeConsultQuota() : false;
   const decision = await decideConsultReply(
-    { text: msg.data, profile, history, apiKey: apiKey ?? "" },
+    { text, profile, history, apiKey: apiKey ?? "" },
     // No key or over the daily cap: same safe path as an AI failure.
     quota ? undefined : async () => null,
   );
 
   if (decision.kind === "emergency") {
     await addConsultMessage(session.id, "SYSTEM", decision.reply);
-    await db.consultSession.update({ where: { id: session.id }, data: { status: "EMERGENCY", emergencyAt: new Date() } });
+    await db.consultSession.update({ where: { id: session.id }, data: { status: "EMERGENCY", emergencyAt: new Date(), ...(optional ? { newInfoAt: new Date() } : {}) } });
     await audit({ action: "EMERGENCY", entity: "ConsultSession", entityId: session.id, detail: "possible emergency: patient told to go to the ER / 911" });
     await notifyDoctorConsult({ emergency: true }).catch(() => undefined);
     return { reply: decision.reply, emergency: true };
   }
+  if (optional && decision.kind === "failed") {
+    // Not the same canned question again and again: the patient is told it is already with Doc.
+    const reply = `Salamat po. Naipadala na po ito kay ${profile.doctorName}, at babasahin niya kasama ng inyong kuwento. Wala na po kayong kailangang gawin dito.`;
+    await addConsultMessage(session.id, "AI", reply);
+    await db.consultSession.update({ where: { id: session.id }, data: { newInfoAt: new Date() } });
+    return { reply, readyForDoctor: true };
+  }
   await addConsultMessage(session.id, "AI", decision.reply);
-  return { reply: decision.reply, readyForDoctor: decision.kind === "reply" && decision.readyForDoctor };
+  const ready = decision.kind === "reply" && decision.readyForDoctor;
+  if (optional) {
+    await db.consultSession.update({ where: { id: session.id }, data: { newInfoAt: new Date() } });
+    // Enough answers: refresh Doc's summary so she sees the interview at a glance.
+    if (ready && apiKey && (await takeConsultQuota())) {
+      const summary = await generateConsultSummary({ profile, history: await loadConsultLines(session.id), apiKey });
+      if (summary) {
+        await db.consultSession.update({
+          where: { id: session.id },
+          data: { summaryEnc: encryptJson(summary), draftNoteEnc: summary.draftMessageToPatient ? encrypt(summary.draftMessageToPatient) : null },
+        });
+      }
+    }
+  }
+  return { reply: decision.reply, readyForDoctor: ready };
 }
 
 export async function submitConsultToDoctor(token: string, choice: "CHAT" | "VIDEO" = "CHAT"): Promise<{ error?: string }> {
@@ -228,7 +310,7 @@ export async function addConsultInfo(token: string, formData: FormData) {
 export async function uploadConsultFile(token: string, formData: FormData): Promise<{ error?: string; name?: string }> {
   const session = await sessionForPatient(token);
   if (!session) return { error: "Expired na po ang session. I-refresh ang page." };
-  if (session.status !== "ACTIVE") return { error: "Naipadala na po ito kay Doc." };
+  if (session.status !== "ACTIVE" && session.status !== "SUBMITTED") return { error: "Naipadala na po ito kay Doc." };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Pumili po ng file." };
   const problem = validateUpload(file);
@@ -240,6 +322,7 @@ export async function uploadConsultFile(token: string, formData: FormData): Prom
   });
   // The AI never sees the file itself, only that one was attached; the doctor opens it.
   await addConsultMessage(session.id, "PATIENT", `[Nag-attach ng file para kay Doc: ${file.type.startsWith("image/") ? "larawan" : "dokumento"}]`);
+  if (session.status === "SUBMITTED") await db.consultSession.update({ where: { id: session.id }, data: { newInfoAt: new Date() } });
   await audit({ action: "CREATE", entity: "ConsultFile", entityId: row.id, detail: "uploaded by patient" });
   return { name: file.name };
 }
@@ -256,14 +339,17 @@ export async function submitConsultPayment(token: string, formData: FormData) {
   const unpaid = all.filter((p) => p.status === "UNPAID" || p.status === "REJECTED");
   const targets = unpaid.length ? unpaid : all.filter((p) => p.status === "PENDING"); // correcting a reference no. already sent
   if (!targets.length) back("done");
-  const reference = normalizeGcashRef(String(formData.get("reference") ?? ""));
-  if (!reference) back("ref");
+  // Owner, Dec 7 2026: the screenshot is enough. The reference no. is only needed when there is no screenshot.
+  const typedRef = String(formData.get("reference") ?? "").trim();
+  const reference = typedRef ? normalizeGcashRef(typedRef) : null;
+  if (typedRef && !reference) back("ref");
   const file = formData.get("proof");
   let proof: { bytes: Buffer; mime: string } | null = null;
   if (file instanceof File && file.size > 0) {
     if ((!file.type.startsWith("image/") && file.type !== "application/pdf") || validateUpload(file)) back("file");
     proof = { bytes: Buffer.from(await file.arrayBuffer()), mime: file.type };
   }
+  if (!reference && !proof) back("ref");
   for (const p of targets) {
     // Each payment keeps its own encrypted copy, so confirming or erasing one never touches the other.
     const proofKey = proof ? await saveEncryptedFile(proof.bytes) : null;

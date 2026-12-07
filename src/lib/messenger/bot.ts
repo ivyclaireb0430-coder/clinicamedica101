@@ -79,7 +79,7 @@ export function consultReply(ctx: BotContext): BotResult {
   return {
     replies: [
       {
-        text: `Puwede po kayong mag-online konsulta: sasagutin lang po ninyo ang mga tanong ni ${doctor} tungkol sa inyong nararamdaman, at si ${doctor} mismo ang magre-review at magbibigay ng reseta kung kailangan. Pindutin lang po ang button sa ibaba. 🩺`,
+        text: `Puwede po kayong mag-online konsulta kay ${doctor}, chat o video call. 3 hakbang lang: (1) ikuwento ang nararamdaman, (2) magbayad sa GCash, (3) si ${doctor} mismo ang sasagot at magbibigay ng e-reseta kung kailangan. Pindutin po ang button sa ibaba. 🩺`,
         button: { title: "🩺 Online konsulta", url: ctx.consultUrl! },
         quickReplies: BACK_TO_MENU,
       },
