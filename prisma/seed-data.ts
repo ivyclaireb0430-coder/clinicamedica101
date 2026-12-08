@@ -22,7 +22,7 @@ export const SCRIPTS = [
   },
   {
     key: "location", category: "Location", title: "Location at parking",
-    body: "Nasa Centuria Medical Makati po kami, Kalayaan Ave. cor. Salamanca St., Makati City, [Room/Unit]. May parking po sa building (bayad per hour). Kung mag-commute, malapit po ito sa Kalayaan Ave at Makati Ave.",
+    body: "Nasa 1101 Centuria Medical Makati po kami, Salamanca St. corner Kalayaan Ave., Poblacion Makati. May parking po sa building (bayad per hour). Kung mag-commute, malapit po ito sa Kalayaan Ave at Makati Ave.",
   },
   {
     key: "price_objection", category: "Presyo", title: "Kapag nag-aalala sa presyo",
