@@ -10,7 +10,6 @@ import { InstallApp } from "../InstallApp";
 import { RememberConsult } from "../MyConsults";
 import { ConsultChat, type ChatLine } from "./ConsultChat";
 import { PaymentCard } from "./PaymentCard";
-import { aiApiKey } from "@/lib/messenger/ai-context";
 import { consultFees, gcashDetails, isSettled, payFirst, peso } from "@/lib/consult/payment";
 import { addConsultInfo, pickVideoTime, askOtherVideoTime, requestVideoUpgrade } from "../actions";
 import { clinicHoursText, parseVideoOptions, videoCallMinutes, replyClockStart, replyDueFrom, replyPromiseText, replyTiming, videoEnd } from "@/lib/consult/schedule";
@@ -119,9 +118,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
     from: m.sender === "PATIENT" ? "patient" : m.sender === "SYSTEM" ? "system" : m.sender === "DOCTOR" ? "doctor" : "ai",
     text: decrypt(m.textEnc),
   }));
-  const [gcash, mustPayFirst, timing, slotMinutes, fees, aiKey] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes(), consultFees(), aiApiKey()]);
-  // Doc's optional questions show only when the AI can answer; without it the patient just adds notes for Doc.
-  const aiOn = Boolean(aiKey);
+  const [gcash, mustPayFirst, timing, slotMinutes, fees] = await Promise.all([gcashDetails(), payFirst(), replyTiming(), videoCallMinutes(), consultFees()]);
   const now = new Date();
   const promise = replyPromiseText(timing.hours, timing.allHours);
   // Counted day and night: the clinic schedule does not matter for the reply time.
@@ -282,12 +279,50 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   }
 
   const rx = session.status === "SENT" ? readPrescription(session) : [];
-  // Doc's messages after her answer (replies to what the patient added).
-  const followUps = session.status === "SENT" && session.sentAt ? session.messages.filter((m) => m.sender === "DOCTOR" && m.createdAt > session.sentAt!) : [];
+  // Owner, Dec 8 2026: Doc takes the history herself. She reads the chief complaint, sends follow-up questions, the patient answers,
+  // as many rounds as needed, then she evaluates and sends the reseta. Only Doc closes the konsulta.
+  const thread = session.messages.filter((m) => m.sender === "PATIENT" || m.sender === "DOCTOR");
+  const lastPatientAt = thread.filter((m) => m.sender === "PATIENT").at(-1)?.createdAt ?? new Date(0);
+  const openQuestions = (session.status === "SUBMITTED" || session.status === "SENT") ? thread.filter((m) => m.sender === "DOCTOR" && m.createdAt > lastPatientAt) : [];
+  const docAsking = openQuestions.length > 0;
+  const addMsg = add ? ADD_NOTICES[add] : undefined;
+  const askCard = docAsking ? (
+    <form action={addConsultInfo.bind(null, token)} id="tanong" className="card mb-3 space-y-2 border-2 border-amber-400 bg-amber-50 text-sm text-amber-950">
+      <p className="text-base font-bold">{session.status === "SENT" ? `💬 May mensahe po si ${doctor}` : `❓ May tanong po si ${doctor}`}</p>
+      {openQuestions.map((m) => (
+        <div key={m.id} className="rounded-lg bg-white p-3">
+          <p className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</p>
+          <p className="whitespace-pre-wrap text-slate-900">{decrypt(m.textEnc)}</p>
+        </div>
+      ))}
+      {addMsg && <p className={`rounded p-2 ${addMsg.tone}`}>{addMsg.text}</p>}
+      <label className="label" htmlFor="answer">Ang inyong sagot</label>
+      <textarea className="input" id="answer" name="text" rows={4} maxLength={2000} placeholder="I-type po dito ang sagot…" />
+      <label className="label" htmlFor="answer-file">May lab result o picture? (optional)</label>
+      <input className="input text-sm" id="answer-file" type="file" name="file" accept="image/*,application/pdf" />
+      <button className="btn w-full">Ipadala ang sagot kay Doc</button>
+      <p className="text-xs">Babasahin ni {doctor} ang sagot ninyo. Kung may tanong pa siya, aabisuhan ulit kayo.</p>
+    </form>
+  ) : null;
+  const talk =
+    thread.length > 1 ? (
+      <div className="card mb-3 space-y-2 text-sm">
+        <p className="text-xs uppercase tracking-wide text-brand-700">💬 Usapan ninyo ni {doctor}</p>
+        {thread.map((m) => (
+          <div key={m.id} className={m.sender === "PATIENT" ? "flex justify-end" : "flex justify-start"}>
+            <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.sender === "PATIENT" ? "bg-sky-100" : "bg-emerald-100"}`}>
+              <p className="text-[11px] text-slate-500">{m.sender === "PATIENT" ? "Kayo" : doctor} · {formatDateTime(m.createdAt)}</p>
+              <p className="whitespace-pre-wrap">{decrypt(m.textEnc)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : null;
   const note = session.status === "SENT" ? decryptOptional(session.doctorNoteEnc) : null;
   return (
     <KonsultaShell>
       <RememberConsult token={token} />
+      {askCard}
       {/* Not paid yet: the payment comes first, the booked call below it. */}
       {!(session.status === "SUBMITTED" && waitingForPayment) && video}
       {session.status === "EMERGENCY" && (
@@ -305,7 +340,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           </p>
           <ReplyWhen>
             ⏰ Ie-evaluate muna ni {doctor} ang inyong kaso. Mada-download ninyo <b>dito</b> ang kanyang sagot at e-reseta (kung kailangan) <b>{promise}</b>{" "}
-            matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm ngayon: bago mag-<b>{formatDateTime(ifPaidNow)}</b>.
+            matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm ngayon: bago mag-<b>{formatDateTime(ifPaidNow)}</b>. Pinakamatagal na po iyan: madalas
+            mas maaga pa, at maaaring may itanong muna si Doc sa inyo dito.
             {hoursText && <span className="block text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc sa clinic, kaya sa mga oras na ito siya sumasagot.</span>}
           </ReplyWhen>
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, huwag nang hintayin: pumunta agad sa ER o tumawag sa 911.</p>
@@ -314,13 +350,14 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       {session.status === "SUBMITTED" && !waitingForPayment && (
         <div className="card mb-3 space-y-1 text-center">
           <h1 className="text-lg font-bold">Naipadala na po kay {doctor} ✅</h1>
-          <p className="text-sm">Babasahin niya ang inyong konsulta. Makakatanggap kayo ng text o email kapag may sagot na siya. Puwede nang isara ang page na ito.</p>
+          <p className="text-sm">Babasahin niya ang inyong kuwento. Kung may itanong pa siya, ite-text o ie-email namin kayo para sumagot dito. Puwede nang isara ang page na ito.</p>
           {replyDue && (
             <ReplyWhen>
               {replyDue > now ? (
                 <>
                   ⏰ Ie-evaluate ni {doctor} ang inyong kaso. Mada-download ninyo dito ang sagot at e-reseta (kung kailangan){" "}
-                  {videoUpcoming ? "pagkatapos ng video call, " : ""}bago mag-<b className="whitespace-nowrap">{formatDateTime(replyDue)}</b>.
+                  {videoUpcoming ? "pagkatapos ng video call, " : ""}bago mag-<b className="whitespace-nowrap">{formatDateTime(replyDue)}</b> (pinakamatagal na iyan,
+                  puwedeng mas maaga). Kung may itanong si Doc, lalabas ito dito at ite-text namin kayo.
                 </>
               ) : (
                 <>⏰ Pasensya na po, medyo natatagalan si {doctor} ngayon. Sasagutin pa rin niya ang inyong konsulta. Kung nag-aalala, tumawag o mag-message sa clinic.</>
@@ -332,18 +369,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         </div>
       )}
       {session.status === "SUBMITTED" && payments}
+      {session.status === "SUBMITTED" && talk}
       {session.status === "SUBMITTED" && waitingForPayment && video}
-      {session.status === "SUBMITTED" && aiOn && (
-        <div className="mb-3 space-y-2">
-          <div className="card p-3 text-sm">
-            <p className="font-semibold">📝 Habang naghihintay (optional)</p>
-            <p className="text-xs text-slate-600">
-              May ilang tanong si {doctor} para mas mabilis at mas tama ang kanyang sagot. Puwede ring mag-attach ng picture o lab result.
-            </p>
-          </div>
-          <ConsultChat token={token} doctor={doctor} initial={lines.filter((l) => l.from !== "system")} fees={fees} optional />
-        </div>
-      )}
       {(session.status === "SUBMITTED" || session.status === "SENT") && session.wantsVideo && !session.videoStatus && (
         <div id="video" className="card mb-3 space-y-2 border-sky-200 bg-sky-50 text-sm text-sky-950">
           {videoMsg && <p className={`rounded p-2 ${videoMsg.tone}`}>{videoMsg.text}</p>}
@@ -353,7 +380,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       {session.status === "SUBMITTED" && !session.wantsVideo && !session.videoStatus && (
         <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered={false} />
       )}
-      {session.status === "SUBMITTED" && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
+      {session.status === "SUBMITTED" && !docAsking && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
       {session.status !== "SENT" && session.status !== "SUBMITTED" && payments}
       {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
@@ -400,18 +427,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman, pumunta sa ER o tumawag sa 911. May tanong? Mag-message sa clinic.</p>
         </div>
       )}
-      {session.status === "SENT" && followUps.length > 0 && (
-        <div className="card mb-3 space-y-2 text-sm">
-          <p className="text-xs uppercase tracking-wide text-brand-700">Dagdag na mensahe ni {doctor}</p>
-          {followUps.map((m) => (
-            <div key={m.id}>
-              <p className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</p>
-              <p className="whitespace-pre-wrap">{decrypt(m.textEnc)}</p>
-            </div>
-          ))}
-        </div>
-      )}
-      {session.status === "SENT" && <AddInfo token={token} doctor={doctor} notice={add} answered />}
+      {session.status === "SENT" && talk}
+      {session.status === "SENT" && !docAsking && <AddInfo token={token} doctor={doctor} notice={add} answered />}
       {session.status === "SENT" && !session.wantsVideo && !session.videoStatus && (
         <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered />
       )}
@@ -421,7 +438,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
           Isinara na po ni {doctor} ang konsultang ito. Para sa bagong concern, <Link className="text-brand-700 underline" href="/konsulta">magsimula ng bago</Link> o mag-message sa clinic.
         </div>
       )}
-      <details className="card text-sm" open={session.status === "EMERGENCY"}>
+      {(session.status === "EMERGENCY" || session.status === "CLOSED") && <details className="card text-sm" open={session.status === "EMERGENCY"}>
         <summary className="cursor-pointer font-semibold">Ang inyong usapan</summary>
         <div className="mt-2 space-y-2">
           {lines.map((l, i) => (
@@ -431,7 +448,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
             </p>
           ))}
         </div>
-      </details>
+      </details>}
     </KonsultaShell>
   );
 }

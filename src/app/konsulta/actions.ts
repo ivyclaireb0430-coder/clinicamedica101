@@ -316,7 +316,8 @@ export async function addConsultInfo(token: string, formData: FormData) {
   }
   await db.consultSession.update({ where: { id: session.id }, data: { newInfoAt: new Date() } });
   await audit({ action: "UPDATE", entity: "ConsultSession", entityId: session.id, detail: "patient added information after sending to the doctor" });
-  if (session.status === "SENT") await notifyDoctorConsult().catch(() => undefined);
+  // Doc asks follow-up questions while the konsulta is with her (SUBMITTED) too: tell her the patient answered.
+  await notifyDoctorConsult().catch(() => undefined);
   redirect(`/konsulta/${token}?add=ok`);
 }
 

@@ -243,7 +243,7 @@ export async function videoLinkFor(kind: VideoKind, pasted = ""): Promise<string
   return safeVideoUrl(pasted);
 }
 
-export type PatientNotice = "reply" | "video-proposed" | "video" | "video-reminder" | "video-cancelled" | "paid" | "video-paid";
+export type PatientNotice = "reply" | "question" | "video-proposed" | "video" | "video-reminder" | "video-cancelled" | "paid" | "video-paid";
 
 /** Patient texts for each notice. Only the konsulta link goes out, never health details or the video link itself. */
 export function patientNoticeText(
@@ -303,6 +303,11 @@ export function patientNoticeText(
       return {
         subject: `Na-cancel ang video call kay ${doctor}`,
         text: `Hi ${s.firstName}! Pasensya na po, na-cancel ang video call ninyo kay ${doctor}. Makikita ninyo rito ang bagong oras kapag na-schedule ulit: ${link}`,
+      };
+    case "question":
+      return {
+        subject: `May tanong si ${doctor} tungkol sa inyong konsulta`,
+        text: `Hi ${s.firstName}! May tanong po si ${doctor} tungkol sa inyong online konsulta. Paki-sagot po dito para matuloy ang inyong evaluation at reseta: ${link}`,
       };
     case "paid":
       return {
@@ -423,6 +428,20 @@ export function consultCookieValid(sessionId: string, value: string | undefined)
   return value.length === expected.length && timingSafeEqual(Buffer.from(value), Buffer.from(expected));
 }
 
+/** Clinic letterhead and Doc's details for any printed reseta. */
+export async function resetaLetterhead() {
+  const [clinicName, clinicAddress, clinicPhone, doctorName, licenseNo, ptrNo, s2No] = await Promise.all([
+    getSetting("clinicName"),
+    getSetting("clinicAddress"),
+    getSetting("clinicPhone"),
+    consultDoctorName(),
+    getSetting("consultLicenseNo"),
+    getSetting("consultPtrNo"),
+    getSetting("consultS2No"),
+  ]);
+  return { clinicName, clinicAddress, clinicPhone, doctorName, licenseNo, ptrNo, s2No };
+}
+
 /** Everything the e-reseta needs for one consult. */
 export async function resetaProps(session: {
   id: string;
@@ -434,23 +453,8 @@ export async function resetaProps(session: {
   prescriptionEnc: string | null;
 }) {
   const { formatDate } = await import("../time");
-  const [clinicName, clinicAddress, clinicPhone, doctorName, licenseNo, ptrNo, s2No] = await Promise.all([
-    getSetting("clinicName"),
-    getSetting("clinicAddress"),
-    getSetting("clinicPhone"),
-    consultDoctorName(),
-    getSetting("consultLicenseNo"),
-    getSetting("consultPtrNo"),
-    getSetting("consultS2No"),
-  ]);
   return {
-    clinicName,
-    clinicAddress,
-    clinicPhone,
-    doctorName,
-    licenseNo,
-    ptrNo,
-    s2No,
+    ...(await resetaLetterhead()),
     patientName: [session.firstName, session.lastName].filter(Boolean).join(" "),
     age: ageFromBirthDate(session.birthDate, todayManila()),
     sex: session.sex && session.sex !== "UNDISCLOSED" ? session.sex : null,

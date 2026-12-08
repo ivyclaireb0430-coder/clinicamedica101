@@ -81,6 +81,9 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           {patient.sex ? ` · ${patient.sex.toLowerCase()}` : ""}
           {patient.privacyConsent ? " · privacy consent ✓" : " · no privacy consent yet"}
         </p>
+        {can(user.role, "consult:review") && (
+          <Link href={`/rx?patient=${patient.id}`} className="btn mt-2">℞ Reseta</Link>
+        )}
       </div>
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">

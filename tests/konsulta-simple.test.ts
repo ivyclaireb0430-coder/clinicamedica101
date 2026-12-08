@@ -22,3 +22,15 @@ describe("simple konsulta (Owner, Dec 7 2026)", () => {
     expect(splitName("Ana")).toEqual({ firstName: "Ana", lastName: null });
   });
 });
+
+describe("doctor-led history taking (Owner, Dec 8 2026)", () => {
+  it("tells the patient Doc has a question, with only the link", async () => {
+    const { patientNoticeText } = await import("@/lib/consult/store");
+    const s = { firstName: "Ana", token: "tok123", videoAt: null, videoKind: null };
+    const { text, subject } = patientNoticeText("question", s, "Dr. Lim");
+    expect(subject).toContain("May tanong si Dr. Lim");
+    expect(text).toContain("Hi Ana!");
+    expect(text).toContain("/konsulta/tok123");
+    expect(text).toContain("Paki-sagot");
+  });
+});

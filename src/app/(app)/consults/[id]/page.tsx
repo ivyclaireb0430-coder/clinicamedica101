@@ -57,10 +57,10 @@ const VIDEO_NOTICES: Record<string, string> = {
   taken: "May naka-book na sa oras na iyon (face-to-face na pasyente, Google Calendar, o ibang video call). Pumili ng ibang oras.",
 };
 
-export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string; followup?: string; reseta?: string }> }) {
+export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string; followup?: string; reseta?: string; ask?: string }> }) {
   const user = await requirePermission("consult:review");
   const { id } = await params;
-  const { video, followup, reseta } = await searchParams;
+  const { video, followup, reseta, ask } = await searchParams;
   const s = await db.consultSession.findUnique({
     where: { id },
     include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } },
@@ -72,6 +72,8 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const doctor = await consultDoctorName();
   const summary = readSummary(s);
   const rx = readPrescription(s);
+  const talk = s.messages.filter((m) => m.sender === "PATIENT" || m.sender === "DOCTOR");
+  const awaitingAnswer = talk.at(-1)?.sender === "DOCTOR";
   const age = ageFromBirthDate(s.birthDate, todayManila());
   const draft = decryptOptional(s.draftNoteEnc);
   const sentNote = decryptOptional(s.doctorNoteEnc);
@@ -190,10 +192,9 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
           {s.newInfoAt && (
             <section className="card space-y-2 border-amber-300 bg-amber-50 text-sm text-amber-950">
               <p>
-                📝 <b>May idinagdag ang pasyente</b> pagkatapos ipadala ({formatDateTime(s.newInfoAt)}). Hindi ito kasama sa AI summary: basahin ang mga may
-                &quot;Dagdag&quot; sa usapan sa ibaba.
+                📝 <b>May sagot o idinagdag ang pasyente</b> ({formatDateTime(s.newInfoAt)}). Basahin ang mga may &quot;Dagdag&quot; sa usapan sa ibaba.
               </p>
-              {s.status === "SENT" && (
+              {(s.status === "SENT" || s.status === "SUBMITTED") && (
                 <form action={markInfoSeen.bind(null, s.id)}>
                   <button className="btn-secondary">Nabasa ko na, walang isasagot</button>
                 </form>
@@ -235,10 +236,28 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               ))}
             </section>
           )}
+          {s.status === "SUBMITTED" && (
+            <form action={askPatient.bind(null, s.id)} id="tanong" className="card space-y-2 border-2 border-amber-300 text-sm">
+              <h2 className="font-semibold">❓ Magtanong pa sa pasyente (history)</h2>
+              {ask === "sent" && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naipadala ang tanong. Naabisuhan ang pasyente; babalik dito ang sagot niya.</p>}
+              {ask === "nonotice" && <p className="rounded bg-amber-50 p-2 text-amber-900">Naipadala ang tanong sa konsulta page, pero hindi naipadala ang text o email. Mag-message sa pasyente.</p>}
+              {awaitingAnswer && <p className="rounded bg-sky-50 p-2 text-sky-900">⏳ Hinihintay pa ang sagot ng pasyente sa huling tanong ninyo. Puwede pa rin kayong magdagdag ng tanong.</p>}
+              <p className="muted">
+                Makikita ito ng pasyente sa konsulta page niya at ite-text o ie-email siya. Ilang beses man, puwedeng magtanong. Kapag kumpleto na, i-upload
+                ang reseta o isulat ang sagot sa ibaba.
+              </p>
+              <textarea className="input" name="question" rows={4} required maxLength={2000} placeholder={"Hal.\n1. Ilang araw na po ang lagnat, at gaano kataas?\n2. May iniinom po ba kayong gamot ngayon?\n3. May allergy po ba kayo sa gamot?"} />
+              <button className="btn">Ipadala ang tanong</button>
+            </form>
+          )}
+
           {(s.status === "SUBMITTED" || s.status === "SENT") && (
             // Owner, Dec 8 2026: one obvious button for Doc to upload her reseta (photo or PDF) for the patient to download.
             <form id="reseta" action={uploadReseta.bind(null, s.id)} className="card space-y-2 border-brand-300 bg-brand-50/50 text-sm">
-              <h2 className="font-semibold">📷 I-upload ang reseta</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold">📷 I-upload ang reseta</h2>
+                <Link href={`/rx?consult=${s.id}`} className="btn-secondary text-xs">℞ Gumawa ng printable na reseta</Link>
+              </div>
               {reseta && RESETA_NOTICES[reseta] && <p className={`rounded p-2 ${RESETA_NOTICES[reseta].tone}`}>{RESETA_NOTICES[reseta].text}</p>}
               {s.files.some((f) => f.byDoctor) && (
                 <ul className="space-y-1">
@@ -442,15 +461,6 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
             </section>
           )}
 
-          {s.status === "SUBMITTED" && (
-            <form action={askPatient.bind(null, s.id)} className="card space-y-2 text-sm">
-              <h2 className="font-semibold">Kulang pa ang impormasyon?</h2>
-              <p className="muted">Ipapadala ang tanong ninyo sa pasyente, at itutuloy ng AI ang pagtatanong. Babalik ito rito kapag ipinadala ulit ng pasyente.</p>
-              <textarea className="input" name="question" rows={2} required maxLength={2000} placeholder="Hal. Ilang araw na po ang lagnat, at gaano kataas?" />
-              <button className="btn-secondary">Itanong sa pasyente</button>
-            </form>
-          )}
-
           {s.status === "SENT" && (
             <form action={sendFollowUp.bind(null, s.id)} className="card space-y-2 text-sm">
               <h2 className="font-semibold">Mensahe sa pasyente</h2>
@@ -466,7 +476,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               <h2 className="font-semibold">{s.status === "SENT" ? "Isara ang konsulta" : "Isara nang walang sagot"}</h2>
               <p className="muted">
                 {s.status === "SENT"
-                  ? "Kapag tapos na. Hindi na makakapagdagdag ang pasyente, pero makikita pa rin niya ang sagot at e-reseta ninyo."
+                  ? "Kayo lang ang makakapagsara. Bukas ang usapan hanggang isara ninyo. Pagkasara, hindi na makakapagdagdag ang pasyente, pero makikita pa rin niya ang sagot at reseta ninyo."
                   : "Hal. na-handle na sa telepono o sa ER, o duplicate. Walang ipapadala sa pasyente."}
               </p>
               <input className="input" name="reason" maxLength={200} placeholder="Dahilan (optional)" />
