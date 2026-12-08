@@ -67,13 +67,12 @@ export function EReseta(p: ResetaProps) {
       </ol>
       {p.notes && <p className="mt-6 whitespace-pre-wrap pl-6 text-lg sm:pl-16 print:pl-10 print:text-lg">{p.notes}</p>}
       <div className="mt-auto flex justify-end pt-16 print:pt-8">
-        <div className="w-80 text-center text-base print:w-64">
+        <div className="w-64 text-center text-sm print:w-56">
           <div className="h-16" aria-hidden="true" />
           <div className="border-t border-slate-500 pt-1">
             <p className="font-semibold">{p.doctorName}</p>
-            <p className="text-xs text-slate-600">Signature over printed name</p>
           </div>
-          <div className="mt-1 text-sm">
+          <div className="text-xs leading-snug">
             <p>PRC License No. {p.licenseNo || "________"}</p>
             <p>PTR No. {p.ptrNo || "________"}</p>
           </div>
