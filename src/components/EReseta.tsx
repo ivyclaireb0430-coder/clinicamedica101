@@ -34,26 +34,28 @@ export function EReseta(p: ResetaProps) {
   const tagline = split ? split[2] : "";
   const sex = p.sex ? p.sex.charAt(0) + p.sex.slice(1).toLowerCase() : "";
   return (
-    <div className="relative isolate mx-auto flex min-h-[8in] max-w-xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white p-6 text-slate-900 print:min-h-[9.5in] print:max-w-none print:rounded-none print:border-0 print:p-0">
+    <div className="relative isolate mx-auto flex min-h-[8in] max-w-xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white p-6 text-slate-900 print:min-h-[190mm] print:max-w-none print:rounded-none print:border-0 print:p-0">
+      {/* Owner, Dec 8 2026: the Rx prints on A5 paper. */}
+      <style>{"@page { size: A5 portrait; margin: 8mm 9mm; }"}</style>
       {/* Owner, Dec 8 2026: faint clinic logo behind the Rx, and bigger text so it reads well on paper. */}
       <img src="/brand/logo.png" alt="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-3/4 max-w-[26rem] -translate-x-1/2 -translate-y-1/2 opacity-[0.07]" />
       <div className="flex items-center gap-3 border-b-2 border-brand-700 pb-2">
-        <img src="/brand/logo.png" alt="" width={56} height={56} className="h-16 w-16 shrink-0 print:h-20 print:w-20" />
+        <img src="/brand/logo.png" alt="" width={56} height={56} className="h-16 w-16 shrink-0 print:h-14 print:w-14" />
         <div className="min-w-0 flex-1 text-center">
-          <p className="text-2xl font-bold tracking-wide text-brand-800 print:text-3xl">{brand}</p>
-          {tagline && <p className="text-base font-semibold text-brand-700 print:text-lg">{tagline}</p>}
-          <p className="text-sm text-slate-700 print:text-base">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
+          <p className="text-2xl font-bold tracking-wide text-brand-800 print:text-2xl">{brand}</p>
+          {tagline && <p className="text-base font-semibold text-brand-700 print:text-base">{tagline}</p>}
+          <p className="text-sm text-slate-700 print:text-[13px] print:leading-tight">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
         </div>
-        <span className="w-16 shrink-0 print:w-20" aria-hidden="true" />
+        <span className="w-16 shrink-0 print:w-14" aria-hidden="true" />
       </div>
-      <div className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-base print:text-lg">
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-base print:gap-x-3">
         <p className="flex items-end gap-1"><span className="shrink-0 text-slate-700">Patient:</span> <b className="min-w-0 flex-1 border-b border-slate-500">{p.patientName || "\u00a0"}</b></p>
         <p><span className="text-slate-700">Date:</span> {p.date}</p>
         <p className="flex items-end gap-1"><span className="shrink-0 text-slate-700">Address:</span> <span className="min-w-0 flex-1 border-b border-slate-500">{p.address || "\u00a0"}</span></p>
         <p><span className="text-slate-700">Age/Sex:</span> {p.age || p.age === 0 ? p.age : "____"} / {sex || "____"}</p>
       </div>
       <p className="mt-5 font-serif text-5xl font-bold text-brand-700">℞</p>
-      <ol className="mt-2 list-decimal space-y-4 pl-10 text-lg leading-snug sm:pl-20 print:pl-24 print:text-xl">
+      <ol className="mt-2 list-decimal space-y-4 pl-10 text-lg leading-snug sm:pl-20 print:pl-12 print:text-lg">
         {p.lines.map((r, i) => (
           <li key={i}>
             {/* Owner, Dec 8 2026: generic + strength, then (brand) with the quantity on the same line, then Sig. */}
@@ -63,15 +65,15 @@ export function EReseta(p: ResetaProps) {
           </li>
         ))}
       </ol>
-      {p.notes && <p className="mt-6 whitespace-pre-wrap pl-6 text-lg sm:pl-16 print:pl-20 print:text-xl">{p.notes}</p>}
-      <div className="mt-auto flex justify-end pt-16">
-        <div className="w-80 text-center text-base print:text-lg">
+      {p.notes && <p className="mt-6 whitespace-pre-wrap pl-6 text-lg sm:pl-16 print:pl-10 print:text-lg">{p.notes}</p>}
+      <div className="mt-auto flex justify-end pt-16 print:pt-8">
+        <div className="w-80 text-center text-base print:w-64">
           <div className="h-16" aria-hidden="true" />
           <div className="border-t border-slate-500 pt-1">
             <p className="font-semibold">{p.doctorName}</p>
-            <p className="text-xs text-slate-600 print:text-sm">Signature over printed name</p>
+            <p className="text-xs text-slate-600">Signature over printed name</p>
           </div>
-          <div className="mt-1 text-sm print:text-base">
+          <div className="mt-1 text-sm">
             <p>PRC License No. {p.licenseNo || "________"}</p>
             <p>PTR No. {p.ptrNo || "________"}</p>
           </div>
