@@ -147,6 +147,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   const videoUrl = decryptOptional(session.videoUrlEnc);
   const videoOpen = ["ACTIVE", "SUBMITTED", "SENT"].includes(session.status);
   const messengerCall = isMessengerCall(session);
+  const messengerName = decryptOptional(session.messengerNameEnc);
   const pageLink = messengerCall ? (videoUrl ?? pageMessengerUrl()) : null;
   const offered = parseVideoOptions(session.videoOptions).filter((d) => d > now);
   const videoMsg = videoNotice ? VIDEO_NOTICES[videoNotice] : undefined;
@@ -209,8 +210,13 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
         {messengerCall ? (
           <div className="space-y-1">
             <p>
-              <b>Sa Messenger po ang video call.</b> Tatawagan kayo ni {doctor} mula sa Facebook Page ng clinic sa oras na iyon. Siguraduhing naka-login ang
-              Messenger sa phone ninyo at naka-on ang notifications.
+              <b>Sa Messenger po ang video call.</b> Tatawagan kayo ni {doctor} sa Messenger sa oras na iyon
+              {messengerName ? (
+                <>
+                  {" "}(pangalan sa Messenger: <b>{messengerName}</b>)
+                </>
+              ) : null}
+              . Siguraduhing naka-login ang Messenger sa phone ninyo at naka-on ang notifications.
             </p>
             <p>
               Kapag may lumabas na <b>call request</b> o <b>&quot;Allow calls&quot;</b> mula sa Page sa chat, pindutin ang <b>Allow</b> para matawagan kayo. Puwede rin
@@ -294,8 +300,8 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
             Natanggap na po ang inyong konsulta. Magbayad sa GCash sa ibaba at i-upload ang screenshot. Ite-text namin kayo kapag may sagot na si {doctor}.
           </p>
           <ReplyWhen>
-            ⏰ Matatanggap ninyo ang sagot ni {doctor} at ang e-reseta (kung kailangan) <b>{promise}</b> matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm
-            ngayon: bago mag-<b>{formatDateTime(ifPaidNow)}</b>.
+            ⏰ Ie-evaluate muna ni {doctor} ang inyong kaso. Mada-download ninyo <b>dito</b> ang kanyang sagot at e-reseta (kung kailangan) <b>{promise}</b>{" "}
+            matapos ma-confirm ang bayad. Halimbawa, kung ma-confirm ngayon: bago mag-<b>{formatDateTime(ifPaidNow)}</b>.
             {hoursText && <span className="block text-xs text-slate-600">Oras ng clinic: {hoursText}. May face-to-face na pasyente rin si Doc sa clinic, kaya sa mga oras na ito siya sumasagot.</span>}
           </ReplyWhen>
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman o may emergency, huwag nang hintayin: pumunta agad sa ER o tumawag sa 911.</p>
@@ -309,7 +315,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
             <ReplyWhen>
               {replyDue > now ? (
                 <>
-                  ⏰ Asahan ang sagot ni {doctor} at ang e-reseta (kung kailangan){" "}
+                  ⏰ Ie-evaluate ni {doctor} ang inyong kaso. Mada-download ninyo dito ang sagot at e-reseta (kung kailangan){" "}
                   {videoUpcoming ? "pagkatapos ng video call, " : ""}bago mag-<b className="whitespace-nowrap">{formatDateTime(replyDue)}</b>.
                 </>
               ) : (
@@ -372,7 +378,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
                   </li>
                 ))}
               </ol>
-              <Link href={`/konsulta/${token}/reseta`} className="btn mt-2 w-full">Buksan / i-print ang e-Reseta</Link>
+              <Link href={`/konsulta/${token}/reseta`} className="btn mt-2 w-full">⬇️ I-download / i-print ang e-Reseta</Link>
             </div>
           )}
           <p className="text-xs text-slate-500">Kung lumala ang nararamdaman, pumunta sa ER o tumawag sa 911. May tanong? Mag-message sa clinic.</p>

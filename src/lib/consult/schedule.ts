@@ -190,7 +190,8 @@ export function replyPromiseText(hours: number, allHours = false): string {
 /** Short schedule text for patients, e.g. "Lun–Linggo 2:00 PM–9:00 PM". Empty without a schedule. */
 export function clinicHoursText(rules: Rule[]): string {
   if (!rules.length) return "";
-  const names = ["Linggo", "Lunes", "Martes", "Miyerkules", "Huwebes", "Biyernes", "Sabado"];
+  // English day names (Owner, Dec 8 2026: people read English dates more easily).
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const fmt = (t: string) => {
     const [h, m] = t.split(":").map(Number);
     return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
@@ -203,7 +204,7 @@ export function clinicHoursText(rules: Rule[]): string {
   return [...byTime.entries()]
     .map(([time, days]) => {
       const d = [...new Set(days)].sort((a, b) => a - b);
-      const label = d.length === 7 ? "Araw-araw" : d.map((x) => names[x].slice(0, 3)).join(", ");
+      const label = d.length === 7 ? "Daily" : d.map((x) => names[x].slice(0, 3)).join(", ");
       return `${label} ${time}`;
     })
     .join("; ");

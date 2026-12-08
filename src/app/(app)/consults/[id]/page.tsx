@@ -76,6 +76,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const hasMessenger = canMessengerCall(conversation);
   const startKind = defaultVideoKind(videoPref, { meetLink, zoomLink, messenger: hasMessenger });
   const messengerCall = isMessengerCall(s);
+  const messengerName = decryptOptional(s.messengerNameEnc);
   const nextHour = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
   const [slots, timing] = await Promise.all([
     canVideo && s.videoStatus !== "CONFIRMED" ? videoSlotDays({ excludeSessionId: s.id }) : Promise.resolve({ minutes: 0, days: [] }),
@@ -258,6 +259,11 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     {videoEndAt && <> – <b>{formatTime(videoEndAt)}</b></>}
                     {messengerCall && <> · sa <b>Messenger</b></>}
                   </p>
+                  {messengerName && (
+                    <p className="rounded bg-sky-50 p-2 text-sky-950">
+                      👤 Pangalan sa Messenger: <b className="select-all">{messengerName}</b>
+                    </p>
+                  )}
                   {messengerCall && (
                     <div className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-sky-950">
                       <p className="font-semibold">Paano tumawag sa Messenger</p>

@@ -668,6 +668,7 @@ model ConsultSession {
   videoProposedAt DateTime?
   videoNoteEnc    String?   // encrypted: the patient's note when none of the times work ("puwede ako sa…")
   videoUrlEnc     String?   // encrypted video call link
+  messengerNameEnc String?  // encrypted: the patient's name in Messenger, so Doc finds them for the video call (Owner, Dec 8 2026)
   videoKind       String?   // MEET | ZOOM | JITSI | OTHER | MESSENGER (Doc calls the patient from the clinic's Facebook Page); null = a link call saved before this field
   reviewedById    String?
   submittedAt     DateTime?

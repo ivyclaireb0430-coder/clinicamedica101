@@ -81,7 +81,7 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
         action={startConsult}
         m={m}
         doctor={doctor}
-        prefill={{ name, mobile: lead?.mobile ?? "" }}
+        prefill={{ name, mobile: lead?.mobile ?? "", messengerName: name }}
         fees={{ chat: fees.chat, video: fees.video }}
         videoMinutes={videoMin}
         days={slots.days}
