@@ -61,15 +61,16 @@ export async function approveConsult(id: string, input: { note: string; rx: unkn
 /** Doctor needs more information: her question goes to the patient and the AI chat opens again. */
 export async function askPatient(id: string, formData: FormData) {
   const user = await requirePermission("consult:review");
-  const question = z.string().trim().min(1).max(2000).parse(formData.get("question"));
+  const question = z.string().trim().min(1).max(2000).safeParse(formData.get("question"));
   const session = await db.consultSession.findUnique({ where: { id } });
-  if (!session || session.status !== "SUBMITTED") redirect(`/consults/${id}`);
-  await addConsultMessage(id, "DOCTOR", question);
-  await db.consultSession.update({ where: { id }, data: { status: "ACTIVE", submittedAt: null } });
+  if (!question.success || !session || session.status !== "SUBMITTED") redirect(`/consults/${id}`);
+  // Owner, Dec 8 2026: Doc herself takes the history. The konsulta stays with her (SUBMITTED); the patient answers on their page, as many rounds as needed.
+  await addConsultMessage(id, "DOCTOR", question.data);
+  await db.consultSession.update({ where: { id }, data: { newInfoAt: null } });
   await audit({ userId: user.id, action: "UPDATE", entity: "ConsultSession", entityId: id, detail: "doctor asked the patient a follow-up question" });
-  await notifyPatientConsult(id).catch(() => undefined);
+  const sent = await notifyPatientConsult(id, "question").then((r) => r.ok, () => false);
   revalidatePath("/consults");
-  redirect(`/consults/${id}`);
+  redirect(`/consults/${id}?ask=${sent ? "sent" : "nonotice"}#tanong`);
 }
 
 /** After her answer, Doc replies to what the patient added. The konsulta stays open until she closes it. */
