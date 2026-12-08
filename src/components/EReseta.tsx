@@ -55,7 +55,9 @@ export function EReseta(p: ResetaProps) {
       <ol className="mt-2 list-decimal space-y-3 pl-6 text-sm">
         {p.lines.map((r, i) => (
           <li key={i}>
-            <p><b>{r.drug}</b> {r.form}{r.qty ? <span className="ml-2">#{r.qty}</span> : null}</p>
+            {/* Owner, Dec 8 2026: generic + strength, then (brand) with the quantity on the same line, then Sig. */}
+            <p><b>{r.drug}</b> {r.form}{!r.brand && r.qty ? <span className="ml-2">#{r.qty}</span> : null}</p>
+            {r.brand && <p>({r.brand}){r.qty ? <span className="ml-4">#{r.qty}</span> : null}</p>}
             {r.sig && <p>Sig: {r.sig}</p>}
           </li>
         ))}

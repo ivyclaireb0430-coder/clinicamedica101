@@ -20,7 +20,7 @@ export const CONSULT_STATUS_LABELS: Record<string, string> = {
   CLOSED: "Sarado",
 };
 
-export type RxLine = { drug: string; form: string; sig: string; qty: string };
+export type RxLine = { drug: string; form: string; sig: string; qty: string; brand?: string };
 
 export async function consultDoctorName(): Promise<string> {
   return (await getSetting("consultDoctorName")) || (await getSetting("landingDoctorName")) || "ang doktor";
