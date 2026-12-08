@@ -51,7 +51,7 @@ export function EReseta(p: ResetaProps) {
         <p><span className="text-slate-500">Age/Sex:</span> {p.age || p.age === 0 ? p.age : "____"} / {sex || "____"}</p>
       </div>
       <p className="mt-4 font-serif text-4xl font-bold text-brand-700">℞</p>
-      <ol className="mt-2 list-decimal space-y-3 pl-6 text-sm">
+      <ol className="mt-2 list-decimal space-y-3 pl-10 text-sm sm:pl-20 print:pl-20">
         {p.lines.map((r, i) => (
           <li key={i}>
             {/* Owner, Dec 8 2026: generic + strength, then (brand) with the quantity on the same line, then Sig. */}
@@ -61,7 +61,7 @@ export function EReseta(p: ResetaProps) {
           </li>
         ))}
       </ol>
-      {p.notes && <p className="mt-4 whitespace-pre-wrap text-sm">{p.notes}</p>}
+      {p.notes && <p className="mt-4 whitespace-pre-wrap pl-6 text-sm sm:pl-16 print:pl-16">{p.notes}</p>}
       <div className="mt-auto flex justify-end pt-16">
         <div className="w-72 text-center text-sm">
           <div className="h-14" aria-hidden="true" />
