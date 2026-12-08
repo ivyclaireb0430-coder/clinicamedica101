@@ -7,7 +7,7 @@ export type ResetaProps = {
   doctorName: string;
   licenseNo: string;
   ptrNo: string;
-  s2No: string;
+  s2No?: string;
   patientName: string;
   age: number | string | null;
   sex: string | null;
@@ -27,15 +27,19 @@ export type ResetaProps = {
  */
 export function EReseta(p: ResetaProps) {
   const online = p.online ?? true;
+  // Owner, Dec 8 2026: "Clinica Medica 101" on its own line, "Center for Integrative Medicine" below it.
+  const name = (p.clinicName || "Clinica Medica 101").trim();
+  const split = name.match(/^(Clinica Medica 101)\s+(.+)$/i);
+  const brand = split ? split[1] : name;
+  const tagline = split ? split[2] : "";
   const sex = p.sex ? p.sex.charAt(0) + p.sex.slice(1).toLowerCase() : "";
-  // A blank form still prints ruled lines for a handwritten Rx.
-  const blanks = p.lines.length === 0 ? 6 : 0;
   return (
     <div className="mx-auto flex min-h-[8in] max-w-xl flex-col rounded-xl border border-slate-300 bg-white p-6 text-slate-900 print:min-h-[9.5in] print:max-w-none print:rounded-none print:border-0 print:p-0">
       <div className="flex items-center gap-3 border-b-2 border-brand-700 pb-2">
         <img src="/brand/logo.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
         <div className="min-w-0 flex-1 text-center">
-          <p className="text-xl font-bold tracking-wide text-brand-800">{p.clinicName || "Clinica Medica 101"}</p>
+          <p className="text-xl font-bold tracking-wide text-brand-800">{brand}</p>
+          {tagline && <p className="text-sm font-semibold text-brand-700">{tagline}</p>}
           <p className="text-base font-semibold">{p.doctorName}</p>
           <p className="text-xs text-slate-600">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
         </div>
@@ -56,11 +60,6 @@ export function EReseta(p: ResetaProps) {
           </li>
         ))}
       </ol>
-      {blanks > 0 && (
-        <div className="mt-2 space-y-7 pl-6" aria-hidden="true">
-          {Array.from({ length: blanks }, (_, i) => <div key={i} className="border-b border-slate-300" />)}
-        </div>
-      )}
       {p.notes && <p className="mt-4 whitespace-pre-wrap text-sm">{p.notes}</p>}
       <div className="mt-auto flex justify-end pt-16">
         <div className="w-72 text-center text-sm">
@@ -72,7 +71,6 @@ export function EReseta(p: ResetaProps) {
           <div className="mt-1 text-xs">
             <p>PRC License No. {p.licenseNo || "________"}</p>
             <p>PTR No. {p.ptrNo || "________"}</p>
-            {(p.s2No || !online) && <p>S2 No. {p.s2No || "________"}</p>}
           </div>
         </div>
       </div>
