@@ -7,7 +7,7 @@ import type { RxLine } from "@/lib/consult/store";
 export type RxPatient = { name: string; age: string; sex: string; address: string; lines: RxLine[] };
 type Head = { clinicName: string; clinicAddress: string; clinicPhone: string; doctorName: string; licenseNo: string; ptrNo: string; s2No: string };
 
-const EMPTY: RxLine = { drug: "", form: "", qty: "", sig: "" };
+const EMPTY: RxLine = { drug: "", form: "", qty: "", sig: "", brand: "" };
 
 export function RxForm({ head, start, today }: { head: Head; start: RxPatient; today: string }) {
   const [name, setName] = useState(start.name);
@@ -64,12 +64,15 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
                   <button type="button" className="text-xs text-red-600 underline" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Alisin</button>
                 )}
               </div>
-              <input className="input" placeholder="Generic (Brand), hal. Paracetamol (Biogesic)" value={l.drug} onChange={(e) => set(i, "drug", e.target.value)} />
-              <div className="grid grid-cols-[1fr_6rem] gap-2">
+              <div className="grid grid-cols-[1fr_9rem] gap-2">
+                <input className="input" placeholder="Generic, hal. Paracetamol" value={l.drug} onChange={(e) => set(i, "drug", e.target.value)} />
                 <input className="input" placeholder="Form/strength, hal. 500 mg tab" value={l.form} onChange={(e) => set(i, "form", e.target.value)} />
-                <input className="input" placeholder="Qty" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} />
               </div>
-              <input className="input" placeholder="Sig, hal. 1 tab every 6 hours as needed for fever" value={l.sig} onChange={(e) => set(i, "sig", e.target.value)} />
+              <div className="grid grid-cols-[1fr_9rem] gap-2">
+                <input className="input" placeholder="Brand name, hal. Biogesic" value={l.brand ?? ""} onChange={(e) => set(i, "brand", e.target.value)} />
+                <input className="input" placeholder="Qty, hal. 20" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} />
+              </div>
+              <input className="input" placeholder="Sig:" value={l.sig} onChange={(e) => set(i, "sig", e.target.value)} />
             </div>
           ))}
           <button type="button" className="btn-secondary w-full" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}>+ Dagdag na gamot</button>

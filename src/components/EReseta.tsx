@@ -40,7 +40,6 @@ export function EReseta(p: ResetaProps) {
         <div className="min-w-0 flex-1 text-center">
           <p className="text-xl font-bold tracking-wide text-brand-800">{brand}</p>
           {tagline && <p className="text-sm font-semibold text-brand-700">{tagline}</p>}
-          <p className="text-base font-semibold">{p.doctorName}</p>
           <p className="text-xs text-slate-600">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
         </div>
         <span className="w-14 shrink-0" aria-hidden="true" />
@@ -55,7 +54,9 @@ export function EReseta(p: ResetaProps) {
       <ol className="mt-2 list-decimal space-y-3 pl-6 text-sm">
         {p.lines.map((r, i) => (
           <li key={i}>
-            <p><b>{r.drug}</b> {r.form}{r.qty ? <span className="ml-2">#{r.qty}</span> : null}</p>
+            {/* Owner, Dec 8 2026: generic + strength, then (brand) with the quantity on the same line, then Sig. */}
+            <p><b>{r.drug}</b> {r.form}{!r.brand && r.qty ? <span className="ml-2">#{r.qty}</span> : null}</p>
+            {r.brand && <p>({r.brand}){r.qty ? <span className="ml-4">#{r.qty}</span> : null}</p>}
             {r.sig && <p>Sig: {r.sig}</p>}
           </li>
         ))}
