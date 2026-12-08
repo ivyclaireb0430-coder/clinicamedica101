@@ -82,7 +82,11 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
   const { error, pay, video: videoNotice, add } = await searchParams;
   const session = await db.consultSession.findUnique({
     where: { token },
-    include: { messages: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } } },
+    include: {
+      messages: { orderBy: { createdAt: "asc" } },
+      payments: { orderBy: { createdAt: "asc" } },
+      files: { where: { byDoctor: true }, orderBy: { createdAt: "asc" } },
+    },
   });
   if (!session) {
     return (
@@ -364,6 +368,18 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
               <p className="font-semibold">🏥 Kailangan po kayong makita ni {doctor} sa clinic</p>
               <p>Para sa physical examination, hindi po ito matatapos online. Pumili po ng oras para sa inyong pagbisita.</p>
               <Link href="/start/consultation" className="btn w-full">Mag-book sa clinic</Link>
+            </div>
+          )}
+          {session.files.length > 0 && (
+            <div className="rounded-lg border border-brand-200 bg-brand-50/60 p-3">
+              <p className="mb-1 font-semibold">℞ Reseta ni {doctor}</p>
+              <div className="space-y-2">
+                {session.files.map((f, i) => (
+                  <a key={f.id} href={`/konsulta/${token}/file/${f.id}`} className="btn w-full">
+                    ⬇️ I-download ang reseta{session.files.length > 1 ? ` ${i + 1}` : ""}
+                  </a>
+                ))}
+              </div>
             </div>
           )}
           {rx.length > 0 && (

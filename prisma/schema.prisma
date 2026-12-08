@@ -709,6 +709,7 @@ model ConsultFile {
   mimeType    String
   size        Int
   storageKey  String         @unique
+  byDoctor    Boolean        @default(false) // Doc's own upload (a photo or PDF of her reseta), downloadable by the patient (Owner, Dec 8 2026)
   createdAt   DateTime       @default(now())
 }
 

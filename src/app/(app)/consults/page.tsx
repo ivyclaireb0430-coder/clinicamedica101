@@ -113,6 +113,14 @@ export default async function ConsultsPage({ searchParams }: { searchParams: Pro
                   {tab.key !== "unpaid" && <span className={`badge ${TONE[s.status] ?? ""}`}>{CONSULT_STATUS_LABELS[s.status] ?? s.status}</span>}
                 </div>
               </Link>
+              {(s.status === "SUBMITTED" || s.status === "SENT") && (
+                <div className="mt-1 flex gap-3 text-xs font-semibold">
+                  <Link href={`/consults/${s.id}#reseta`} className="text-brand-700 underline">📷 I-upload ang reseta</Link>
+                  {s.videoStatus === "CONFIRMED" && s.videoKind === "MESSENGER" && s.videoAt && s.videoAt.getTime() + 2 * 3_600_000 > now.getTime() && (
+                    <Link href={`/consults/${s.id}#tawag`} className="text-sky-700 underline">📹 Tawagan sa Messenger</Link>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
