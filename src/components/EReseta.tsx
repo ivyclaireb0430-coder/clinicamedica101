@@ -46,9 +46,9 @@ export function EReseta(p: ResetaProps) {
         <span className="w-14 shrink-0" aria-hidden="true" />
       </div>
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-        <p><span className="text-slate-500">Patient:</span> <b>{p.patientName || " "}</b></p>
+        <p className="flex items-end gap-1"><span className="shrink-0 text-slate-500">Patient:</span> <b className="min-w-0 flex-1 border-b border-slate-500">{p.patientName || "\u00a0"}</b></p>
         <p><span className="text-slate-500">Date:</span> {p.date}</p>
-        <p><span className="text-slate-500">Address:</span> {p.address || ""}</p>
+        <p className="flex items-end gap-1"><span className="shrink-0 text-slate-500">Address:</span> <span className="min-w-0 flex-1 border-b border-slate-500">{p.address || "\u00a0"}</span></p>
         <p><span className="text-slate-500">Age/Sex:</span> {p.age || p.age === 0 ? p.age : "____"} / {sex || "____"}</p>
       </div>
       <p className="mt-4 font-serif text-4xl font-bold text-brand-700">℞</p>
