@@ -11,8 +11,18 @@ import { getSetting } from "@/lib/settings";
 import { ageFromBirthDate } from "@/lib/consult/ai";
 import { canMessengerCall, CONSULT_STATUS_LABELS, consultDoctorName, defaultVideoKind, isMessengerCall, pageMessengerUrl, readPrescription, readSummary, VIDEO_KINDS, VIDEO_LABELS } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { markInfoSeen, sendFollowUp, askPatient, cancelVideoCall, closeConsult, proposeVideoCall } from "../actions";
+import { markInfoSeen, sendFollowUp, askPatient, cancelVideoCall, closeConsult, proposeVideoCall, uploadReseta } from "../actions";
 import { DoctorReplyForm } from "./DoctorReplyForm";
+import { CopyText } from "@/components/CopyText";
+
+const RESETA_NOTICES: Record<string, { tone: string; text: string }> = {
+  sent: { tone: "bg-emerald-50 text-emerald-800", text: "✓ Naipadala ang reseta. Naabisuhan ang pasyente." },
+  nonotice: { tone: "bg-amber-50 text-amber-900", text: "Naipadala ang reseta, pero hindi naipadala ang text o email sa pasyente." },
+  nofile: { tone: "bg-red-50 text-red-700", text: "Pumili po ng picture o PDF ng reseta." },
+  type: { tone: "bg-red-50 text-red-700", text: "Picture (JPG, PNG, HEIC) o PDF lang po, hanggang 10 MB." },
+  unpaid: { tone: "bg-red-50 text-red-700", text: "Hindi pa kumpirmado ang bayad. I-confirm muna ang GCash (o gawing libre)." },
+  closed: { tone: "bg-red-50 text-red-700", text: "Sarado na ang konsultang ito." },
+};
 import { ConsultPaymentRow } from "@/components/ConsultPaymentRow";
 import { consultFees, isSettled, payFirst, peso } from "@/lib/consult/payment";
 
@@ -47,10 +57,10 @@ const VIDEO_NOTICES: Record<string, string> = {
   taken: "May naka-book na sa oras na iyon (face-to-face na pasyente, Google Calendar, o ibang video call). Pumili ng ibang oras.",
 };
 
-export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string; followup?: string }> }) {
+export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string; followup?: string; reseta?: string }> }) {
   const user = await requirePermission("consult:review");
   const { id } = await params;
-  const { video, followup } = await searchParams;
+  const { video, followup, reseta } = await searchParams;
   const s = await db.consultSession.findUnique({
     where: { id },
     include: { messages: { orderBy: { createdAt: "asc" } }, files: { orderBy: { createdAt: "asc" } }, payments: { orderBy: { createdAt: "asc" } },
@@ -76,6 +86,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
   const hasMessenger = canMessengerCall(conversation);
   const startKind = defaultVideoKind(videoPref, { meetLink, zoomLink, messenger: hasMessenger });
   const messengerCall = isMessengerCall(s);
+  const messengerName = decryptOptional(s.messengerNameEnc);
   const nextHour = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000);
   const [slots, timing] = await Promise.all([
     canVideo && s.videoStatus !== "CONFIRMED" ? videoSlotDays({ excludeSessionId: s.id }) : Promise.resolve({ minutes: 0, days: [] }),
@@ -106,6 +117,28 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
           ⚠️ Posibleng emergency ({s.emergencyAt ? formatDateTime(s.emergencyAt) : ""}). Sinabihan na ang pasyente na pumunta sa ER o tumawag sa 911, at tumigil
           na ang AI. Tawagan ang pasyente kung kailangan: <a className="underline" href={`tel:${s.mobile}`}>{s.mobile}</a>.
         </p>
+      )}
+
+      {s.videoStatus === "CONFIRMED" && s.videoAt && messengerCall && videoEndAt && videoEndAt > new Date() && ["SUBMITTED", "SENT"].includes(s.status) && (
+        // Owner, Dec 8 2026: one button when it's time to call the patient on Messenger.
+        <section id="tawag" className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
+          <p className="font-semibold">
+            📹 Video call sa Messenger: <b>{formatDateTime(s.videoAt)}</b>
+            {videoEndAt && <> – {formatTime(videoEndAt)}</>}
+          </p>
+          {messengerName && (
+            <p className="flex flex-wrap items-center gap-2">
+              👤 Pangalan sa Messenger: <b className="select-all">{messengerName}</b> <CopyText text={messengerName} />
+            </p>
+          )}
+          <a className="btn w-full py-3 text-base" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">
+            📹 Tawagan sa Messenger
+          </a>
+          <p className="muted">
+            Bubukas ang Messenger inbox ng Page (sa phone: ang Meta Business Suite app). Hanapin ang pangalan ng pasyente, buksan ang chat, at pindutin ang video
+            call icon. Hindi pinapayagan ng Messenger na direktang tumawag mula sa ibang app, kaya isang pindot pa sa loob ng Messenger.
+          </p>
+        </section>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -140,11 +173,11 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
             )}
           </section>
 
-          {s.files.length > 0 && (
+          {s.files.some((f) => !f.byDoctor) && (
             <section className="card text-sm">
               <h2 className="mb-2 font-semibold">Files mula sa pasyente</h2>
               <ul className="space-y-1">
-                {s.files.map((f) => (
+                {s.files.filter((f) => !f.byDoctor).map((f) => (
                   <li key={f.id}>
                     <a className="text-brand-700 underline" href={`/api/consult-files/${f.id}`} target="_blank">📎 {decrypt(f.filenameEnc)}</a>
                     <span className="muted"> · {Math.round(f.size / 1024)} KB</span>
@@ -202,6 +235,30 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               ))}
             </section>
           )}
+          {(s.status === "SUBMITTED" || s.status === "SENT") && (
+            // Owner, Dec 8 2026: one obvious button for Doc to upload her reseta (photo or PDF) for the patient to download.
+            <form id="reseta" action={uploadReseta.bind(null, s.id)} className="card space-y-2 border-brand-300 bg-brand-50/50 text-sm">
+              <h2 className="font-semibold">📷 I-upload ang reseta</h2>
+              {reseta && RESETA_NOTICES[reseta] && <p className={`rounded p-2 ${RESETA_NOTICES[reseta].tone}`}>{RESETA_NOTICES[reseta].text}</p>}
+              {s.files.some((f) => f.byDoctor) && (
+                <ul className="space-y-1">
+                  {s.files.filter((f) => f.byDoctor).map((f) => (
+                    <li key={f.id}>
+                      ✅ <a className="text-brand-700 underline" href={`/api/consult-files/${f.id}`} target="_blank">{decrypt(f.filenameEnc)}</a>
+                      <span className="muted"> · naipadala {formatDateTime(f.createdAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="muted">
+                Kunan ng picture ang reseta o pumili ng PDF. Mada-download ito ng pasyente sa kanyang konsulta page, at ite-text namin siya.
+                {s.status === "SUBMITTED" ? " Ipapadala rin ito bilang inyong sagot." : ""}
+              </p>
+              <input className="input" type="file" name="file" required accept="image/*,application/pdf" aria-label="Reseta (picture o PDF)" />
+              <textarea className="input" name="note" rows={2} maxLength={2000} placeholder="Maikling mensahe (optional), hal. Inumin po pagkatapos kumain." />
+              <button className="btn w-full py-3 text-base">📤 I-upload at ipadala sa pasyente</button>
+            </form>
+          )}
           {canReply ? (
             <section className="card space-y-3 text-sm">
               <h2 className="font-semibold">Sagot ni {doctor}</h2>
@@ -258,6 +315,11 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     {videoEndAt && <> – <b>{formatTime(videoEndAt)}</b></>}
                     {messengerCall && <> · sa <b>Messenger</b></>}
                   </p>
+                  {messengerName && (
+                    <p className="rounded bg-sky-50 p-2 text-sky-950">
+                      👤 Pangalan sa Messenger: <b className="select-all">{messengerName}</b>
+                    </p>
+                  )}
                   {messengerCall && (
                     <div className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-sky-950">
                       <p className="font-semibold">Paano tumawag sa Messenger</p>

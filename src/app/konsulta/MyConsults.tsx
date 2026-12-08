@@ -41,7 +41,7 @@ export function MyConsults() {
         {items.map((x) => (
           <li key={x.t}>
             <Link href={`/konsulta/${x.t}`} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50">
-              <span>Konsulta noong {new Date(x.at).toLocaleDateString("fil-PH", { month: "short", day: "numeric", year: "numeric" })}</span>
+              <span>Konsulta noong {new Date(x.at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</span>
               <span className="text-brand-700">Buksan →</span>
             </Link>
           </li>

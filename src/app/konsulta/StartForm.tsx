@@ -24,7 +24,7 @@ export function StartForm({
   action: (formData: FormData) => void;
   m?: string;
   doctor: string;
-  prefill: { name: string; mobile: string };
+  prefill: { name: string; mobile: string; messengerName?: string };
   fees: { chat: number; video: number };
   videoMinutes: number;
   days: Day[];
@@ -34,7 +34,7 @@ export function StartForm({
   const [choice, setChoice] = useState<"CHAT" | "VIDEO">("CHAT");
   const [day, setDay] = useState(days[0]?.date ?? "");
   const [slot, setSlot] = useState("");
-  const dayFmt = new Intl.DateTimeFormat("fil-PH", { weekday: "short", month: "short", day: "numeric", timeZone: TZ });
+  const dayFmt = new Intl.DateTimeFormat("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: TZ });
   const timeFmt = new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit", timeZone: TZ });
   const slots = days.find((d) => d.date === day)?.slots ?? [];
   const videoOk = days.length > 0;
@@ -97,7 +97,9 @@ export function StartForm({
           <input type="radio" name="choice" value="CHAT" className="mt-1" checked={choice === "CHAT"} onChange={() => setChoice("CHAT")} />
           <span>
             <b>💬 Chat lang · {peso(fees.chat)}</b>
-            <span className="block text-xs text-slate-600">Babasahin ni Doc at ite-text namin ang sagot at e-reseta (kung kailangan).</span>
+            <span className="block text-xs text-slate-600">
+              Ie-evaluate ni Doc ang inyong kaso. Mada-download ang e-reseta sa inyong konsulta page pagkatapos, mga 7 oras.
+            </span>
           </span>
         </label>
         <label
@@ -107,7 +109,9 @@ export function StartForm({
           <span>
             <b>📹 Video call kay Doc · {peso(fees.video)}</b>
             <span className="block text-xs text-slate-600">
-              {videoOk ? `${videoMinutes} minuto. Pumili ng oras sa ibaba.` : "Walang bakanteng oras ngayon. Piliin muna ang chat."}
+              {videoOk
+                ? `${videoMinutes} minuto sa Messenger, sa oras na pipiliin ninyo. Mada-download ang e-reseta pagkatapos ng call.`
+                : "Walang bakanteng oras ngayon. Piliin muna ang chat."}
             </span>
           </span>
         </label>
@@ -143,6 +147,22 @@ export function StartForm({
             ))}
           </div>
           <p className="text-xs text-slate-600">Oras sa Pilipinas. Booked na agad ito pagpindot sa ibaba.</p>
+          <div className="pt-1">
+            {/* Owner, Dec 8 2026: Doc calls the patient on Messenger at the chosen time. */}
+            <label className="label" htmlFor="messengerName">Pangalan ninyo sa Messenger (Facebook) *</label>
+            <input
+              className="input"
+              id="messengerName"
+              name="messengerName"
+              required
+              maxLength={120}
+              placeholder="hal. Maria Santos"
+              defaultValue={prefill.messengerName ?? ""}
+            />
+            <p className="mt-0.5 text-xs text-slate-600">
+              Tatawagan kayo ni {doctor} sa <b>Messenger</b> sa oras na pinili ninyo. Siguraduhing tama ang pangalan at naka-on ang Messenger.
+            </p>
+          </div>
         </fieldset>
       )}
 

@@ -13,6 +13,7 @@ import { videoCallMinutes, videoClash } from "@/lib/consult/schedule";
 import { dangerousDrug } from "@/lib/consult/ai";
 import { confirmConsultPayment, consultFees, isSettled, notifyDoctorIfNowReady, payFirst, requestConsultPayment } from "@/lib/consult/payment";
 import { can } from "@/lib/roles";
+import { saveEncryptedFile, validateUpload } from "@/lib/files";
 
 const rxSchema = z.array(
   z.object({
@@ -251,4 +252,49 @@ export async function waivePayment(paymentId: string, formData: FormData) {
   }
   revalidatePath("/consults");
   redirect(backTo(formData));
+}
+
+/**
+ * Owner, Dec 8 2026: one button for Doc to upload her reseta (a photo or PDF), for patients to download on their konsulta
+ * page. Not answered yet: it is sent as her answer (with her short message, or a default one). Already answered: it is
+ * added, and the patient is told.
+ */
+export async function uploadReseta(id: string, formData: FormData) {
+  const user = await requirePermission("consult:review");
+  const back = (q: string) => redirect(`/consults/${id}?reseta=${q}#reseta`);
+  const session = await db.consultSession.findUnique({ where: { id } });
+  if (!session || !["SUBMITTED", "SENT"].includes(session.status)) back("closed");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) back("nofile");
+  const f = file as File;
+  if ((!f.type.startsWith("image/") && f.type !== "application/pdf") || validateUpload(f)) back("type");
+  if (session!.status === "SUBMITTED" && (await payFirst())) {
+    const chat = await db.consultPayment.findUnique({ where: { sessionId_kind: { sessionId: id, kind: "CHAT" } } });
+    if (!isSettled(chat)) back("unpaid");
+  }
+  const note = z.string().trim().max(2000).catch("").parse(formData.get("note") ?? "");
+  const storageKey = await saveEncryptedFile(Buffer.from(await f.arrayBuffer()));
+  const row = await db.consultFile.create({
+    data: { sessionId: id, filenameEnc: encrypt(f.name.slice(0, 200) || "reseta"), mimeType: f.type, size: f.size, storageKey, byDoctor: true },
+  });
+  await audit({ userId: user.id, action: "CREATE", entity: "ConsultFile", entityId: row.id, detail: "doctor uploaded a reseta" });
+  if (session!.status === "SUBMITTED") {
+    await db.consultSession.update({
+      where: { id },
+      data: {
+        status: "SENT",
+        sentAt: new Date(),
+        newInfoAt: null,
+        reviewedById: user.id,
+        doctorNoteEnc: encrypt(note || "Narito po ang inyong reseta. I-download lang po sa ibaba. Kung may tanong, mag-message lang po dito o sa clinic."),
+      },
+    });
+    await audit({ userId: user.id, action: "APPROVE", entity: "ConsultSession", entityId: id, detail: "doctor reply sent with an uploaded reseta" });
+  } else {
+    await addConsultMessage(id, "DOCTOR", note || "Nag-upload po ako ng inyong reseta. I-download lang po sa inyong konsulta page.");
+    await db.consultSession.update({ where: { id }, data: { newInfoAt: null } });
+  }
+  const sent = await notifyPatientConsult(id).catch(() => ({ ok: false }));
+  revalidatePath("/consults");
+  back(sent.ok ? "sent" : "nonotice");
 }

@@ -13,9 +13,7 @@ import { normalizePhMobile } from "@/lib/messenger/bot";
 import { CONSULT_CONSENT_VERSION, decideConsultReply, emergencyMessage, generateConsultSummary, isConsultEmergency } from "@/lib/consult/ai";
 import {
   CONSULT_COOKIE_MAX_AGE,
-  canMessengerCall,
   splitName,
-  defaultVideoKind,
   videoLinkFor,
   type VideoKind,
   addConsultMessage,
@@ -35,7 +33,6 @@ import {
   takeConsultQuota,
 } from "@/lib/consult/store";
 import { parseVideoOptions, videoCallMinutes, videoClash, videoSlotDays } from "@/lib/consult/schedule";
-import { getSetting } from "@/lib/settings";
 import { consultFees, normalizeGcashRef, requestConsultPayment } from "@/lib/consult/payment";
 
 // Owner, Dec 7 2026: three steps for ad leads. Name, mobile, what they feel, chat or video (with the time picked right
@@ -46,6 +43,7 @@ const startSchema = z.object({
   concern: z.string().trim().min(3, "Ikuwento po nang maikli ang inyong nararamdaman").max(2000, "Hanggang 2,000 letra lang po"),
   choice: z.enum(["CHAT", "VIDEO"], { errorMap: () => ({ message: "Pumili po: chat lang o video call" }) }),
   videoAt: z.string().max(40).optional(),
+  messengerName: z.string().trim().max(120).optional(),
   m: z.string().max(120).optional(),
   consent: z.literal("on", { errorMap: () => ({ message: "Paki-check po ang pahintulot sa ibaba" }) }),
 });
@@ -95,8 +93,9 @@ export async function startConsult(formData: FormData) {
     if (Number.isNaN(at.getTime())) back("Pumili po ng oras para sa video call");
     const { minutes, days } = await videoSlotDays();
     if (!days.some((day) => day.slots.includes(at.toISOString()))) back("Pasensya na po, hindi na bakante ang oras na iyon. Pumili po ng iba.");
-    const [pref, meetLink, zoomLink] = await Promise.all([getSetting("consultVideoDefault"), getSetting("consultMeetLink"), getSetting("consultZoomLink")]);
-    const kind = defaultVideoKind(pref, { meetLink, zoomLink, messenger: canMessengerCall(conversation) });
+    // Owner, Dec 8 2026: Doc calls the patient on Messenger at the chosen time, so the patient leaves their Messenger name.
+    if (!d.messengerName || d.messengerName.length < 2) back("Ilagay po ang inyong pangalan sa Messenger, para matawagan kayo ni Doc.");
+    const kind: VideoKind = "MESSENGER";
     video = { at, end: new Date(at.getTime() + minutes * 60_000), kind, url: await videoLinkFor(kind) };
   }
 
@@ -124,6 +123,7 @@ export async function startConsult(formData: FormData) {
             videoEndAt: video.end,
             videoKind: video.kind,
             videoUrlEnc: video.url ? encrypt(video.url) : null,
+            messengerNameEnc: d.messengerName ? encrypt(d.messengerName) : null,
             videoRemindedAt: video.at.getTime() - now.getTime() < 2 * 3_600_000 ? now : null,
           }
         : {}),

@@ -104,8 +104,8 @@ describe("patient texts", () => {
     expect(text).toContain("Dec 2");
   });
 
-  it("describes the clinic hours in Tagalog", () => {
-    expect(clinicHoursText(daily)).toBe("Araw-araw 2:00 PM–9:00 PM");
-    expect(clinicHoursText([{ weekday: 1, startTime: "09:00", endTime: "12:00" }])).toBe("Lun 9:00 AM–12:00 PM");
+  it("describes the clinic hours with English day names", () => {
+    expect(clinicHoursText(daily)).toBe("Daily 2:00 PM–9:00 PM");
+    expect(clinicHoursText([{ weekday: 1, startTime: "09:00", endTime: "12:00" }])).toBe("Mon 9:00 AM–12:00 PM");
   });
 });
