@@ -67,6 +67,28 @@ export function StartForm({
           />
           <p className="mt-0.5 text-xs text-slate-500">Isama po ang edad at kung may iniinom na gamot o allergy.</p>
         </div>
+        <div>
+          {/* Owner, Dec 8 2026: a place for lab and test results, right in the form. Optional. */}
+          <label className="label" htmlFor="files">📎 Lab results o iba pang test (optional)</label>
+          <input
+            className="input text-sm"
+            id="files"
+            name="files"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
+            onChange={(e) => {
+              // The whole form is sent at once (server limit 25 MB), so keep the files together under 20 MB.
+              const files = Array.from(e.target.files ?? []);
+              const total = files.reduce((n, f) => n + f.size, 0);
+              e.target.setCustomValidity(
+                files.length > 5 ? "Hanggang 5 file lang po." : total > 20 * 1024 * 1024 ? "Masyadong malaki: hanggang 20 MB lahat. Idagdag ang iba pagkatapos." : "",
+              );
+              e.target.reportValidity();
+            }}
+          />
+          <p className="mt-0.5 text-xs text-slate-500">Picture o PDF, hanggang 5 file (20 MB lahat). Puwede ring idagdag pagkatapos.</p>
+        </div>
       </div>
 
       <fieldset className="min-w-0 space-y-2">

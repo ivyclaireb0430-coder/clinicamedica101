@@ -77,6 +77,11 @@ export async function startConsult(formData: FormData) {
     back("Marami na pong konsulta ngayong araw mula sa numerong ito. Bukas na lang po ulit, o mag-book ng consultation sa clinic.");
   }
 
+  // Lab or test results attached on the form (optional): checked before anything is saved.
+  const uploads = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (uploads.length > 5) back("Hanggang 5 file lang po sa simula. Puwede pang magdagdag pagkatapos.");
+  if (uploads.some((f) => validateUpload(f))) back("Picture (JPG, PNG, HEIC) o PDF lang po, hanggang 10 MB bawat file.");
+
   const conversationId = d.m ? verifyBookingToken(d.m) : null;
   const conversation = conversationId
     ? await db.conversation.findUnique({ where: { id: conversationId }, select: { leadId: true, psid: true } })
@@ -127,6 +132,14 @@ export async function startConsult(formData: FormData) {
   await audit({ action: "CONSENT", entity: "ConsultSession", entityId: session.id, detail: `online konsulta consent ${CONSULT_CONSENT_VERSION}` });
   await addConsultMessage(session.id, "PATIENT", d.concern);
   await setConsultCookie(session.id);
+  for (const file of uploads) {
+    const storageKey = await saveEncryptedFile(Buffer.from(await file.arrayBuffer()));
+    const row = await db.consultFile.create({
+      data: { sessionId: session.id, filenameEnc: encrypt(file.name.slice(0, 200)), mimeType: file.type, size: file.size, storageKey },
+    });
+    await addConsultMessage(session.id, "PATIENT", `[Nag-attach ng file para kay Doc: ${file.type.startsWith("image/") ? "larawan" : "dokumento"}]`);
+    await audit({ action: "CREATE", entity: "ConsultFile", entityId: row.id, detail: "uploaded by patient with the konsulta form" });
+  }
 
   if (emergency) {
     await addConsultMessage(session.id, "SYSTEM", emergencyMessage(await consultDoctorName()));

@@ -37,14 +37,15 @@ function AddInfo({ token, doctor, notice, answered }: { token: string; doctor: s
   const msg = notice ? ADD_NOTICES[notice] : undefined;
   return (
     <form action={addConsultInfo.bind(null, token)} className="card mb-3 space-y-2 text-sm" id="dagdag">
-      <p className="font-semibold">{answered ? `May tanong o dagdag pa para kay ${doctor}?` : "May nakalimutan po ba? Idagdag dito"}</p>
+      <p className="font-semibold">📎 Mag-upload ng lab results, o {answered ? `may tanong pa kay ${doctor}?` : "magdagdag ng nakalimutan"}</p>
       <p className="text-xs text-slate-600">
         Diretso po ito kay {doctor}. {answered ? "Babasahin niya ito at sasagot kung kailangan." : "Babasahin niya ito kasama ng inyong kuwento."} Bukas ang
         konsulta hanggang isara ito ni {doctor}.
       </p>
       {msg && <p className={`rounded p-2 ${msg.tone}`}>{msg.text}</p>}
       <textarea className="input" name="text" rows={3} maxLength={2000} placeholder="Hal. Nakalimutan ko pong sabihin na may allergy ako sa…" />
-      <input className="block w-full text-xs" type="file" name="file" accept="image/*,application/pdf" aria-label="Picture o lab result (optional)" />
+      <label className="label" htmlFor="add-file">Lab result, x-ray o picture (Picture o PDF, hanggang 10 MB)</label>
+      <input className="input text-sm" id="add-file" type="file" name="file" accept="image/*,application/pdf" />
       <button className="btn w-full">Ipadala kay Doc</button>
     </form>
   );
@@ -342,7 +343,7 @@ export default async function KonsultaSessionPage({ params, searchParams }: { pa
       {session.status === "SUBMITTED" && !session.wantsVideo && !session.videoStatus && (
         <VideoUpgrade token={token} doctor={doctor} addon={fees.videoAddon} answered={false} />
       )}
-      {session.status === "SUBMITTED" && !aiOn && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
+      {session.status === "SUBMITTED" && <AddInfo token={token} doctor={doctor} notice={add} answered={false} />}
       {session.status !== "SENT" && session.status !== "SUBMITTED" && payments}
       {session.status === "SUBMITTED" && <InstallApp compact />}
       {session.status === "SENT" && (
