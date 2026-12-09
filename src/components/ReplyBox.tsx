@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import { renderScript } from "@/lib/scripts";
 
 type Script = { id: string; title: string; body: string };
@@ -15,7 +16,13 @@ export function ReplyBox({
 }) {
   const [text, setText] = useState("");
   return (
-    <form action={action} className="space-y-2">
+    <form
+      action={async (fd) => {
+        await action(fd);
+        setText(""); // only reached when the send worked; a failed send redirects with the error and keeps the text
+      }}
+      className="space-y-2"
+    >
       <select
         className="input"
         value=""
@@ -30,8 +37,17 @@ export function ReplyBox({
         ))}
       </select>
       <textarea name="text" className="input" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a reply…" required disabled={disabled} />
-      <button className="btn w-full sm:w-auto" disabled={disabled}>Send via Messenger</button>
+      <SendButton disabled={disabled} />
       <p className="muted text-xs">Sending a personal reply pauses the auto-replies for this conversation. Huwag maglagay ng clinical notes dito.</p>
     </form>
+  );
+}
+
+function SendButton({ disabled }: { disabled?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button className="btn w-full sm:w-auto" disabled={disabled || pending}>
+      {pending ? "Sending…" : "Send via Messenger"}
+    </button>
   );
 }

@@ -73,9 +73,46 @@ async function post(path: string, body: unknown): Promise<{ message_id?: string;
   } catch (err) {
     return { error: `Network error: ${(err as Error).message}` };
   }
-  const json = (await res.json().catch(() => ({}))) as { message_id?: string; error?: { message?: string; code?: number } };
-  if (!res.ok) return { error: `Meta ${res.status}: ${json.error?.message ?? "unknown error"}` };
+  const json = (await res.json().catch(() => ({}))) as {
+    message_id?: string;
+    error?: { message?: string; code?: number; error_subcode?: number };
+  };
+  if (!res.ok) {
+    const e = json.error;
+    const codes = e?.code ? ` (code ${e.code}${e.error_subcode ? `, subcode ${e.error_subcode}` : ""})` : "";
+    const error = `Meta ${res.status}${codes}: ${e?.message ?? "unknown error"}`;
+    // Shows up in the server log (docker compose logs app) so a failed send is never silent.
+    console.error(`Messenger send failed ${path}: ${error}`);
+    return { error };
+  }
   return { message_id: json.message_id };
+}
+
+/**
+ * Plain-language reason (Tagalog) for a failed Send API call, from the error text that post() makes.
+ * Codes: https://developers.facebook.com/docs/messenger-platform/error-codes
+ */
+export function explainSendError(error: string | null | undefined): string {
+  const e = error ?? "";
+  const code = Number(/code (\d+)/.exec(e)?.[1] ?? NaN);
+  const sub = Number(/subcode (\d+)/.exec(e)?.[1] ?? NaN);
+  const has = (re: RegExp) => re.test(e);
+  if (has(/not configured/i))
+    return "Hindi pa naka-set ang Facebook keys (Page ID, Page access token, App Secret). Ilagay sa Settings → Messenger.";
+  if (has(/^Network error/i)) return "Hindi maabot ng server ang Facebook. Subukan ulit mamaya; kung tuloy-tuloy, tingnan ang internet ng server.";
+  if (code === 190 || has(/access token|session has expired/i))
+    return "Expired o mali na ang Page access token. Gumawa ng bagong Page access token sa Meta at i-save sa Settings → Messenger.";
+  if (sub === 2018300 || sub === 2534037 || has(/thread owner|another app|controls the thread/i))
+    return "Ibang app (hal. Botcake) ang may hawak ng chat na ito, kaya ayaw ng Meta na mag-send ang app. Sumagot muna sa Botcake o sa Meta Business Suite inbox, o gawing Primary Receiver ang app sa Page settings → Advanced messaging.";
+  if (sub === 2018278 || sub === 2534022 || has(/outside (of )?(the )?allowed window/i))
+    return "Lampas na sa oras na pinapayagan ng Meta para mag-reply (24 oras, o 7 araw para sa personal na reply). Tawagan o i-text na lang ang pasyente.";
+  if (code === 551 || sub === 1545041 || sub === 2018108 || has(/isn't available|not available|block/i))
+    return "Hindi tumatanggap ng message ang pasyente ngayon (naka-block ang Page o na-deactivate ang account).";
+  if (code === 200 || code === 10 || sub === 2018028 || code === 199 || has(/permission|development|tester|reviewed/i))
+    return "Wala pang pahintulot ang app na mag-message sa mga pasyente. Habang hindi pa approved ng Meta ang “pages_messaging” (App Review) at hindi pa Live ang app, sa admin/tester lang ng app nakakapag-send.";
+  if (code === 4 || has(/request limit/i)) return "Sobrang dami ng send sa ngayon (limit ng Meta). Subukan ulit pagkalipas ng ilang minuto.";
+  if (sub === 2018001 || has(/no matching user/i)) return "Hindi makita ng Meta ang pasyenteng ito para sa Page na naka-connect. Baka ibang Page ang naka-set sa Settings → Messenger.";
+  return "Hindi tinanggap ng Meta ang message. Tingnan ang detalye sa ibaba.";
 }
 
 export async function sendText(
