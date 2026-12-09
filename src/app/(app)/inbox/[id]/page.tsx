@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/session";
 import { decrypt } from "@/lib/crypto";
 import { audit } from "@/lib/audit";
 import { formatDate, formatDateTime, formatTime } from "@/lib/time";
-import { HUMAN_AGENT_WINDOW_MS, withinWindow } from "@/lib/messenger/meta";
+import { HUMAN_AGENT_WINDOW_MS, explainSendError, withinWindow } from "@/lib/messenger/meta";
 import { BackLink } from "@/components/ui";
 import { ReplyBox } from "@/components/ReplyBox";
 import { markHandled, sendReply, setPaused } from "../actions";
@@ -34,6 +34,9 @@ export default async function ConversationPage({ params, searchParams }: { param
   });
   const values: Record<string, string> = { first_name: convo.lead.firstName };
   if (upcoming) Object.assign(values, { date: formatDate(upcoming.startAt), time: formatTime(upcoming.startAt) });
+  // The banner is about your latest reply only: once a later reply goes through, it disappears.
+  const lastMine = convo.messages.find((m) => m.direction === "OUT" && m.sender === "DOCTOR");
+  const lastFailed = lastMine?.status === "FAILED" ? lastMine : undefined;
   const inWindow = withinWindow(convo.lastUserMessageAt);
   const inAgentWindow = withinWindow(convo.lastUserMessageAt, new Date(), HUMAN_AGENT_WINDOW_MS);
 
@@ -59,7 +62,15 @@ export default async function ConversationPage({ params, searchParams }: { param
         </div>
       </div>
       {convo.needsDoctor && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Naghihintay ng sagot ng doktor.</p>}
-      {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? error}</p>}
+      {error === "send" && lastFailed ? (
+        <div className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p className="font-semibold">Hindi naipadala sa Messenger ang reply mo.</p>
+          <p className="mt-1">{explainSendError(lastFailed.error)}</p>
+          {lastFailed.error && <p className="mt-1 break-words font-mono text-xs text-red-600">Detalye mula sa Meta: {lastFailed.error}</p>}
+        </div>
+      ) : (
+        error && error !== "send" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? error}</p>
+      )}
 
       {/* Newest at the bottom; column-reverse keeps the scroll pinned to the latest message. */}
       <div className="card mb-4 flex max-h-[55vh] flex-col-reverse gap-2 overflow-y-auto">
@@ -69,8 +80,11 @@ export default async function ConversationPage({ params, searchParams }: { param
               <p className="whitespace-pre-wrap">{decrypt(m.textEnc)}</p>
               <p className={`mt-1 text-[10px] ${m.direction === "OUT" && m.sender !== "BOT" && m.sender !== "AI" ? "text-brand-100" : "text-slate-400"}`}>
                 {m.sender === "BOT" ? "Auto-reply" : m.sender === "AI" ? "AI reply" : m.sender === "PATIENT" ? "Patient" : m.sender === "PAGE" ? "Page inbox" : "You"} · {formatDateTime(m.createdAt)}
-                {m.status === "FAILED" ? " · not delivered" : ""}
+                {m.status === "FAILED" ? " · hindi naipadala" : ""}
               </p>
+              {m.status === "FAILED" && (
+                <p className={`mt-1 text-[11px] ${m.sender === "DOCTOR" ? "text-red-100" : "text-red-600"}`}>{explainSendError(m.error)}</p>
+              )}
             </div>
           </div>
         ))}

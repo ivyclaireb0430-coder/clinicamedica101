@@ -20,6 +20,10 @@ export async function sendReply(conversationId: string, formData: FormData) {
 
   const result = await sendText(convo.psid, { text }, mode);
   await storeOutgoing(conversationId, text, "DOCTOR", result);
+  if (result.error) {
+    await audit({ userId: user.id, action: "SEND", entity: "Conversation", entityId: conversationId, detail: "failed" });
+    redirect(`/inbox/${conversationId}?error=send`);
+  }
   // A personal reply = human takeover: pause the bot for this conversation.
   await db.conversation.update({
     where: { id: conversationId },
@@ -27,7 +31,6 @@ export async function sendReply(conversationId: string, formData: FormData) {
   });
   await db.lead.update({ where: { id: convo.leadId }, data: { lastContactAt: new Date() } });
   await audit({ userId: user.id, action: "SEND", entity: "Conversation", entityId: conversationId });
-  if (result.error) redirect(`/inbox/${conversationId}?error=send`);
   revalidatePath(`/inbox/${conversationId}`);
 }
 
