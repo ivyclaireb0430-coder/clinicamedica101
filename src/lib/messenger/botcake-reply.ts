@@ -11,6 +11,7 @@ import { bookingUrl, newBookCode } from "./booking-link";
 import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
+import { isPlanInquiry, nextOpenTimes, VALUE_REPLY_MARK, valueReply, waitingAck } from "./convert";
 
 /** The key Botcake must send; blank when the Botcake connection is off. */
 export async function botcakeKey(): Promise<string | null> {
@@ -23,8 +24,15 @@ export async function botcakeKey(): Promise<string | null> {
   }
 }
 
-export function bookingLine(url: string | null): string {
-  return url ? `📅 Pumili po ng petsa at oras dito:\n${url}` : "";
+export function bookingLine(url: string | null, extra: { times?: string; konsultaUrl?: string | null } = {}): string {
+  if (!url) return "";
+  // Owner, Dec 9 2026: show the soonest open times, so booking feels concrete, and the online option.
+  const lines = [
+    extra.times ? `🕑 Pinakamalapit na bakante: ${extra.times}` : "",
+    `📅 Pumili po ng petsa at oras dito:\n${url}`,
+    extra.konsultaUrl ? `💻 O online konsulta kahit nasa bahay:\n${extra.konsultaUrl}` : "",
+  ];
+  return lines.filter(Boolean).join("\n");
 }
 
 /**
@@ -114,10 +122,25 @@ export function botcakeTexts(
   bookUrl: string | null,
   recentHandoff: { count: number } | null = null,
   fallbackText: string = STAFF_LATER_TEXT,
+  convert: {
+    /** The consultation offer, when the patient asked about treatment price / sessions / confinement. */
+    valueText?: string | null;
+    /** A short "noted" that still gives a next step (booking link), while the chat waits for Doc. */
+    waitingText?: string | null;
+    /** Extra lines for the booking link: soonest open times, online konsulta link. */
+    booking?: { times?: string; konsultaUrl?: string | null };
+    /** The patient asked about price / plan: even an AI "answer" ends with the booking link. */
+    planInquiry?: boolean;
+  } = {},
 ): { texts: string[]; byAi: boolean; flagDoctor: boolean } {
   const scripted = !decision || (decision.action === "handoff" && !decision.reply);
+  // Owner, Dec 9 2026: a price / plan question never gets only "noted po" while the lead waits for Doc:
+  // it gets the consultation offer (what it includes, fee, open times, links). Never for an urgent message.
+  if (scripted && convert.valueText && !decision?.urgent) {
+    return { texts: [convert.valueText], byAi: false, flagDoctor: false };
+  }
   if (scripted && recentHandoff && !decision?.urgent) {
-    return { texts: [FOLLOW_UP_ACKS[recentHandoff.count % FOLLOW_UP_ACKS.length]], byAi: false, flagDoctor: true };
+    return { texts: [convert.waitingText || FOLLOW_UP_ACKS[recentHandoff.count % FOLLOW_UP_ACKS.length]], byAi: false, flagDoctor: true };
   }
   // No AI answer (AI off, daily cap, or an error): a plain acknowledgement; staff see it in the Inbox.
   if (!decision) return { texts: [fallbackText], byAi: false, flagDoctor: true };
@@ -125,7 +148,8 @@ export function botcakeTexts(
     return { texts: [decision.reply || handoffFromScript(handoffText, decision)], byAi: Boolean(decision.reply), flagDoctor: true };
   }
   const texts = [decision.reply];
-  if (decision.action === "book" && bookUrl) texts.push(bookingLine(bookUrl));
+  const withLink = decision.action === "book" || (convert.planInquiry && !/\/b\/|\/book\//.test(decision.reply));
+  if (withLink && bookUrl) texts.push(bookingLine(bookUrl, convert.booking));
   return { texts: texts.filter(Boolean), byAi: true, flagDoctor: Boolean(decision.notifyDoctor) };
 }
 
@@ -192,10 +216,30 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
       ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
       : null;
   const bookUrl = await shortBookingUrl(conversation.id);
+  const konsultaUrl = konsultaOpen ? await shortKonsultaUrl(conversation.id) : null;
+  const links = { firstName, link: bookUrl, konsultaLink: konsultaUrl };
+  const planInquiry = isPlanInquiry(input.text);
+  let valueText: string | null = null;
+  if (planInquiry) {
+    const recentOut = await db.message.findMany({
+      where: { conversationId: conversation.id, direction: "OUT" },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { textEnc: true },
+    });
+    const alreadySent = recentOut.some((m) => decrypt(m.textEnc).includes(VALUE_REPLY_MARK));
+    valueText = await valueReply(links, alreadySent, now);
+  }
+  const times = decision && decision.action !== "handoff" ? await nextOpenTimes(now) : "";
   let fallbackText = renderFallback(fallbackTemplate(await getSetting("aiFallbackText")), firstName, bookUrl);
   // The owner's reply already offers online konsulta; the hint is only for a custom wording that doesn't.
   if (konsultaOpen && !/online/i.test(fallbackText)) fallbackText = `${fallbackText}\n\n${ONLINE_HINT}`;
-  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText);
+  const { texts, byAi, flagDoctor } = botcakeTexts(decision, handoffText, bookUrl, recent, fallbackText, {
+    valueText,
+    waitingText: recent ? waitingAck(recent.count, links) : null,
+    booking: { times, konsultaUrl },
+    planInquiry,
+  });
 
   for (const t of texts) await storeOutgoing(conversation.id, t, byAi ? "AI" : "BOT", {});
   if (flagDoctor) {

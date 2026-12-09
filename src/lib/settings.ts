@@ -32,6 +32,22 @@ export const SETTING_DEFAULTS = {
   // (from Settings → Online konsulta) and {link} (short link to the konsulta form, name and number prefilled) are filled in.
   onlineReplyText:
     "Hi {first_name}! 😊 Puwede po ang online konsulta kay Dr. Irene Lim, kahit nasa bahay lang kayo.\n\n💬 Chat konsulta: {chat_fee}\n📹 Video call: {video_fee}\n💳 Bayad sa GCash\n\n3 hakbang lang: ikuwento ang nararamdaman, magbayad, at si Doc mismo ang sasagot at magbibigay ng e-reseta kung kailangan.\n\n🩺 Magsimula po dito:\n{link}",
+  // Owner, Dec 9 2026: when a lead asks about treatment price, sessions or confinement, don't quote treatment prices before
+  // Doc has shown the value. The clear offer is the consultation. Sent when the AI can't answer such a question.
+  // {first_name}, {consult_fee}, {times} (soonest open times), {link} (face to face booking), {konsulta_link} (online).
+  valueReplyText:
+    "Magandang tanong po, {first_name}! 😊 Ang treatment plan, ilang session, at ang eksaktong gastos ay si Dr. Irene Lim mismo ang magsasabi pagkatapos niyang ma-assess ang inyong kaso, para hindi po kayo magbayad para sa hindi ninyo kailangan.\n\nUnang hakbang po ang consultation:\n✅ One-on-one kay Doc, hindi minamadali\n✅ Rerepasuhin ang inyong history, labs at gamot\n✅ Malinaw na plano at presyo bago kayo magdesisyon, walang obligasyon\n💰 Consultation: {consult_fee}\n\n🕑 Pinakamalapit na bakante: {times}\n📅 Face to face sa Makati: {link}\n💻 Online konsulta kahit nasa bahay: {konsulta_link}",
+  // The same offer, shorter, when the full one was already sent in the chat.
+  valueReplyShortText:
+    "Si Doc po mismo ang magbibigay ng eksaktong plano at presyo sa consultation ({consult_fee}), ayon sa inyong kaso. 😊\n\n🕑 Bakante pa po: {times}\n📅 Face to face: {link}\n💻 Online: {konsulta_link}",
+  // Automatic follow-up to leads who chatted but didn't book (Owner, Dec 9 2026).
+  // 1st: inside Messenger's 24-hour window (~20 hours after their last message). 2nd: day 3, by SMS or email only,
+  // because Messenger doesn't allow promotional messages after 24 hours.
+  leadNudgesEnabled: "1",
+  leadNudge1Text:
+    "Hi {first_name}! 😊 Follow up lang po mula sa Clinica Medica 101. May bakante pa po si Dr. Irene Lim: {times}. Sa consultation po, si Doc mismo ang titingin sa inyong kaso at magbibigay ng malinaw na plano at presyo, walang obligasyon.\n📅 Pumili po ng oras dito: {link}",
+  leadNudge2Text:
+    "Hi {first_name}! Ito po ang Clinica Medica 101, salamat po sa pag-message sa amin. Kung handa na po kayo, puwede pa rin pong mag-book ng consultation kay Dr. Irene Lim ({consult_fee}). Si Doc mismo ang titingin sa inyong kaso at magpapaliwanag ng plano. Pumili po ng oras: {link}",
   aiLastError: "", // JSON {at, reason}: why the last AI call gave no answer (no patient text)
   // Botcake (the Page's current chatbot) asks /api/webhooks/botcake for AI answers until Meta approves the app. Blank = off.
   botcakeKeyEnc: "", // encrypted access key in the Botcake link
