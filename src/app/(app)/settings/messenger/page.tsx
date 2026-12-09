@@ -5,7 +5,7 @@ import { messengerConfigured, REMINDER_TEMPLATE_BODY } from "@/lib/messenger/met
 import { googleConfigured } from "@/lib/google";
 import { loadSmtp } from "@/lib/email";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, saveAiFallbackText, saveOnlineReplyText, setupReminderTemplate } from "../actions";
+import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, saveAiFallbackText, saveOnlineReplyText, saveConvertTexts, setupReminderTemplate } from "../actions";
 import { aiConfigured } from "@/lib/messenger/ai";
 import { aiApiKey, aiUsageToday } from "@/lib/messenger/ai-context";
 import { AiTester } from "./AiTester";
@@ -41,6 +41,9 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const bcLast = parseLastCall(await getSetting("botcakeLastCall"));
   const aiFallback = await getSetting("aiFallbackText");
   const onlineReply = await getSetting("onlineReplyText");
+  const [valueReplyText, valueReplyShortText, leadNudgesEnabled, leadNudge1Text, leadNudge2Text] = await Promise.all(
+    (["valueReplyText", "valueReplyShortText", "leadNudgesEnabled", "leadNudge1Text", "leadNudge2Text"] as const).map((k) => getSetting(k)),
+  );
   const bcUrl = bcKey ? `${appUrl.replace(/\/$/, "")}/api/webhooks/botcake?key=${bcKey}` : "";
 
   return (
@@ -257,6 +260,33 @@ export default async function MessengerSettings({ searchParams }: { searchParams
           ) : (
             <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn" disabled={aiOn !== "1" || !aiReady}>Gumawa ng link para sa Botcake</button></form>
           )}
+        </section>
+
+        <section id="convert" className="card space-y-2 text-sm md:col-span-2">
+          <h2 className="font-semibold">Pag-convert ng leads sa consultation</h2>
+          <p className="muted">
+            Hindi nagbibigay ng presyo ng treatment ang bot: si Doc ang magsasabi pagkatapos ng assessment. Ang malinaw na alok ay ang consultation.
+            Puwedeng gamitin ang <code>{"{first_name}"}</code>, <code>{"{consult_fee}"}</code>, <code>{"{times}"}</code> (pinakamalapit na bakanteng oras),{" "}
+            <code>{"{link}"}</code> (face to face booking) at <code>{"{konsulta_link}"}</code> (online konsulta). Ang linya na walang laman ay hindi isasama.
+          </p>
+          <form action={saveConvertTexts} className="space-y-1">
+            <label className="label" htmlFor="valueReplyText">Sagot kapag nagtanong ng presyo ng treatment, ilang session, o kung kailangang ma-confine</label>
+            <textarea id="valueReplyText" name="valueReplyText" rows={8} maxLength={900} className="input w-full" defaultValue={valueReplyText} />
+            <label className="label" htmlFor="valueReplyShortText">Mas maikling sagot kapag naibigay na ang nasa itaas sa parehong chat</label>
+            <textarea id="valueReplyShortText" name="valueReplyShortText" rows={4} maxLength={900} className="input w-full" defaultValue={valueReplyShortText} />
+            <label className="label" htmlFor="leadNudge1Text">1st follow-up sa Messenger (mga 20 oras pagkatapos ng huling message, kung hindi pa nag-book)</label>
+            <textarea id="leadNudge1Text" name="leadNudge1Text" rows={4} maxLength={900} className="input w-full" defaultValue={leadNudge1Text} />
+            <label className="label" htmlFor="leadNudge2Text">2nd follow-up sa day 3 (SMS o email lang, kung may number o email)</label>
+            <textarea id="leadNudge2Text" name="leadNudge2Text" rows={4} maxLength={900} className="input w-full" defaultValue={leadNudge2Text} />
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="leadNudgesEnabled" value="1" defaultChecked={leadNudgesEnabled === "1"} /> I-on ang automatic follow-up sa hindi pa nag-book
+            </label>
+            <p className="muted">
+              Sa Messenger, puwede lang mag-message ang Page sa loob ng 24 oras mula sa huling message ng pasyente, kaya SMS o email ang day 3. Ang mga chat na
+              galing sa Botcake ay hindi pa maaabot ng app hanggang ma-approve ng Meta: i-set up muna ang follow-up sa Botcake (tingnan ang SOP).
+            </p>
+            <button className="btn-secondary">I-save</button>
+          </form>
         </section>
 
         <section className="card space-y-2 text-sm md:col-span-2">

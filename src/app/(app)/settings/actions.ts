@@ -620,3 +620,16 @@ export async function deleteAiLesson(formData: FormData) {
   await audit({ userId: user.id, action: "DELETE", entity: "AiLesson", entityId: id });
   revalidatePath("/settings/messenger/train");
 }
+
+/** Owner, Dec 9 2026: the consultation offer for price questions and the automatic follow-ups. Blank = default. */
+export async function saveConvertTexts(formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const { SETTING_DEFAULTS } = await import("@/lib/settings");
+  for (const key of ["valueReplyText", "valueReplyShortText", "leadNudge1Text", "leadNudge2Text"] as const) {
+    const text = z.string().trim().max(900).parse(formData.get(key) ?? "");
+    await setSetting(key, text || SETTING_DEFAULTS[key]);
+  }
+  await setSetting("leadNudgesEnabled", formData.get("leadNudgesEnabled") === "1" ? "1" : "0");
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "consultation offer and lead follow-ups updated" });
+  redirect("/settings/messenger?saved=1#convert");
+}

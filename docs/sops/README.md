@@ -13,6 +13,7 @@ Mga hakbang para sa araw-araw na trabaho. Isang SOP bawat bahagi ng proseso ng p
 | 7 | [Dashboard at weekly review](07-dashboard.md) | Owner |
 | 8 | [Privacy at data requests](08-privacy.md) | Owner |
 | 9 | [Online konsulta (AI assistant ni Doc)](09-online-konsulta.md) | Doctor, Owner |
+| 10 | [Ad leads → consultation](10-lead-conversion.md) | Owner, Front desk |
 
 **Mga patakaran para sa lahat:**
 

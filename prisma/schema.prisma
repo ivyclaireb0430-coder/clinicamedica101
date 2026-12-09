@@ -103,6 +103,8 @@ model Lead {
   lastContactAt   DateTime  @default(now())
   notes           String?
   landingPage     String? // web form inquiries: which landing page, e.g. "vector-scan/en"
+  nudgeCount      Int       @default(0) // automatic follow-ups sent to a lead who hasn't booked (max 2)
+  lastNudgeAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
