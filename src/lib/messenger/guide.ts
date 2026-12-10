@@ -52,6 +52,10 @@ const FACTS: { re: RegExp; fact: string }[] = [
     fact: "Marami po ang may bara sa ugat na walang sintomas hanggang lumala. Ang pangunahing risk ay mataas na BP, cholesterol, blood sugar, at paninigarilyo.",
   },
   {
+    re: /\b(asthma|asma|hika|hingal|hinihingal|inhaler|nebulizer|nebuliz\w*)\b/i,
+    fact: "Hindi po lahat ng hingal o ubo na pabalik-balik ay asthma lang. Minsan po may kasabay o ibang dahilan, gaya ng allergy, acid reflux, o problema sa puso, kaya mahalagang malaman ang totoong ugat at ang mga trigger, hindi lang ang pag-inhaler kapag sumumpong.",
+  },
+  {
     re: /\b(stroke|tia|na-?stroke|mild stroke)\b/i,
     fact: "Ang high blood pressure po ang pinakamalaking risk factor ng stroke, kaya mahalaga ang regular na pag-check at pagkontrol nito.",
   },
