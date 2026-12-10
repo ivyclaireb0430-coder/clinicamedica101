@@ -96,3 +96,9 @@ describe("guided chat in Doc's voice (owner, Dec 10 2026)", () => {
     expect(all).not.toMatch(/gagaling|garantisado|sigurado/i);
   });
 });
+
+describe("asthma patikim (owner, Dec 10 2026)", () => {
+  it("gives the asthma fact", () => {
+    expect(pickFacts("asawa ko po may asma, pabalik balik lang")[0]).toContain("asthma");
+  });
+});

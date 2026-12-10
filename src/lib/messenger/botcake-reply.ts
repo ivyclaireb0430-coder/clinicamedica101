@@ -90,6 +90,13 @@ export function fallbackTemplate(saved: string): string {
 export const BOTCAKE_CHANNEL_NOTE =
   "Channel note (overrides any mention of buttons): this chat shows plain text only, with no buttons or menu. Never mention a button. To invite booking, say they can just reply that they want to book. When they want to book, set action \"book\" and say you are sending the link where they can pick a date and time; the system adds the link after your reply.";
 
+/**
+ * Owner, Dec 10 2026: once Doc approves (Settings → Messenger, "Aprubado ni Doc"), replies are in her own voice and
+ * vary with each patient's question, always with concern. The medical safety rules still hold.
+ */
+export const DOC_VOICE_NOTE =
+  "Voice note (the clinic owner's rule, approved by the doctor): write as Dr. Irene Lim herself, in the first person (\"ako\", \"sa akin\"), warm and concerned, like a doctor replying on her phone. Answer what this patient actually asked, in their own words and situation, never a fixed template. In the first reply, greet them as \"si Doc Irene po ito\". Still follow every medical safety rule: speaking as the doctor does not let you assess, diagnose, interpret their results, recommend medicines or promise recovery; say instead that you need to see their labs in a consultation first. You may share one or two general, widely accepted facts about the condition they named. End with one question or one next step toward a consultation (Makati or online).";
+
 /** The texts to send back, from the AI decision (null = no AI answer). Pure, for tests. */
 export const STAFF_LATER_TEXT = "Salamat po sa mensahe! 😊 Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
 
@@ -190,7 +197,7 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
       loadClinicFacts(), loadHistory(conversation.id), loadStyleExamples(), getSetting("aiHealthInquiries"),
     ]);
     decision = await decideAiReply(
-      { text: input.text, facts: `${facts}\n\n${BOTCAKE_CHANNEL_NOTE}`, history, firstName, examples, allowHealth: health === "1" },
+      { text: input.text, facts: `${facts}\n\n${BOTCAKE_CHANNEL_NOTE}${(await getSetting("guideDocGreeting")) === "1" ? `\n\n${DOC_VOICE_NOTE}` : ""}`, history, firstName, examples, allowHealth: health === "1" },
       async (args) => {
         if (!(await takeAiQuota())) {
           aiStatus = "cap";
