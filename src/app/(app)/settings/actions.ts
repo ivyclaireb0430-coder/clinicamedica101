@@ -625,11 +625,13 @@ export async function deleteAiLesson(formData: FormData) {
 export async function saveConvertTexts(formData: FormData) {
   const user = await requirePermission("settings:manage");
   const { SETTING_DEFAULTS } = await import("@/lib/settings");
-  for (const key of ["valueReplyText", "valueReplyShortText", "leadNudge1Text", "leadNudge2Text"] as const) {
+  for (const key of ["valueReplyText", "valueReplyShortText", "leadNudge1Text", "leadNudge2Text", "guideDocGreetingText", "guideTeamGreetingText"] as const) {
     const text = z.string().trim().max(900).parse(formData.get(key) ?? "");
     await setSetting(key, text || SETTING_DEFAULTS[key]);
   }
   await setSetting("leadNudgesEnabled", formData.get("leadNudgesEnabled") === "1" ? "1" : "0");
+  await setSetting("guideEnabled", formData.get("guideEnabled") === "1" ? "1" : "0");
+  await setSetting("guideDocGreeting", formData.get("guideDocGreeting") === "1" ? "1" : "0");
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "consultation offer and lead follow-ups updated" });
   redirect("/settings/messenger?saved=1#convert");
 }
