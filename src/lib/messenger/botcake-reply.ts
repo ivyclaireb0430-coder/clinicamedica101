@@ -12,7 +12,7 @@ import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
 import { consultFeeLabel, isPlanInquiry, nextOpenTimes, VALUE_REPLY_MARK, valueReply, waitingAck } from "./convert";
-import { guideStage, guideTexts } from "./guide";
+import { guideStage, guideTexts, readChoice } from "./guide";
 
 /** The key Botcake must send; blank when the Botcake connection is off. */
 export async function botcakeKey(): Promise<string | null> {
@@ -274,6 +274,8 @@ async function guidedReply(conversationId: string, text: string, firstName: stri
   let stage = guideStage(out);
   // A chat that already had several replies before the guided chat existed skips the greeting.
   if (stage === "greet" && out.length >= 3) stage = "taste";
+  // A Botcake keyword reply (sent by Botcake, so not stored here) already asked MAKATI or ONLINE: answer the choice.
+  if (stage === "greet" && readChoice(text)) stage = "choose";
   if (stage === "done") return null;
   const bookUrl = await shortBookingUrl(conversationId);
   const { consultFees, peso } = await import("../consult/payment");
