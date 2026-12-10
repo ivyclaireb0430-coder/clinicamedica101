@@ -41,8 +41,8 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const bcLast = parseLastCall(await getSetting("botcakeLastCall"));
   const aiFallback = await getSetting("aiFallbackText");
   const onlineReply = await getSetting("onlineReplyText");
-  const [valueReplyText, valueReplyShortText, leadNudgesEnabled, leadNudge1Text, leadNudge2Text] = await Promise.all(
-    (["valueReplyText", "valueReplyShortText", "leadNudgesEnabled", "leadNudge1Text", "leadNudge2Text"] as const).map((k) => getSetting(k)),
+  const [valueReplyText, valueReplyShortText, leadNudgesEnabled, leadNudge1Text, leadNudge2Text, guideEnabled, guideDocGreeting, guideDocGreetingText, guideTeamGreetingText] = await Promise.all(
+    (["valueReplyText", "valueReplyShortText", "leadNudgesEnabled", "leadNudge1Text", "leadNudge2Text", "guideEnabled", "guideDocGreeting", "guideDocGreetingText", "guideTeamGreetingText"] as const).map((k) => getSetting(k)),
   );
   const bcUrl = bcKey ? `${appUrl.replace(/\/$/, "")}/api/webhooks/botcake?key=${bcKey}` : "";
 
@@ -270,6 +270,17 @@ export default async function MessengerSettings({ searchParams }: { searchParams
             <code>{"{link}"}</code> (face to face booking) at <code>{"{konsulta_link}"}</code> (online konsulta). Ang linya na walang laman ay hindi isasama.
           </p>
           <form action={saveConvertTexts} className="space-y-1">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="guideEnabled" value="1" defaultChecked={guideEnabled !== "0"} /> Guided chat: bati, tanong tungkol sa concern, 1 o 2
+              tamang impormasyon, tapos Makati o online, at saka isang link lang
+            </label>
+            <label className="label" htmlFor="guideTeamGreetingText">Unang bati mula sa team ni Doc</label>
+            <textarea id="guideTeamGreetingText" name="guideTeamGreetingText" rows={4} maxLength={900} className="input w-full" defaultValue={guideTeamGreetingText} />
+            <label className="label" htmlFor="guideDocGreetingText">Unang bati mula mismo kay Doc (gamitin lang kapag aprubado ni Doc ang wording)</label>
+            <textarea id="guideDocGreetingText" name="guideDocGreetingText" rows={4} maxLength={900} className="input w-full" defaultValue={guideDocGreetingText} />
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="guideDocGreeting" value="1" defaultChecked={guideDocGreeting === "1"} /> Aprubado ni Doc: gamitin ang bati niya
+            </label>
             <label className="label" htmlFor="valueReplyText">Sagot kapag nagtanong ng presyo ng treatment, ilang session, o kung kailangang ma-confine</label>
             <textarea id="valueReplyText" name="valueReplyText" rows={8} maxLength={900} className="input w-full" defaultValue={valueReplyText} />
             <label className="label" htmlFor="valueReplyShortText">Mas maikling sagot kapag naibigay na ang nasa itaas sa parehong chat</label>

@@ -11,7 +11,8 @@ import { bookingUrl, newBookCode } from "./booking-link";
 import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
-import { isPlanInquiry, nextOpenTimes, VALUE_REPLY_MARK, valueReply, waitingAck } from "./convert";
+import { consultFeeLabel, isPlanInquiry, nextOpenTimes, VALUE_REPLY_MARK, valueReply, waitingAck } from "./convert";
+import { guideStage, guideTexts } from "./guide";
 
 /** The key Botcake must send; blank when the Botcake connection is off. */
 export async function botcakeKey(): Promise<string | null> {
@@ -103,8 +104,8 @@ export function renderFallback(template: string, firstName: string | undefined, 
   if (bookUrl) t = t.replace(/\{link\}/g, bookUrl);
   else {
     const lines = t.split("\n").map((line) => line.split(/(?<=[.!?])\s+/).filter((s) => !s.includes("{link}")).join(" "));
-    // A "…dito:" line that led into the dropped link goes too.
-    t = lines.filter((line, i) => !(line.trim().endsWith(":") && !(lines[i + 1] ?? "").trim())).join("\n").replace(/\n{3,}/g, "\n\n");
+    // A "…dito:" or "…dito 👇" line that led into the dropped link goes too.
+    t = lines.filter((line, i) => !(/(:|👇)$/.test(line.trim()) && !(lines[i + 1] ?? "").trim())).join("\n").replace(/\n{3,}/g, "\n\n");
   }
   return t.trim() || STAFF_LATER_TEXT;
 }
@@ -208,6 +209,17 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
     );
   }
 
+  // Owner, Dec 10 2026: when the AI gives no answer, a guided chat that sounds like a person: greeting, a question,
+  // 1 or 2 general facts, then Makati or online, then one link. Never for an urgent message.
+  const scripted = !decision || (decision.action === "handoff" && !decision.reply);
+  if (scripted && !decision?.urgent && (await getSetting("guideEnabled")) !== "0") {
+    const guided = await guidedReply(conversation.id, input.text, firstName, konsultaOpen, now);
+    if (guided) {
+      for (const t of guided) await storeOutgoing(conversation.id, t, "BOT", {});
+      return { texts: guided, aiStatus: `guide:${aiStatus}` };
+    }
+  }
+
   const handoffScript = (await db.script.findUnique({ where: { key: "doctor_handoff" } }))?.body ?? "Salamat po sa mensahe ninyo. Sasagutin po kayo ng aming staff sa lalong madaling panahon.";
   const body = firstName ? handoffScript : handoffScript.replace(/,?\s*\{first_name\}/g, "");
   const handoffText = renderScript(body, { first_name: firstName ?? "" }).replace("[link]", `${process.env.APP_URL ?? ""}/privacy`);
@@ -247,4 +259,46 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
     await notifyDoctor().catch(() => undefined);
   }
   return { texts, aiStatus };
+}
+
+/** The guided chat's next replies for this conversation, or null when it is done or can't help. */
+async function guidedReply(conversationId: string, text: string, firstName: string | undefined, konsultaOpen: boolean, now: Date): Promise<string[] | null> {
+  const messages = await db.message.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+    select: { direction: true, textEnc: true },
+  });
+  const out = messages.filter((m) => m.direction === "OUT").map((m) => decrypt(m.textEnc));
+  const patientText = messages.filter((m) => m.direction === "IN").map((m) => decrypt(m.textEnc)).join("\n");
+  let stage = guideStage(out);
+  // A chat that already had several replies before the guided chat existed skips the greeting.
+  if (stage === "greet" && out.length >= 3) stage = "taste";
+  if (stage === "done") return null;
+  const bookUrl = await shortBookingUrl(conversationId);
+  const { consultFees, peso } = await import("../consult/payment");
+  const fees = await consultFees().catch(() => ({ chat: 500, video: 1000 }));
+  const [docGreeting, docGreetingText, teamGreetingText, consultFee, times] = await Promise.all([
+    getSetting("guideDocGreeting"),
+    getSetting("guideDocGreetingText"),
+    getSetting("guideTeamGreetingText"),
+    consultFeeLabel().catch(() => ""),
+    stage === "choose" ? nextOpenTimes(now) : Promise.resolve(""),
+  ]);
+  return guideTexts({
+    stage,
+    text,
+    patientText,
+    firstName,
+    planInquiry: isPlanInquiry(text),
+    docGreeting: docGreeting === "1",
+    docGreetingText: docGreetingText || SETTING_DEFAULTS.guideDocGreetingText,
+    teamGreetingText: teamGreetingText || SETTING_DEFAULTS.guideTeamGreetingText,
+    consultFee,
+    times,
+    link: bookUrl,
+    konsultaLink: konsultaOpen ? await shortKonsultaUrl(conversationId) : null,
+    chatFee: fees.chat ? peso(fees.chat) : "libre",
+    videoFee: peso(fees.video),
+  });
 }

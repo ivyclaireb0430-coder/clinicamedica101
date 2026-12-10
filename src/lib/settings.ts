@@ -3,7 +3,14 @@ import { db } from "./db";
 /** Earlier default fallback wordings: a chat still on one of these gets the new default. */
 export const OLD_FALLBACK_TEXTS = [
   "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\n\n📅 Pumili po ng petsa at oras dito:\n{link}",
+  // Owner's Dec 7 wording: one long text with 3 links. Owner, Dec 10: too long, nobody tapped the links.
+  "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati. Para magbook ng schedule i-click lamang ang link sa baba.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\nhttps://app.clinicamedica101.org/start/consultation\n\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\nhttps://app.clinicamedica101.org/start/vector-scan\n\nPara naman sa Online Consultation:\nPuwede po ang online konsulta kay Dr. Irene Lim, kahit nasa bahay lang kayo.\n💬 Chat konsulta: ₱500\n📹 Video call: ₱1,000\n💳 Bayad sa GCash\n🩺 Magsimula po dito: i-click ang link sa baba:\nhttps://app.clinicamedica101.org/konsulta",
   "Magpa-schedule na lang po ng consultation para mas mabigyan ng tamang solusyon ang inyong nararamdaman. Para sa schedule, i-click lang po ang link na ito: {link}",
+];
+
+/** Earlier default consultation offers (Dec 9, two links in one long text): a chat still on one gets the new default. */
+export const OLD_VALUE_TEXTS = [
+  "Magandang tanong po, {first_name}! 😊 Ang treatment plan, ilang session, at ang eksaktong gastos ay si Dr. Irene Lim mismo ang magsasabi pagkatapos niyang ma-assess ang inyong kaso, para hindi po kayo magbayad para sa hindi ninyo kailangan.\n\nUnang hakbang po ang consultation:\n✅ One-on-one kay Doc, hindi minamadali\n✅ Rerepasuhin ang inyong history, labs at gamot\n✅ Malinaw na plano at presyo bago kayo magdesisyon, walang obligasyon\n💰 Consultation: {consult_fee}\n\n🕑 Pinakamalapit na bakante: {times}\n📅 Face to face sa Makati: {link}\n💻 Online konsulta kahit nasa bahay: {konsulta_link}",
 ];
 
 export const SETTING_DEFAULTS = {
@@ -26,8 +33,18 @@ export const SETTING_DEFAULTS = {
   // Owner's wording (Dec 6 2026). {link} is the chat's own booking calendar (name and number prefilled).
   // Owner's own wording (Dec 7 2026): three choices, face to face consultation, Vector Scan promo and online konsulta,
   // each with its price and link.
+  // Owner, Dec 10 2026: short, caring, one link (the 3-link text got no taps).
   aiFallbackText:
-    "Hi {first_name}! 😊 Face to face consultation po ito kay Dr. Irene Lim sa Centuria Medical Makati. Para magbook ng schedule i-click lamang ang link sa baba.\n\n💰 Consultation: ₱1,000 (Senior/PWD: ₱800)\nhttps://app.clinicamedica101.org/start/consultation\n\n🎁 Vector Scan promo: ₱3,000 (dati ₱16,000)\nhttps://app.clinicamedica101.org/start/vector-scan\n\nPara naman sa Online Consultation:\nPuwede po ang online konsulta kay Dr. Irene Lim, kahit nasa bahay lang kayo.\n💬 Chat konsulta: ₱500\n📹 Video call: ₱1,000\n💳 Bayad sa GCash\n🩺 Magsimula po dito: i-click ang link sa baba:\nhttps://app.clinicamedica101.org/konsulta",
+    "Salamat po, {first_name} 🙏 Para masagot po ito nang buo at tama para sa inyo, si Doc Irene po mismo ang magpapaliwanag sa consultation.\n\nPumili lang po ng oras dito 👇\n{link}\n\nMalayo po ba kayo? Reply lang po ng ONLINE para sa online konsulta.",
+  // Owner, Dec 10 2026: guided chat when the AI gives no answer: greeting, a question about their concern,
+  // 1 or 2 correct general facts ("patikim"), then Makati or online, then one link. src/lib/messenger/guide.ts
+  guideEnabled: "1",
+  // Doc's own greeting is used only once Doc has approved its wording ("1"); until then, her team's greeting.
+  guideDocGreeting: "0",
+  guideDocGreetingText:
+    "Hello po {first_name}, si Doc Irene po ito 🙏\n\nSalamat po sa pag-message. Alam ko pong nakakapagod at nakakatakot ang pinagdadaanan ninyo, lalo na kapag parang walang nagbabago kahit sinusunod ninyo lahat. Gusto ko po kayong matulungan nang tama, kaya magtatanong muna ang team ko ng ilang bagay.",
+  guideTeamGreetingText:
+    "Hello po {first_name}, salamat po sa message 🙏 Team po ito ni Doc Irene Lim.\n\nAlam po naming hindi madali ang pinagdadaanan ninyo, lalo na kapag parang walang nagbabago kahit sinusunod ninyo lahat. Nandito po kami para tumulong.",
   // Owner, Dec 7 2026: the Botcake reply when a lead asks about online konsulta. {first_name}, {chat_fee}, {video_fee}
   // (from Settings → Online konsulta) and {link} (short link to the konsulta form, name and number prefilled) are filled in.
   onlineReplyText:
@@ -36,7 +53,7 @@ export const SETTING_DEFAULTS = {
   // Doc has shown the value. The clear offer is the consultation. Sent when the AI can't answer such a question.
   // {first_name}, {consult_fee}, {times} (soonest open times), {link} (face to face booking), {konsulta_link} (online).
   valueReplyText:
-    "Magandang tanong po, {first_name}! 😊 Ang treatment plan, ilang session, at ang eksaktong gastos ay si Dr. Irene Lim mismo ang magsasabi pagkatapos niyang ma-assess ang inyong kaso, para hindi po kayo magbayad para sa hindi ninyo kailangan.\n\nUnang hakbang po ang consultation:\n✅ One-on-one kay Doc, hindi minamadali\n✅ Rerepasuhin ang inyong history, labs at gamot\n✅ Malinaw na plano at presyo bago kayo magdesisyon, walang obligasyon\n💰 Consultation: {consult_fee}\n\n🕑 Pinakamalapit na bakante: {times}\n📅 Face to face sa Makati: {link}\n💻 Online konsulta kahit nasa bahay: {konsulta_link}",
+    "Magandang tanong po, {first_name} 😊 Ang plano, ilang session, at ang eksaktong gastos ay si Doc Irene mismo ang magsasabi pagkatapos niyang makita ang kaso ninyo, para hindi po kayo magbayad para sa hindi ninyo kailangan. Unang hakbang po ang consultation ({consult_fee}), walang obligasyon.\n\n🕑 Bakante po: {times}\n👇 Pumili po ng oras dito:\n{link}\n\nMalayo po ba kayo? Reply lang po ng ONLINE para sa online konsulta.",
   // The same offer, shorter, when the full one was already sent in the chat.
   valueReplyShortText:
     "Si Doc po mismo ang magbibigay ng eksaktong plano at presyo sa consultation ({consult_fee}), ayon sa inyong kaso. 😊\n\n🕑 Bakante pa po: {times}\n📅 Face to face: {link}\n💻 Online: {konsulta_link}",

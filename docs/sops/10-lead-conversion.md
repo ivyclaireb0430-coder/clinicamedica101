@@ -45,3 +45,21 @@ muna ang **1st follow-up sa Botcake** mismo:
 
 Sa **Dashboard**, tingnan ang funnel ng campaign: ilan ang nag-message, ilan ang nag-book, ilan ang dumating.
 Kung marami ang nag-message pero kaunti ang nag-book, basahin ang 5 chat sa **Inbox** at tingnan kung saan sila tumigil.
+
+## Guided chat (Dec 10, 2026)
+
+Ang mga ad lead ay hindi nagki-click ng link. Sa mga totoong chat, personal ang kuwento ng pasyente, pero isang mahabang text na may 2 hanggang 3 link ang natanggap nila. Kapag walang sagot ang AI, ganito na ngayon ang takbo ng bot sa Botcake chats:
+
+1. **Bati at tanong.** Babatiin ang pasyente ng team ni Doc, o ni Doc mismo kapag aprubado na niya ang wording. Pagkatapos, itatanong ang "Ano po ang pangunahing concern ninyo, at gaano na po ito katagal?" Walang link sa step na ito.
+2. **Patikim.** Pagsagot ng pasyente, magbibigay ang bot ng 1 o 2 tamang general na impormasyon ayon sa sakit (CKD o dialysis, creatinine, BP, diabetes, fatty liver, puso, stroke). Sasabihin din na si Doc ang magpapaliwanag ng plano at presyo. Pagkatapos, itatanong kung Makati o online: "Reply lang po ng MAKATI o ONLINE." Wala pa ring link.
+3. **Isang link.** Kapag MAKATI ang sagot, ipapadala ang pinakamalapit na bakanteng oras at ang booking link. Kapag ONLINE, ipapadala ang presyo ng chat o video konsulta at ang konsulta link.
+4. Pagkatapos nito, babalik sa dating maikling mga sagot. Isang link lang ang ipapadala bawat reply.
+
+Hindi magbibigay ang bot ng diagnosis o gamot, at hindi ito mangangako ng paggaling. Kapag emergency ang message, laktawan ang guided chat.
+
+Ang mga setting ay nasa **Settings → Messenger → Pag-convert ng leads sa consultation**:
+- I-on o i-off ang guided chat.
+- Ang wording ng bati ng team at ang bati ni Doc.
+- Ang check na "Aprubado ni Doc". Lagyan lang ito ng check kapag okay na kay Doc ang wording ng bati niya.
+
+Paalala: ang Botcake keyword flows (CKD, diabetes, at iba pa) ay sumasagot bago pa makarating ang message sa app. Kaya dapat pareho rin ang tono nila: maikli, may malasakit, may isang tanong, at walang link sa unang sagot.

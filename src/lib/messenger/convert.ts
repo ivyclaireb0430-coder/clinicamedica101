@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { getSetting, SETTING_DEFAULTS } from "../settings";
+import { getSetting, OLD_VALUE_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { addDays, formatPhp, manilaDateString, manilaTimeString, todayManila, weekdayOf } from "../time";
 import { isConsultEmergency } from "../consult/ai";
 
@@ -109,7 +109,8 @@ async function fill(template: string, l: ConvertLinks, now: Date): Promise<strin
 /** The reply to a treatment price / plan question: the consultation offer. Shorter if already sent in this chat. */
 export async function valueReply(l: ConvertLinks, alreadySent: boolean, now = new Date()): Promise<string> {
   const key = alreadySent ? "valueReplyShortText" : "valueReplyText";
-  return fill((await getSetting(key)) || SETTING_DEFAULTS[key], l, now);
+  const saved = (await getSetting(key)).trim();
+  return fill(saved && !OLD_VALUE_TEXTS.includes(saved) ? saved : SETTING_DEFAULTS[key], l, now);
 }
 
 /** One line of the full value reply, to tell whether it was already sent in this chat. */

@@ -108,14 +108,14 @@ describe("Fallback reply (editable)", () => {
   it("is what Botcake gets when the AI gives no answer", () => {
     expect(botcakeTexts(null, "h", null, null, "custom").texts).toEqual(["custom"]);
   });
-  it("default reply gives the 3 choices with prices and links (owner's wording)", () => {
+  it("default reply is short and caring, with one link (owner, Dec 10 2026)", () => {
     const t = renderFallback(SETTING_DEFAULTS.aiFallbackText, "Julius", "https://x/b/abc");
-    expect(t).toMatch(/^Hi Julius! 😊 Face to face consultation po ito kay Dr\. Irene Lim/);
-    expect(t).toMatch(/Consultation: ₱1,000 \(Senior\/PWD: ₱800\)\nhttps:\/\/app\.clinicamedica101\.org\/start\/consultation/);
-    expect(t).toMatch(/Vector Scan promo: ₱3,000 \(dati ₱16,000\)\nhttps:\/\/app\.clinicamedica101\.org\/start\/vector-scan/);
-    expect(t).toMatch(/Chat konsulta: ₱500\n📹 Video call: ₱1,000/);
-    expect(t.endsWith("\nhttps://app.clinicamedica101.org/konsulta")).toBe(true);
-    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, null)).toMatch(/^Hi! 😊 Face to face/);
+    expect(t).toMatch(/^Salamat po, Julius 🙏/);
+    expect(t.match(/https?:\/\//g)).toHaveLength(1);
+    expect(t).toContain("https://x/b/abc");
+    expect(t).toContain("ONLINE");
+    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, null)).not.toMatch(/\{link\}|dito/);
+    expect(renderFallback(SETTING_DEFAULTS.aiFallbackText, undefined, null)).toMatch(/^Salamat po 🙏 Para masagot/);
   });
   it("drops the link lines cleanly from a custom wording when there is no link", () => {
     const t = renderFallback("Hi {first_name}!\n\n💰 ₱1,000\n\n📅 Pumili po dito:\n{link}", "Ana", null);

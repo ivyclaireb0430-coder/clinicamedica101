@@ -18,18 +18,19 @@ describe("treatment price / plan questions (owner, Dec 9 2026)", () => {
     const t = renderConvertText(SETTING_DEFAULTS.valueReplyText, {
       firstName: "Noza", consultFee: "₱1,000", times: "Bukas (Huwebes) 2 PM at 3 PM", link: "https://x/b/abc", konsultaLink: "https://x/k/abc",
     });
-    expect(t).toMatch(/^Magandang tanong po, Noza!/);
+    expect(t).toMatch(/^Magandang tanong po, Noza/);
     expect(t).toContain(VALUE_REPLY_MARK);
-    expect(t).toContain("Consultation: ₱1,000");
-    expect(t).toContain("Pinakamalapit na bakante: Bukas (Huwebes) 2 PM at 3 PM");
+    expect(t).toContain("consultation (₱1,000)");
+    expect(t).toContain("Bakante po: Bukas (Huwebes) 2 PM at 3 PM");
+    // Owner, Dec 10 2026: one link only; online is a reply word
     expect(t).toContain("https://x/b/abc");
-    expect(t).toContain("https://x/k/abc");
+    expect(t).not.toContain("https://x/k/abc");
     expect(t).not.toMatch(/4,500/);
   });
   it("drops lines with no value (online konsulta off, no open times)", () => {
     const t = renderConvertText(SETTING_DEFAULTS.valueReplyText, { consultFee: "₱1,000", times: "", link: "https://x/b/abc", konsultaLink: null });
-    expect(t).toMatch(/^Magandang tanong po!/);
-    expect(t).not.toMatch(/Online konsulta|bakante|\{/);
+    expect(t).toMatch(/^Magandang tanong po 😊/);
+    expect(t).not.toMatch(/Bakante|\{/);
     expect(t).toContain("https://x/b/abc");
   });
   it("Botcake: a price question gets the offer, not 'noted po', even while waiting for Doc", () => {
