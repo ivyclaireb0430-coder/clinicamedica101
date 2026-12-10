@@ -279,7 +279,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
             <label className="label" htmlFor="guideDocGreetingText">Unang bati mula mismo kay Doc (gamitin lang kapag aprubado ni Doc ang wording)</label>
             <textarea id="guideDocGreetingText" name="guideDocGreetingText" rows={4} maxLength={900} className="input w-full" defaultValue={guideDocGreetingText} />
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="guideDocGreeting" value="1" defaultChecked={guideDocGreeting === "1"} /> Aprubado ni Doc: gamitin ang bati niya
+              <input type="checkbox" name="guideDocGreeting" value="1" defaultChecked={guideDocGreeting === "1"} /> Aprubado ni Doc: lahat ng sagot ng guided chat ay sa boses niya
             </label>
             <label className="label" htmlFor="valueReplyText">Sagot kapag nagtanong ng presyo ng treatment, ilang session, o kung kailangang ma-confine</label>
             <textarea id="valueReplyText" name="valueReplyText" rows={8} maxLength={900} className="input w-full" defaultValue={valueReplyText} />

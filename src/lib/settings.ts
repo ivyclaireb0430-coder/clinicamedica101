@@ -39,10 +39,10 @@ export const SETTING_DEFAULTS = {
   // Owner, Dec 10 2026: guided chat when the AI gives no answer: greeting, a question about their concern,
   // 1 or 2 correct general facts ("patikim"), then Makati or online, then one link. src/lib/messenger/guide.ts
   guideEnabled: "1",
-  // Doc's own greeting is used only once Doc has approved its wording ("1"); until then, her team's greeting.
+  // Owner, Dec 10 2026: "1" = every guided reply in Doc's own voice, once Doc has approved the wording; until then, her team's voice.
   guideDocGreeting: "0",
   guideDocGreetingText:
-    "Hello po {first_name}, si Doc Irene po ito 🙏\n\nSalamat po sa pag-message. Alam ko pong nakakapagod at nakakatakot ang pinagdadaanan ninyo, lalo na kapag parang walang nagbabago kahit sinusunod ninyo lahat. Gusto ko po kayong matulungan nang tama, kaya magtatanong muna ang team ko ng ilang bagay.",
+    "Hello po {first_name}, si Doc Irene po ito 🙏\n\nSalamat po sa pag-message. Alam ko pong nakakapagod at nakakatakot ang pinagdadaanan ninyo, lalo na kapag parang walang nagbabago kahit sinusunod ninyo lahat. Gusto ko po kayong matulungan nang tama, kaya may ilang tanong lang po ako.",
   guideTeamGreetingText:
     "Hello po {first_name}, salamat po sa message 🙏 Team po ito ni Doc Irene Lim.\n\nAlam po naming hindi madali ang pinagdadaanan ninyo, lalo na kapag parang walang nagbabago kahit sinusunod ninyo lahat. Nandito po kami para tumulong.",
   // Owner, Dec 7 2026: the Botcake reply when a lead asks about online konsulta. {first_name}, {chat_fee}, {video_fee}

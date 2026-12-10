@@ -104,20 +104,29 @@ function name(t: string, firstName?: string): string {
 /** The guided replies (one or more short messages) for this step, or null to fall back to the usual reply. Pure. */
 export function guideTexts(g: GuideInput): string[] | null {
   if (g.stage === "done" || isConsultEmergency(g.text)) return null;
+  // Owner, Dec 10 2026: once Doc approves (Settings → Messenger), every guided reply is in Doc's own voice.
+  const doc = g.docGreeting;
 
   if (g.stage === "greet") {
-    const greeting = name(g.docGreeting ? g.docGreetingText : g.teamGreetingText, g.firstName).trim();
+    const greeting = name(doc ? g.docGreetingText : g.teamGreetingText, g.firstName).trim();
     // Asked the price first: say who gives it, then still ask about their concern.
-    const price = g.planInquiry ? "Ang eksaktong plano at presyo po ay si Doc mismo ang magsasabi pagkatapos niyang makita ang kaso ninyo, para hindi kayo magbayad para sa hindi ninyo kailangan.\n\n" : "";
-    return [greeting, `${price}Para po matulungan namin kayo nang tama. ${GUIDE_MARK.greet}, at gaano na po ito katagal? 😊`];
+    const price = !g.planInquiry
+      ? ""
+      : doc
+        ? "Ang eksaktong plano at presyo po ay ako mismo ang magsasabi pagkatapos kong makita ang kaso ninyo, para hindi kayo magbayad para sa hindi ninyo kailangan.\n\n"
+        : "Ang eksaktong plano at presyo po ay si Doc mismo ang magsasabi pagkatapos niyang makita ang kaso ninyo, para hindi kayo magbayad para sa hindi ninyo kailangan.\n\n";
+    const lead = doc ? "Para po matulungan ko kayo nang tama." : "Para po matulungan namin kayo nang tama.";
+    return [greeting, `${price}${lead} ${GUIDE_MARK.greet}, at gaano na po ito katagal? 😊`];
   }
 
   if (g.stage === "taste") {
     const facts = pickFacts(g.patientText);
     return [
       `Salamat po sa pagkuwento. Para po malinawan kayo, ito po ang madalas hindi naipapaliwanag:\n\n${facts.join("\n\n")}`,
-      "Kaya po mahalagang makita ni Doc Irene ang labs ninyo. Siya po mismo ang magpapaliwanag kung ano ang puwedeng gawin sa kaso ninyo, at magkano, bago pa kayo magdesisyon. Walang obligasyon po.",
-      `Malapit po ba kayo sa Makati, o mas okay kung online na lang po kayo kakausapin ni Doc? ${GUIDE_MARK.taste} 😊`,
+      doc
+        ? "Pero iba-iba po ang bawat kaso, kaya kailangan ko po munang makita ang labs ninyo bago ako magsabi ng kahit ano tungkol sa inyo. Sa consultation, ako mismo ang magpapaliwanag kung ano ang puwedeng gawin, at magkano, bago pa kayo magdesisyon. Walang obligasyon po."
+        : "Kaya po mahalagang makita ni Doc Irene ang labs ninyo. Siya po mismo ang magpapaliwanag kung ano ang puwedeng gawin sa kaso ninyo, at magkano, bago pa kayo magdesisyon. Walang obligasyon po.",
+      `Malapit po ba kayo sa Makati, o mas okay kung online na lang po tayo mag-usap? ${GUIDE_MARK.taste} 😊`,
     ];
   }
 
@@ -125,16 +134,18 @@ export function guideTexts(g: GuideInput): string[] | null {
   const choice = readChoice(g.text);
   if (choice === "online" && g.konsultaLink) {
     return [
-      `Sige po, para hindi na kayo bumiyahe pa. ${g.chatFee} lang po ang chat konsulta kay Doc, o ${g.videoFee} kung video call. GCash po ang bayad.`,
-      `Ito po ang link para makapagsimula. ${GUIDE_MARK.choose}, mga isang minuto 👇\n${g.konsultaLink}\n\nKung nalilito po kayo, reply lang po kayo dito at tutulungan ko kayo.`,
+      doc
+        ? `Sige po, para hindi na kayo bumiyahe pa. ${g.chatFee} lang po ang chat konsulta sa akin, o ${g.videoFee} kung video call. GCash po ang bayad.`
+        : `Sige po, para hindi na kayo bumiyahe pa. ${g.chatFee} lang po ang chat konsulta kay Doc, o ${g.videoFee} kung video call. GCash po ang bayad.`,
+      `Ito po ang link para makapagsimula. ${GUIDE_MARK.choose}, mga isang minuto 👇\n${g.konsultaLink}\n\nKung nalilito po kayo, reply lang po kayo dito at tutulungan ${doc ? "namin" : "ko"} kayo.`,
     ];
   }
   if (choice === "makati" && g.link) {
     const fee = g.consultFee ? ` ${g.consultFee} po ang consultation (₱800 kung senior o PWD).` : "";
     const when = g.times ? `\n\nPinakamalapit na bakante po: ${g.times}` : "";
     return [
-      `Ayos po! Nasa Centuria Medical Makati po si Doc, 2pm hanggang 9pm araw-araw.${fee}${when}`,
-      `Paki-tap na lang po ito para mapili ninyo ang oras. ${GUIDE_MARK.choose} 👇\n${g.link}\n\nKung may tanong pa po kayo, reply lang po dito.`,
+      `Ayos po! ${doc ? "Nasa Centuria Medical Makati po ako" : "Nasa Centuria Medical Makati po si Doc"}, 2pm hanggang 9pm araw-araw.${fee}${when}`,
+      `Paki-tap na lang po ito para mapili ninyo ang oras. ${GUIDE_MARK.choose} 👇\n${g.link}\n\n${doc ? "Hihintayin ko po kayo! " : ""}Kung may tanong pa po kayo, reply lang po dito.`,
     ];
   }
   return null;

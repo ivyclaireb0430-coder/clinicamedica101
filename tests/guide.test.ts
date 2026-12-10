@@ -78,3 +78,21 @@ describe("guided chat", () => {
     expect(readChoice("ok")).toBeNull();
   });
 });
+
+describe("guided chat in Doc's voice (owner, Dec 10 2026)", () => {
+  const doc = { ...base, docGreeting: true };
+  it("speaks as Doc in every step, with no promise or diagnosis", () => {
+    const all = [
+      ...guideTexts(doc)!,
+      ...guideTexts({ ...doc, stage: "taste", patientText: "dialysis" })!,
+      ...guideTexts({ ...doc, stage: "choose", text: "online" })!,
+      ...guideTexts({ ...doc, stage: "choose", text: "makati" })!,
+    ].join("\n");
+    expect(all).toContain("matulungan ko kayo");
+    expect(all).toContain("ako mismo ang magpapaliwanag");
+    expect(all).toContain("chat konsulta sa akin");
+    expect(all).toContain("Nasa Centuria Medical Makati po ako");
+    expect(all).not.toMatch(/kay Doc|ni Doc|si Doc mismo/);
+    expect(all).not.toMatch(/gagaling|garantisado|sigurado/i);
+  });
+});
