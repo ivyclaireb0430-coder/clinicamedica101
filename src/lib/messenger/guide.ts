@@ -109,7 +109,7 @@ export function guideTexts(g: GuideInput): string[] | null {
     const greeting = name(g.docGreeting ? g.docGreetingText : g.teamGreetingText, g.firstName).trim();
     // Asked the price first: say who gives it, then still ask about their concern.
     const price = g.planInquiry ? "Ang eksaktong plano at presyo po ay si Doc mismo ang magsasabi pagkatapos niyang makita ang kaso ninyo, para hindi kayo magbayad para sa hindi ninyo kailangan.\n\n" : "";
-    return [greeting, `${price}Para po matulungan namin kayo nang tama: ${GUIDE_MARK.greet}, at gaano na po ito katagal? 😊`];
+    return [greeting, `${price}Para po matulungan namin kayo nang tama. ${GUIDE_MARK.greet}, at gaano na po ito katagal? 😊`];
   }
 
   if (g.stage === "taste") {
