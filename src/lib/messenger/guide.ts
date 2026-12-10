@@ -53,7 +53,7 @@ const FACTS: { re: RegExp; fact: string }[] = [
   },
   {
     re: /\b(asthma|asma|hika|hingal|hinihingal|inhaler|nebulizer|nebuliz\w*)\b/i,
-    fact: "Hindi po lahat ng hingal o ubo na pabalik-balik ay asthma lang. Minsan po may kasabay o ibang dahilan, gaya ng allergy, pulmonya, o problema sa puso, kaya mahalagang malaman ang totoong ugat at ang mga trigger, hindi lang ang pag-inhaler kapag sumumpong.",
+    fact: "Hindi po lahat ng hingal o ubo na pabalik-balik ay asthma lang. Minsan po may kasabay o ibang dahilan, gaya ng pulmonya, problema sa puso, o tubig sa baga, kaya mahalagang malaman ang totoong ugat at ang mga trigger, hindi lang ang pag-inhaler kapag sumumpong.",
   },
   {
     re: /\b(stroke|tia|na-?stroke|mild stroke)\b/i,
