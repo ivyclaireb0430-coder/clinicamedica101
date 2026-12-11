@@ -76,6 +76,7 @@ model Campaign {
   startDate    DateTime?
   endDate      DateTime?
   notes        String?
+  commissionPct Int? // affiliate / referral: percent of paid online konsulta owed to the referrer (e.g. 10)
   createdAt    DateTime @default(now())
 
   leads        Lead[]

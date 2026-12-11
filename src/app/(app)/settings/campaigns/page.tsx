@@ -3,10 +3,11 @@ import { requirePermission } from "@/lib/session";
 import { CHANNELS } from "@/lib/constants";
 import { BackLink, PageHeader } from "@/components/ui";
 import Link from "next/link";
-import { addDays, startOfWeek, todayManila } from "@/lib/time";
-import { createCampaign, saveCampaignStat } from "../actions";
+import { addDays, addMonths, formatMonth, formatPhp, manilaToUtc, startOfMonth, startOfWeek, todayManila } from "@/lib/time";
+import { affiliateTotals } from "@/lib/affiliate";
+import { createCampaign, saveCampaignCommission, saveCampaignStat } from "../actions";
 
-export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ week?: string; saved?: string }> }) {
+export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ week?: string; month?: string; saved?: string }> }) {
   await requirePermission("settings:manage");
   const sp = await searchParams;
   const week = startOfWeek(sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : todayManila());
@@ -14,32 +15,24 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { leads: true, consults: true } }, stats: { where: { weekStart: week } } },
   });
-  // Online konsulta that came through each campaign's link, and what was collected (GCash confirmed or waived).
-  const paid = await db.consultPayment.groupBy({
-    by: ["sessionId"],
+  // Paid online konsulta per campaign (GCash confirmed), and the affiliate's commission: this month and all time.
+  const month = startOfMonth(sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? `${sp.month}-01` : todayManila());
+  const paid = await db.consultPayment.findMany({
     where: { status: "CONFIRMED", session: { campaignId: { not: null } } },
-    _sum: { amountPhp: true },
+    select: { sessionId: true, amountPhp: true, reviewedAt: true, updatedAt: true, session: { select: { campaignId: true } } },
   });
-  const sessions = paid.length
-    ? await db.consultSession.findMany({ where: { id: { in: paid.map((p) => p.sessionId) } }, select: { id: true, campaignId: true } })
-    : [];
-  const campaignOf = new Map(sessions.map((x) => [x.id, x.campaignId]));
-  const konsultaPaid = new Map<string, { count: number; php: number }>();
-  for (const p of paid) {
-    const id = campaignOf.get(p.sessionId);
-    if (!id) continue;
-    const r = konsultaPaid.get(id) ?? { count: 0, php: 0 };
-    r.count += 1;
-    r.php += p._sum.amountPhp ?? 0;
-    konsultaPaid.set(id, r);
-  }
+  const rows = paid.map((p) => ({ sessionId: p.sessionId, campaignId: p.session.campaignId!, amountPhp: p.amountPhp, paidAt: p.reviewedAt ?? p.updatedAt }));
+  const pctOf = new Map(campaigns.map((c) => [c.id, c.commissionPct]));
+  const allTime = affiliateTotals(rows, pctOf);
+  const thisMonth = affiliateTotals(rows, pctOf, { from: manilaToUtc(month, "00:00"), to: manilaToUtc(addMonths(month, 1), "00:00") });
+  const zero = { count: 0, php: 0, commission: 0 };
   const page = process.env.FB_PAGE_USERNAME || "YourPageName";
   const appUrl = process.env.APP_URL ?? "";
   return (
     <>
       <BackLink href="/settings" label="More" />
       <PageHeader title="Campaigns & tracking links" subtitle="Use the m.me link (Messenger), the landing page link or the online konsulta link in a post, reel or ad, or give it to an affiliate, so every inquiry is tagged to that campaign." />
-      <form action={createCampaign} className="card mb-4 grid gap-2 sm:grid-cols-4">
+      <form action={createCampaign} className="card mb-4 grid gap-2 sm:grid-cols-5">
         <input name="name" className="input" placeholder="Campaign name" required />
         <select name="channel" className="input">
           {CHANNELS.map((c) => (
@@ -47,14 +40,21 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
           ))}
         </select>
         <input name="trackingCode" className="input" placeholder="code e.g. reel-headache" required />
+        <input name="commissionPct" className="input" type="number" min={0} max={100} placeholder="Affiliate commission % (optional)" />
         <button className="btn">Add campaign</button>
       </form>
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Views/likes saved.</p>}
       <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <span className="muted">Konsulta commission for</span>
+        <Link href={`/settings/campaigns?month=${addMonths(month, -1).slice(0, 7)}&week=${week}`} className="btn-secondary">←</Link>
+        <b>{formatMonth(month)}</b>
+        <Link href={`/settings/campaigns?month=${addMonths(month, 1).slice(0, 7)}&week=${week}`} className="btn-secondary">→</Link>
+      </div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="muted">Views/likes for week of</span>
-        <Link href={`/settings/campaigns?week=${addDays(week, -7)}`} className="btn-secondary">←</Link>
+        <Link href={`/settings/campaigns?week=${addDays(week, -7)}&month=${month.slice(0, 7)}`} className="btn-secondary">←</Link>
         <b>{week}</b>
-        <Link href={`/settings/campaigns?week=${addDays(week, 7)}`} className="btn-secondary">→</Link>
+        <Link href={`/settings/campaigns?week=${addDays(week, 7)}&month=${month.slice(0, 7)}`} className="btn-secondary">→</Link>
       </div>
       <ul className="space-y-2">
         {campaigns.map((c) => (
@@ -64,9 +64,6 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
               <span className="flex flex-wrap justify-end gap-1">
                 <span className="badge">{c._count.leads} leads</span>
                 <span className="badge">{c._count.consults} konsulta</span>
-                <span className="badge">
-                  {konsultaPaid.get(c.id)?.count ?? 0} paid · ₱{(konsultaPaid.get(c.id)?.php ?? 0).toLocaleString("en-PH")}
-                </span>
               </span>
             </div>
             <span className="muted text-xs">Messenger</span>
@@ -75,6 +72,27 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
             <code className="block break-all text-xs text-slate-600">{appUrl}/start?c={c.trackingCode}</code>
             <span className="muted text-xs">Online konsulta (affiliate / referral link)</span>
             <code className="block break-all text-xs text-slate-600">{appUrl}/konsulta?c={c.trackingCode}</code>
+            {(c._count.consults > 0 || c.commissionPct) && (
+              <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs">
+                <b>Paid online konsulta</b>
+                {[
+                  { label: formatMonth(month), t: thisMonth.get(c.id) ?? zero },
+                  { label: "All time", t: allTime.get(c.id) ?? zero },
+                ].map(({ label, t }) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-2">
+                    <span>{label}</span>
+                    <span>
+                      {t.count} paid · {formatPhp(t.php)}
+                      {c.commissionPct ? <b> · commission {formatPhp(t.commission)} ({c.commissionPct}%)</b> : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <form action={saveCampaignCommission.bind(null, c.id)} className="mt-2 flex flex-wrap items-end gap-2">
+              <label><span className="label">Affiliate commission %</span><input className="input w-28" name="commissionPct" type="number" min={0} max={100} placeholder="none" defaultValue={c.commissionPct ?? ""} /></label>
+              <button className="btn-secondary">Save</button>
+            </form>
             <form action={saveCampaignStat.bind(null, c.id, week)} className="mt-2 flex flex-wrap items-end gap-2">
               <label><span className="label">Views</span><input className="input w-28" name="views" type="number" min={0} defaultValue={c.stats[0]?.views ?? ""} /></label>
               <label><span className="label">Likes</span><input className="input w-28" name="likes" type="number" min={0} defaultValue={c.stats[0]?.likes ?? ""} /></label>

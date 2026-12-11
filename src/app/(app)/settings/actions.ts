@@ -168,8 +168,9 @@ export async function createCampaign(formData: FormData) {
       channel: z.string().min(1),
       trackingCode: z.string().trim().regex(/^[a-z0-9_-]{2,40}$/i, "Letters, numbers, - and _ only"),
       notes: z.string().max(500).optional(),
+      commissionPct: z.coerce.number().int().min(0).max(100).optional(),
     })
-    .parse({ ...Object.fromEntries(formData), notes: formData.get("notes") || undefined });
+    .parse({ ...Object.fromEntries(formData), notes: formData.get("notes") || undefined, commissionPct: formData.get("commissionPct") || undefined });
   await db.campaign.create({ data: { ...data, trackingCode: data.trackingCode.toLowerCase(), startDate: new Date() } });
   await audit({ userId: user.id, action: "CREATE", entity: "Campaign" });
   revalidatePath("/settings/campaigns");
@@ -257,6 +258,16 @@ export async function saveFollowUpSettings(formData: FormData) {
   await setSetting("receiptHeader", d.receiptHeader.trim());
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "follow-up & billing" });
   redirect("/settings/followup?saved=1");
+}
+
+/** Affiliate commission percent on paid online konsulta (blank = none). */
+export async function saveCampaignCommission(campaignId: string, formData: FormData) {
+  const user = await requirePermission("settings:manage");
+  const raw = String(formData.get("commissionPct") ?? "").trim();
+  const pct = raw === "" ? null : z.coerce.number().int().min(0).max(100).parse(raw);
+  await db.campaign.update({ where: { id: campaignId }, data: { commissionPct: pct } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "Campaign", entityId: campaignId, detail: `commission ${pct ?? "none"}%` });
+  revalidatePath("/settings/campaigns");
 }
 
 export async function saveCampaignStat(campaignId: string, weekStart: string, formData: FormData) {
