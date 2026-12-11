@@ -132,7 +132,7 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
       },
     });
     const patient = await db.patient.findUnique({ where: { leadId: existing.id }, select: { id: true } });
-    return { leadId: existing.id, patientId: patient?.id ?? null };
+    return { leadId: existing.id, patientId: patient?.id ?? null, campaignId: existing.campaignId ?? input.campaignId ?? null };
   }
   const lead = await db.lead.create({
     data: {
@@ -150,7 +150,7 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
     },
   });
   await audit({ action: "CREATE", entity: "Lead", entityId: lead.id, detail: "online konsulta" });
-  return { leadId: lead.id, patientId: null };
+  return { leadId: lead.id, patientId: null, campaignId: lead.campaignId };
 }
 
 const CONSULT_NOTIFY_THROTTLE_MS = 15 * 60 * 1000;

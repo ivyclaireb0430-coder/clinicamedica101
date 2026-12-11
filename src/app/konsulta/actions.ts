@@ -113,7 +113,8 @@ export async function startConsult(formData: FormData) {
       channel: conversation ? "MESSENGER" : "WEBSITE",
       leadId: link.leadId,
       patientId: link.patientId,
-      campaignId: campaign?.id ?? null,
+      // This visit's link, else the campaign the patient first came from (a repeat konsulta still counts for the affiliate).
+      campaignId: campaign?.id ?? link.campaignId,
       firstName,
       lastName,
       mobile: mobile!,
