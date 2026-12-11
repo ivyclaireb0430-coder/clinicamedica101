@@ -34,6 +34,8 @@ import {
 } from "@/lib/consult/store";
 import { parseVideoOptions, videoCallMinutes, videoClash, videoSlotDays } from "@/lib/consult/schedule";
 import { consultFees, normalizeGcashRef, requestConsultPayment } from "@/lib/consult/payment";
+import { campaignCodeFrom } from "@/lib/funnel";
+import { campaignByCode } from "@/lib/funnel-db";
 
 // Owner, Dec 7 2026: three steps for ad leads. Name, mobile, what they feel, chat or video (with the time picked right
 // away from Doc's open slots), one consent. Then one GCash payment. The AI questions are optional, after sending.
@@ -45,6 +47,7 @@ const startSchema = z.object({
   videoAt: z.string().max(40).optional(),
   messengerName: z.string().trim().max(120).optional(),
   m: z.string().max(120).optional(),
+  c: z.string().max(60).optional(),
   consent: z.literal("on", { errorMap: () => ({ message: "Paki-check po ang pahintulot sa ibaba" }) }),
 });
 
@@ -62,7 +65,8 @@ export async function startConsult(formData: FormData) {
   if (!(await consultOpen())) redirect("/konsulta");
   const raw = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string" && v !== ""));
   const parsed = startSchema.safeParse(raw);
-  const back = (msg: string) => redirect(`/konsulta?error=${encodeURIComponent(msg)}${raw.m ? `&m=${encodeURIComponent(String(raw.m))}` : ""}#form`);
+  const keep = (["m", "c"] as const).map((k) => (raw[k] ? `&${k}=${encodeURIComponent(String(raw[k]))}` : "")).join("");
+  const back = (msg: string) => redirect(`/konsulta?error=${encodeURIComponent(msg)}${keep}#form`);
   if (!parsed.success) back(parsed.error.issues[0].message);
   const d = parsed.data!;
   const mobile = normalizePhMobile(d.mobile);
@@ -99,7 +103,9 @@ export async function startConsult(formData: FormData) {
     video = { at, end: new Date(at.getTime() + minutes * 60_000), kind, url: await videoLinkFor(kind) };
   }
 
-  const link = await linkConsultLead({ firstName, lastName, mobile: mobile!, email: null, leadId: conversation?.leadId });
+  // Affiliate / referral link (Owner, Dec 11 2026): an unknown code is ignored, never an error for the patient.
+  const campaign = await campaignByCode(campaignCodeFrom({ c: d.c }));
+  const link = await linkConsultLead({ firstName, lastName, mobile: mobile!, email: null, leadId: conversation?.leadId, campaignId: campaign?.id });
   const now = new Date();
   const session = await db.consultSession.create({
     data: {
@@ -107,6 +113,7 @@ export async function startConsult(formData: FormData) {
       channel: conversation ? "MESSENGER" : "WEBSITE",
       leadId: link.leadId,
       patientId: link.patientId,
+      campaignId: campaign?.id ?? null,
       firstName,
       lastName,
       mobile: mobile!,

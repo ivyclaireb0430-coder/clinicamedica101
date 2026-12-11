@@ -80,6 +80,7 @@ model Campaign {
 
   leads        Lead[]
   stats        CampaignStat[]
+  consults     ConsultSession[]
 }
 
 // ───────────── Inquiries / leads ─────────────
@@ -646,6 +647,9 @@ model ConsultSession {
   lead            Lead?     @relation(fields: [leadId], references: [id])
   patientId       String?
   patient         Patient?  @relation(fields: [patientId], references: [id])
+  // Affiliate / referral link the patient came from (/konsulta?c=<trackingCode>), e.g. a referrer's own link
+  campaignId      String?
+  campaign        Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   firstName       String
   lastName        String?
   mobile          String
@@ -688,6 +692,7 @@ model ConsultSession {
   @@index([status, lastMessageAt])
   @@index([leadId])
   @@index([patientId])
+  @@index([campaignId])
   @@index([videoAt])
 }
 

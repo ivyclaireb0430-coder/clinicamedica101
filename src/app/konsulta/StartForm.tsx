@@ -14,6 +14,7 @@ const TZ = "Asia/Manila";
 export function StartForm({
   action,
   m,
+  c,
   doctor,
   prefill,
   fees,
@@ -23,6 +24,7 @@ export function StartForm({
 }: {
   action: (formData: FormData) => void;
   m?: string;
+  c?: string | null;
   doctor: string;
   prefill: { name: string; mobile: string; messengerName?: string };
   fees: { chat: number; video: number };
@@ -42,6 +44,7 @@ export function StartForm({
   return (
     <form action={action} id="form" className="card space-y-4">
       {m && <input type="hidden" name="m" value={m} />}
+      {c && <input type="hidden" name="c" value={c} />}
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <div className="space-y-3">

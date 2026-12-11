@@ -10,12 +10,17 @@ import { InstallApp } from "./InstallApp";
 import { MyConsults } from "./MyConsults";
 import { clinicHoursText, replyPromiseText, replyTiming, videoCallMinutes, videoSlotDays } from "@/lib/consult/schedule";
 import { StartForm } from "./StartForm";
+import { campaignCodeFrom } from "@/lib/funnel";
 
 export const metadata = { title: "Online konsulta · Clinica Medica 101", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
-  const { error, m } = await searchParams;
+export default async function KonsultaStartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const error = typeof sp.error === "string" ? sp.error : undefined;
+  const m = typeof sp.m === "string" ? sp.m : undefined;
+  // Affiliate / referral link: /konsulta?c=<code> (also ?ref= or ?utm_campaign=). Saved on the konsulta when submitted.
+  const c = campaignCodeFrom(sp);
   const [open, doctor, feeNote, phone, fees, timing, videoMin] = await Promise.all([
     consultOpen(),
     consultDoctorName(),
@@ -80,6 +85,7 @@ export default async function KonsultaStartPage({ searchParams }: { searchParams
       <StartForm
         action={startConsult}
         m={m}
+        c={c}
         doctor={doctor}
         prefill={{ name, mobile: lead?.mobile ?? "", messengerName: name }}
         fees={{ chat: fees.chat, video: fees.video }}
