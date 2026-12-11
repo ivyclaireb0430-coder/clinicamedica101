@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Day = { date: string; slots: string[] };
 
 const TZ = "Asia/Manila";
+const REF_KEY = "konsulta:ref";
+const REF_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 
 /**
  * Owner, Dec 7 2026: the whole konsulta in one short form for ad leads. Name, mobile, what they feel, chat or video
@@ -14,6 +16,7 @@ const TZ = "Asia/Manila";
 export function StartForm({
   action,
   m,
+  c,
   doctor,
   prefill,
   fees,
@@ -23,6 +26,7 @@ export function StartForm({
 }: {
   action: (formData: FormData) => void;
   m?: string;
+  c?: string | null;
   doctor: string;
   prefill: { name: string; mobile: string; messengerName?: string };
   fees: { chat: number; video: number };
@@ -32,6 +36,18 @@ export function StartForm({
 }) {
   const peso = (n: number) => (n > 0 ? `₱${n.toLocaleString("en-PH")}` : "Libre");
   const [choice, setChoice] = useState<"CHAT" | "VIDEO">("CHAT");
+  // Affiliate code (Owner, Dec 11 2026): remembered on this phone, so a patient who opened the affiliate link and later
+  // comes back, or opens the installed app (which starts at plain /konsulta), is still counted for that affiliate.
+  const [refCode, setRefCode] = useState(c ?? "");
+  useEffect(() => {
+    try {
+      if (c) localStorage.setItem(REF_KEY, JSON.stringify({ c, at: Date.now() }));
+      else {
+        const saved = JSON.parse(localStorage.getItem(REF_KEY) ?? "null") as { c?: string; at?: number } | null;
+        if (saved?.c && saved.at && Date.now() - saved.at < REF_MAX_AGE_MS) setRefCode(saved.c);
+      }
+    } catch {}
+  }, [c]);
   const [day, setDay] = useState(days[0]?.date ?? "");
   const [slot, setSlot] = useState("");
   const dayFmt = new Intl.DateTimeFormat("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: TZ });
@@ -42,6 +58,7 @@ export function StartForm({
   return (
     <form action={action} id="form" className="card space-y-4">
       {m && <input type="hidden" name="m" value={m} />}
+      {refCode && <input type="hidden" name="c" value={refCode} />}
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <div className="space-y-3">

@@ -111,7 +111,7 @@ export async function addConsultMessage(sessionId: string, sender: "PATIENT" | "
  * Link the consult to a lead so it shows in the pipeline and the privacy tools (access export, erasure) cover it.
  * Prefers the Messenger lead the patient came from, then an open lead with the same mobile, else a new lead.
  */
-export async function linkConsultLead(input: { firstName: string; lastName: string | null; mobile: string; email: string | null; leadId?: string | null }, now = new Date()) {
+export async function linkConsultLead(input: { firstName: string; lastName: string | null; mobile: string; email: string | null; leadId?: string | null; campaignId?: string | null }, now = new Date()) {
   const note = `${todayManila(now)} Online konsulta`;
   const existing = input.leadId
     ? await db.lead.findUnique({ where: { id: input.leadId } })
@@ -125,13 +125,14 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
         lastName: existing.lastName ?? input.lastName,
         mobile: existing.mobile ?? input.mobile,
         email: existing.email ?? input.email,
+        campaignId: existing.campaignId ?? input.campaignId ?? null,
         privacyConsent: true,
         consentAt: existing.consentAt ?? now,
         notes: [existing.notes, note].filter(Boolean).join("\n").slice(-2000),
       },
     });
     const patient = await db.patient.findUnique({ where: { leadId: existing.id }, select: { id: true } });
-    return { leadId: existing.id, patientId: patient?.id ?? null };
+    return { leadId: existing.id, patientId: patient?.id ?? null, campaignId: existing.campaignId ?? input.campaignId ?? null };
   }
   const lead = await db.lead.create({
     data: {
@@ -141,6 +142,7 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
       email: input.email,
       source: "WEBSITE",
       landingPage: "konsulta",
+      campaignId: input.campaignId ?? null,
       privacyConsent: true,
       consentAt: now,
       notes: note,
@@ -148,7 +150,7 @@ export async function linkConsultLead(input: { firstName: string; lastName: stri
     },
   });
   await audit({ action: "CREATE", entity: "Lead", entityId: lead.id, detail: "online konsulta" });
-  return { leadId: lead.id, patientId: null };
+  return { leadId: lead.id, patientId: null, campaignId: lead.campaignId };
 }
 
 const CONSULT_NOTIFY_THROTTLE_MS = 15 * 60 * 1000;
