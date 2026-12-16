@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/session";
 import { ageFromBirthDate } from "@/lib/consult/ai";
-import { readPrescription, resetaLetterhead } from "@/lib/consult/store";
+import { readPrescription, resetaLetterhead, resetaSignature } from "@/lib/consult/store";
 import { formatDate, todayManila } from "@/lib/time";
 import { BackLink } from "@/components/ui";
 import { RxForm, type RxPatient } from "./RxForm";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function RxPage({ searchParams }: { searchParams: Promise<{ patient?: string; consult?: string }> }) {
   const user = await requirePermission("consult:review");
   const { patient: patientId, consult: consultId } = await searchParams;
-  const head = await resetaLetterhead();
+  const head = { ...(await resetaLetterhead()), signatureSrc: await resetaSignature() };
   let start: RxPatient = { name: "", age: "", sex: "", address: "", lines: [] };
   let back: { href: string; label: string } | null = null;
   if (patientId) {

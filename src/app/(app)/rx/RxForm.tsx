@@ -5,7 +5,7 @@ import { EReseta } from "@/components/EReseta";
 import type { RxLine } from "@/lib/consult/store";
 
 export type RxPatient = { name: string; age: string; sex: string; address: string; lines: RxLine[] };
-type Head = { clinicName: string; clinicAddress: string; clinicPhone: string; doctorName: string; licenseNo: string; ptrNo: string; s2No: string };
+type Head = { clinicName: string; clinicAddress: string; clinicPhone: string; doctorName: string; licenseNo: string; ptrNo: string; s2No: string; signatureSrc?: string };
 
 const EMPTY: RxLine = { drug: "", form: "", qty: "", sig: "", brand: "" };
 
@@ -16,6 +16,8 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
   const [address, setAddress] = useState(start.address);
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState("");
+  // Owner, Dec 16 2026: Doc's e-signature on the clinic Rx too, on by default. Untick to sign by hand.
+  const [eSign, setESign] = useState(Boolean(head.signatureSrc));
   const [lines, setLines] = useState<RxLine[]>(start.lines.length ? start.lines : [{ ...EMPTY }]);
   const set = (i: number, k: keyof RxLine, v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const filled = lines.filter((l) => l.drug.trim());
@@ -27,6 +29,13 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
           <h1 className="text-lg font-bold">℞ Reseta</h1>
           <button type="button" onClick={() => window.print()} className="btn">🖨️ I-print</button>
         </div>
+        {head.signatureSrc ? (
+          <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2 text-emerald-900">
+            <input type="checkbox" checked={eSign} onChange={(e) => setESign(e.target.checked)} /> Ilagay ang e-pirma ni Doc
+          </label>
+        ) : (
+          <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Wala pang e-pirma. Ilagay ito sa Settings → Online konsulta → Pirma ni Doc.</p>
+        )}
         <p className="muted">Punan, i-print, at pirmahan sa baba. Puwede ring i-print nang blangko para sulat-kamay. Hindi ito sine-save.</p>
         <div className="grid grid-cols-2 gap-2">
           <label className="col-span-2">
@@ -84,7 +93,7 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
       </div>
       <div>
         <p className="muted mb-2 text-xs print:hidden">Preview ng ipi-print:</p>
-        <EReseta {...head} online={false} reference="" patientName={name} age={age || null} sex={sex || null} address={address} date={date} lines={filled} notes={notes} />
+        <EReseta {...head} signatureSrc={eSign ? head.signatureSrc : undefined} online={false} reference="" patientName={name} age={age || null} sex={sex || null} address={address} date={date} lines={filled} notes={notes} />
       </div>
     </div>
   );
