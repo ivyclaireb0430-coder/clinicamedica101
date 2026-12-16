@@ -74,6 +74,8 @@ export const SETTING_DEFAULTS = {
   consultDoctorName: "", // blank = the doctor name of the landing pages
   consultLicenseNo: "", // PRC license number, printed on the e-reseta
   consultPtrNo: "", // PTR number, printed on the e-reseta
+  // Owner, Dec 16 2026: Doc's scanned signature (transparent PNG), printed above her name on every online konsulta e-reseta.
+  consultSignatureKey: "", // encrypted upload (storage key); blank = no signature, just the line
   consultS2No: "", // S2 license (optional); dangerous drugs are never prescribed through online konsulta
   consultFeeNote: "", // e.g. "Libre muna ang online konsulta" (shown to patients and known to the AI)
   consultMeetLink: "", // the doctor's own Google Meet link for konsulta video calls

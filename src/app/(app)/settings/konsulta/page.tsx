@@ -3,9 +3,10 @@ import QRCode from "qrcode";
 import { requirePermission } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
 import { aiApiKey } from "@/lib/messenger/ai-context";
-import { consultDoctorName, loadConsultLessons } from "@/lib/consult/store";
+import { consultDoctorName, loadConsultLessons, resetaSignature } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { saveKonsultaPayment, saveKonsultaSettings, saveKonsultaTiming } from "./actions";
+import { saveKonsultaPayment, saveKonsultaSettings, saveKonsultaSignature, saveKonsultaTiming } from "./actions";
+import { SignatureUpload } from "./SignatureUpload";
 import { formatDateTime } from "@/lib/time";
 import { clinicHoursText, replyDueFrom, replyTiming } from "@/lib/consult/schedule";
 import { consultFees, peso } from "@/lib/consult/payment";
@@ -26,7 +27,7 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
   const timing = await replyTiming();
   const hoursText = clinicHoursText(timing.rules);
   const sampleDue = replyDueFrom(new Date(), timing);
-  const [hasKey, doctor, lessons] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons()]);
+  const [hasKey, doctor, lessons, signature] = await Promise.all([aiApiKey().then(Boolean), consultDoctorName(), loadConsultLessons(), resetaSignature()]);
   const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const patientLink = `${base}/konsulta`;
   const qr = await QRCode.toDataURL(patientLink, { width: 480, margin: 2, color: { dark: "#0f2d4a", light: "#ffffff" } });
@@ -45,6 +46,7 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       {error === "gcash" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: paki-check ang GCash number (hal. 0917 123 4567).</p>}
       {error === "timing" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save: 1 hanggang 72 oras para sa sagot, 10 hanggang 120 minuto para sa video call.</p>}
       {error === "qr" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save ang QR: PNG, JPG o WEBP lang, hanggang 10 MB.</p>}
+      {error === "signature" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-save ang pirma. Pumili ulit ng picture at hintaying lumabas ang preview bago mag-Save.</p>}
       {!hasKey && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
           Walang AI API key (o naubos ang credits). Bukas pa rin ang online konsulta, pero walang optional na tanong ng AI at walang AI summary para kay Doc. Ilagay ang key sa <Link className="underline" href="/settings/messenger">Messenger settings</Link> (iisa ang key ng Messenger AI at ng online konsulta).
@@ -125,6 +127,17 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
             &quot;Ask to join&quot;, para si Doc ang magpapapasok sa pasyente.
           </p>
         </div>
+        <button className="btn">Save</button>
+      </form>
+
+      <form id="pirma" action={saveKonsultaSignature} className="card mb-4 space-y-3 text-sm">
+        <h2 className="font-semibold">✍️ Pirma ni Doc sa e-reseta</h2>
+        <p className="muted">
+          Picture ng pirma ni {doctor} sa puting papel (kuha sa phone, malapit at maliwanag). Kusa itong lilinisin: mawawala ang papel at anino, at matitira ang
+          tinta. Lalabas ito sa ibabaw ng pangalan ni Doc sa bawat online konsulta e-reseta, sa screen, sa print, at sa PDF. Ang reseta mula sa Reseta form ng
+          clinic ay pinipirmahan pa rin sa papel.
+        </p>
+        <SignatureUpload current={signature} />
         <button className="btn">Save</button>
       </form>
 
