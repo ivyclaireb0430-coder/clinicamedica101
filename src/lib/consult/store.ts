@@ -444,6 +444,15 @@ export async function resetaLetterhead() {
   return { clinicName, clinicAddress, clinicPhone, doctorName, licenseNo, ptrNo, s2No };
 }
 
+/** Doc's signature for the online e-reseta, as a data URL so it is only ever sent inside a reseta page (no public image link). */
+export async function resetaSignature(): Promise<string | undefined> {
+  const key = await getSetting("consultSignatureKey");
+  if (!key) return undefined;
+  const { readEncryptedFile } = await import("../files");
+  const bytes = await readEncryptedFile(key).catch(() => null);
+  return bytes ? `data:image/png;base64,${bytes.toString("base64")}` : undefined;
+}
+
 /** Everything the e-reseta needs for one consult. */
 export async function resetaProps(session: {
   id: string;
@@ -457,6 +466,7 @@ export async function resetaProps(session: {
   const { formatDate } = await import("../time");
   return {
     ...(await resetaLetterhead()),
+    signatureSrc: await resetaSignature(),
     patientName: [session.firstName, session.lastName].filter(Boolean).join(" "),
     age: ageFromBirthDate(session.birthDate, todayManila()),
     sex: session.sex && session.sex !== "UNDISCLOSED" ? session.sex : null,
