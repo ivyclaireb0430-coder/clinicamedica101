@@ -134,8 +134,8 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
         <h2 className="font-semibold">✍️ Pirma ni Doc sa e-reseta</h2>
         <p className="muted">
           Picture ng pirma ni {doctor} sa puting papel (kuha sa phone, malapit at maliwanag). Kusa itong lilinisin: mawawala ang papel at anino, at matitira ang
-          tinta. Lalabas ito sa ibabaw ng pangalan ni Doc sa bawat online konsulta e-reseta, sa screen, sa print, at sa PDF. Ang reseta mula sa Reseta form ng
-          clinic ay pinipirmahan pa rin sa papel.
+          tinta. Lalabas ito sa ibabaw ng pangalan ni Doc sa bawat online konsulta e-reseta at sa Reseta form ng clinic (puwedeng i-off doon kung
+          pipirmahan sa papel), sa screen, sa print, at sa PDF.
         </p>
         <SignatureUpload current={signature} />
         <button className="btn">Save</button>

@@ -17,7 +17,7 @@ export type ResetaProps = {
   address?: string;
   /** Online konsulta e-reseta (default) or a clinic Rx printed from the Reseta form and signed by hand. */
   online?: boolean;
-  /** Doc's signature (transparent PNG data URL), printed above her name on the online e-reseta only. */
+  /** Doc's signature (transparent PNG data URL), printed above her name (online e-reseta, and the clinic Rx when Doc ticks e-pirma). */
   signatureSrc?: string;
   /** Extra instructions under the Rx lines, e.g. "Balik after 2 weeks". */
   notes?: string;
@@ -70,7 +70,7 @@ export function EReseta(p: ResetaProps) {
       {p.notes && <p className="mt-6 whitespace-pre-wrap pl-6 text-lg sm:pl-16 print:pl-10 print:text-lg">{p.notes}</p>}
       <div className="mt-auto flex justify-end pt-16 print:pt-8">
         <div className="w-64 text-center text-sm print:w-56">
-          {online && p.signatureSrc ? (
+          {p.signatureSrc ? (
             // Owner, Dec 16 2026: Doc's e-signature sits on the line, above her name.
             <div className="flex h-16 items-end justify-center">
               <img src={p.signatureSrc} alt={`Signature of ${p.doctorName}`} className="-mb-1 h-24 max-w-[11rem] object-contain object-bottom print:h-20" />
@@ -93,7 +93,7 @@ export function EReseta(p: ResetaProps) {
           Verify with the clinic{p.clinicPhone ? ` at ${p.clinicPhone}` : ""}.
         </p>
       ) : (
-        <p className="mt-6 text-xs text-slate-600">Valid only for the patient named and with the physician&apos;s signature.{p.reference ? ` Ref. ${p.reference}.` : ""}</p>
+        <p className="mt-6 text-xs text-slate-600">Valid only for the patient named{p.signatureSrc ? "" : " and with the physician\u2019s signature"}.{p.reference ? ` Ref. ${p.reference}.` : ""}</p>
       )}
     </div>
   );
