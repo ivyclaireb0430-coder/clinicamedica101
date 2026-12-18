@@ -78,6 +78,9 @@ export function renderOnlineReply(template: string, firstName: string | undefine
   return renderFallback(t, firstName, url);
 }
 
+/** Stands in for the konsulta link when the online konsulta happens in the Messenger chat (Owner, Dec 18 2026). */
+export const KONSULTA_IN_CHAT_HINT = "i-reply lang po ang ONLINE dito sa chat 😊";
+
 /** The line added to the face to face reply when online konsulta is open. */
 export const ONLINE_HINT = "💻 Hindi makapunta sa clinic? I-reply lang po ang \"online\" para sa online konsulta.";
 
@@ -174,9 +177,21 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
   const lead = conversation.lead;
   const firstName = lead.firstName === "Messenger user" ? undefined : lead.firstName;
 
-  // Owner, Dec 7 2026: a question about online konsulta gets the clean online reply (price + short link), not the AI.
   const { consultOpen } = await import("../consult/store");
   const konsultaOpen = await consultOpen().catch(() => false);
+
+  // Owner, Dec 18 2026: the online konsulta happens here in the chat: chat or video, details, GCash first, then the
+  // patient's messages go to Doc and Doc's answers come back here. A konsulta in progress takes every message.
+  const { messengerKonsultaReply } = await import("../consult/messenger");
+  const { plainTexts } = await import("../consult/messenger-flow");
+  const konsulta = await messengerKonsultaReply(conversation.id, { text: input.text }, { start: konsultaOpen && isOnlineInquiry(input.text) });
+  if (konsulta) {
+    const texts = plainTexts(konsulta);
+    for (const t of texts) await storeOutgoing(conversation.id, t, "BOT", {});
+    return { texts, aiStatus: "konsulta" };
+  }
+
+  // Owner, Dec 7 2026: a question about online konsulta gets the clean online reply (price + short link), not the AI.
   if (konsultaOpen && isOnlineInquiry(input.text)) {
     const { consultFees, peso } = await import("../consult/payment");
     const fees = await consultFees();
@@ -235,7 +250,9 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
       ? { count: await db.message.count({ where: { conversationId: conversation.id, direction: "OUT" } }) }
       : null;
   const bookUrl = await shortBookingUrl(conversation.id);
-  const konsultaUrl = konsultaOpen ? await shortKonsultaUrl(conversation.id) : null;
+  // When the konsulta happens in the chat, the offers say how to start it here instead of giving the link.
+  const inChat = konsultaOpen && (await (await import("../consult/messenger")).konsultaInMessenger());
+  const konsultaUrl = inChat ? KONSULTA_IN_CHAT_HINT : konsultaOpen ? await shortKonsultaUrl(conversation.id) : null;
   const links = { firstName, link: bookUrl, konsultaLink: konsultaUrl };
   const planInquiry = isPlanInquiry(input.text);
   let valueText: string | null = null;

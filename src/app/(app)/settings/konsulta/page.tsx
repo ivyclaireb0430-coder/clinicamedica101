@@ -14,7 +14,7 @@ import { consultFees, peso } from "@/lib/consult/payment";
 export default async function KonsultaSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   await requirePermission("settings:manage");
   const { saved, error } = await searchParams;
-  const keys = ["consultEnabled", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultVideoDefault", "consultDailyLimit", "consultUsage"] as const;
+  const keys = ["consultEnabled", "consultInMessenger", "consultDoctorName", "consultLicenseNo", "consultPtrNo", "consultS2No", "consultFeeNote", "consultMeetLink", "consultZoomLink", "consultVideoDefault", "consultDailyLimit", "consultUsage"] as const;
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
   const payKeys = ["consultFeeChatPhp", "consultFeeVideoPhp", "consultGcashName", "consultGcashNumber", "consultGcashQrKey", "consultPayFirst"] as const;
   const payValues = Object.fromEntries(await Promise.all(payKeys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof payKeys)[number], string>;
@@ -68,6 +68,14 @@ export default async function KonsultaSettingsPage({ searchParams }: { searchPar
       <form action={saveKonsultaSettings} className="card mb-4 space-y-3 text-sm">
         <label className="flex items-center gap-2 font-medium">
           <input type="checkbox" name="consultEnabled" value="1" defaultChecked={values.consultEnabled === "1"} /> Bukas ang online konsulta sa mga pasyente
+        </label>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="consultInMessenger" value="1" className="mt-1" defaultChecked={values.consultInMessenger !== "0"} />
+          <span>
+            <b>Sa Messenger mismo ang online konsulta.</b> Kapag nag-reply ang pasyente ng &quot;online&quot;, sa chat na siya pipili ng chat o video call, ibibigay ang
+            pangalan, mobile at kuwento, papayag sa Privacy Notice, at magbabayad sa GCash (screenshot o reference no.) bago magsimula. Lahat ng i-send niya pagkatapos ay
+            diretso sa Konsulta ni Doc, at ang sagot ni Doc ay makikita niya sa chat. Kapag naka-off, ang link sa /konsulta ang ipapadala.
+          </span>
         </label>
         <label className="flex items-start gap-2 rounded-lg bg-amber-50 p-2">
           <input type="checkbox" name="doctorConsent" className="mt-1" defaultChecked={values.consultEnabled === "1"} />

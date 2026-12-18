@@ -5,7 +5,8 @@ import { answerBotcake, botcakeKey } from "@/lib/messenger/botcake-reply";
 import { setSetting } from "@/lib/settings";
 
 // Botcake asks here for the AI's answer to a patient's message on the real Page (until Meta approves our app).
-const allow = createRateLimiter(20, 60 * 60 * 1000);
+// 60 an hour per chat: an online konsulta in Messenger is a real conversation with Doc (Owner, Dec 18 2026).
+const allow = createRateLimiter(60, 60 * 60 * 1000);
 
 async function readInput(req: Request): Promise<Record<string, unknown>> {
   const url = new URL(req.url);
@@ -55,7 +56,7 @@ async function handle(req: Request) {
 
   try {
     const { texts, aiStatus } = await answerBotcake(input);
-    await note(aiStatus === "ai" ? "ok" : `fallback:${aiStatus}`, req.method);
+    await note(aiStatus === "ai" || aiStatus === "konsulta" ? "ok" : `fallback:${aiStatus}`, req.method);
     return NextResponse.json(botcakeResponse(texts));
   } catch (err) {
     console.error("Botcake AI reply failed:", (err as Error).name);
