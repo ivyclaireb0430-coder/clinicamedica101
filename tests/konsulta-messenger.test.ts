@@ -206,3 +206,11 @@ describe("small talk", () => {
     expect(d.addForDoctor).not.toHaveBeenCalled();
   });
 });
+
+describe("the app stays", () => {
+  it("the first message also offers the CM Konsulta app link", () => {
+    const t = plainTexts(startKonsulta({ ...ctx, appUrl: "https://app.example/k/abc" }).replies).join("\n");
+    expect(t).toContain("CM Konsulta app");
+    expect(t).toContain("https://app.example/k/abc");
+  });
+});
