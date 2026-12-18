@@ -28,6 +28,8 @@ export type KonsultaCtx = {
   fees: { chat: number; video: number };
   privacyUrl: string;
   gcash: { name: string; number: string; qrUrl: string | null };
+  /** The CM Konsulta app / web page stays available (Owner, Dec 18 2026): offered as the other way to do the konsulta. */
+  appUrl?: string | null;
 };
 
 export type CreatedKonsulta = { sessionId: string; amount: number; emergency: boolean; videoTaken?: boolean };
@@ -120,7 +122,8 @@ export function chooseText(ctx: KonsultaCtx): OutMessage {
       `Puwede po ang online konsulta kay ${ctx.doctorName} dito mismo sa Messenger${name} 🩺 Hindi na kailangang mag-download o magbukas ng link.\n\n` +
       `💬 CHAT (${chat}): dito sa chat kayo magkukuwento, at dito rin sasagot si ${ctx.doctorName}, kasama ang e-reseta kung kailangan.\n` +
       `📹 VIDEO CALL (${peso(ctx.fees.video)}): tatawagan kayo ni ${ctx.doctorName} dito sa Messenger sa oras na pipiliin ninyo.\n\n` +
-      `💳 Sa GCash po ang bayad, bago magsimula ang konsulta.\n\nAlin po ang gusto ninyo? I-reply lang po ang CHAT o VIDEO.`,
+      `💳 Sa GCash po ang bayad, bago magsimula ang konsulta.\n\nAlin po ang gusto ninyo? I-reply lang po ang CHAT o VIDEO.` +
+      (ctx.appUrl ? `\n\n📲 Mas gusto po ba sa CM Konsulta app? Puwede rin po dito: ${ctx.appUrl}` : ""),
     quickReplies: [
       { title: `💬 Chat (${chat})`.slice(0, 20), payload: KONSULTA_PAYLOAD.CHAT },
       { title: `📹 Video (${peso(ctx.fees.video)})`.slice(0, 20), payload: KONSULTA_PAYLOAD.VIDEO },

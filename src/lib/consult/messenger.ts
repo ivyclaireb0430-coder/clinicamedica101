@@ -155,6 +155,7 @@ async function ctxFor(conversationId: string): Promise<{ ctx: KonsultaCtx; leadI
       fees: { chat: fees.chat, video: fees.video },
       privacyUrl: `${base}/privacy`,
       gcash: { name: gcash.name, number: gcash.number, qrUrl: gcash.hasQr && base ? `${base}/konsulta/gcash-qr` : null },
+      appUrl: await (await import("../messenger/botcake-reply")).shortKonsultaUrl(conversationId).catch(() => null),
     },
   };
 }
