@@ -81,9 +81,11 @@ export function EReseta(p: ResetaProps) {
           <div className="border-t border-slate-500 pt-1">
             <p className="font-semibold">{p.doctorName}</p>
           </div>
-          <div className="text-xs leading-snug">
+          {/* Owner, Dec 18 2026: gold clover (background removed) to the right of the PRC and PTR numbers. */}
+          <div className="relative inline-block text-xs leading-snug">
             <p>PRC License No. {p.licenseNo || "________"}</p>
             <p>PTR No. {p.ptrNo || "________"}</p>
+            <img src="/brand/gold-clover.png" alt="" aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 ml-2 h-10 w-auto max-w-none -translate-y-1/2 print:h-9" />
           </div>
         </div>
       </div>
