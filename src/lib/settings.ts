@@ -97,6 +97,7 @@ export const SETTING_DEFAULTS = {
   consultGcashQrKey: "", // encrypted upload of the clinic's GCash QR image (storage key)
   consultGcashQrMime: "",
   consultPayFirst: "1", // Owner, Nov 29 2026: free AI chat first, then GCash; Doc reviews only after the payment is confirmed. "0" = Doc can reply unpaid, flagged
+  consultInMessenger: "1", // Owner, Dec 18 2026: the online konsulta happens in the Messenger chat (chat or video, GCash first). "0" = send the /konsulta link instead
   consultDailyLimit: "300", // max AI calls per day for online konsulta (cost cap)
   consultUsage: "", // "YYYY-MM-DD:count"
   lastConsultNotifyAt: "",

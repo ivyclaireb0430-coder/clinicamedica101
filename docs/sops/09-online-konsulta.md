@@ -76,3 +76,19 @@ mismo ang nagbibigay ng assessment at reseta, at walang makikita ang pasyente ha
 
 - **Video call (live na usap kay Doc), dapat payag silang dalawa:** mag-aalok si Doc ng hanggang 3 **bakanteng oras** mula sa clinic schedule (Settings → Schedule). Wala nang oras na may face-to-face na pasyente, Google Calendar event, o ibang video call. Naka-hold ang mga inalok na oras sa Calendar habang naghihintay. Ite-text ang pasyente para pumili sa konsulta page niya, o sabihin kung kailan siya puwede (ie-email si Doc para mag-alok ulit). Kapag pumili ang pasyente, saka lang ito mabo-book sa Calendar, hihingin ang video call fee, ite-text ang petsa at oras, at may paalala mga 1 oras bago ang call. Kapag na-cancel, sinasabihan din ang pasyente.
 - **Chat lang (walang live na usap):** sasagot si Doc, kasama ang e-reseta kung kailangan, sa loob ng **N oras ng clinic** (Settings → Online konsulta → Oras ng sagot, default 7) mula sa pag-confirm ng bayad, o mula sa pagtatapos ng video call. Nakikita ng pasyente ang eksaktong petsa at oras sa konsulta page, at ite-text siya kapag na-confirm ang bayad. Sa "Online konsulta" queue, may ⏰ badge ang bawat konsulta, pula kapag lampas na.
+
+## Online konsulta sa Messenger (mula Dec 18, 2026)
+
+Naka-on bilang default: **More → Online konsulta settings → Sa Messenger mismo ang online konsulta**. Kapag naka-off, ang /konsulta link ang ipapadala gaya ng dati.
+
+1. Kapag nag-reply ang pasyente ng **ONLINE** (o nagtanong ng online, video call, malayo, atbp.), sa chat na siya pipili: **CHAT** (₱500) o **VIDEO** (₱1,000).
+2. **VIDEO:** ipapakita ang hanggang 4 na bakanteng oras ni Doc (Settings → Schedule). Ire-reply ng pasyente ang numero; naka-hold agad ito sa Calendar. Kapag **IBA**, si Doc ang mag-aalok ng oras.
+3. Hihingin ang buong pangalan at mobile (kung wala pa), ang maikling kuwento, at ang pahintulot sa Privacy Notice (**OO**).
+4. **Bayad muna:** ipapadala ang GCash number, pangalan at QR. Hangga't walang screenshot o reference no., paalala sa bayad lang ang sagot ng chat.
+5. Pagka-send ng proof, makikita ito sa **Billing → Konsulta GCash** gaya ng dati. I-confirm o "Hindi makita".
+6. Lahat ng i-send ng pasyente pagkatapos ay diretso sa **Konsulta** ni Doc (bilang "Dagdag"). Ang "ok po" at "salamat" ay hindi na nagfa-flag kay Doc.
+7. Ang tanong ni Doc, ang kumpirmasyon ng bayad, at ang **Sagot ni Doc** (kasama ang e-reseta link) ay lalabas sa chat ng pasyente.
+   - **Habang Botcake pa ang sumasagot sa Page:** hindi kayang mag-send ng app nang kusa sa Messenger. Lalabas ang mga ito sa susunod na message ng pasyente, at may text/email sa pasyente na nagsasabing "mag-reply lang po ng OK sa chat namin" para mabasa.
+   - **Kapag aprubado na ang Meta app:** kusa na itong ipapadala sa Messenger (sa loob ng 24 oras mula sa huling message ng pasyente).
+8. Video call: sa oras na napili, tawagan ang pasyente mula sa Page (gaya ng **Messenger video call** sa itaas).
+9. Puwedeng mag-send ang pasyente ng **huwag na** bago magbayad para itigil. Kapag isinara ni Doc ang konsulta, babalik sa karaniwang sagot ang chat.

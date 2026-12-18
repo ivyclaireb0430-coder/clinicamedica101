@@ -37,6 +37,8 @@ export type BotContext = {
   /** Online konsulta with the doctor's AI assistant. When set, the menu offers it. */
   consultUrl?: string | null;
   doctorName?: string;
+  /** Owner, Dec 18 2026: the konsulta happens here in the chat, so offer to start it instead of sending the link. */
+  konsultaInChat?: boolean;
 };
 
 export type BotDeps = {
@@ -76,6 +78,17 @@ export function menu(ctx: Pick<BotContext, "consultUrl">): QuickReply[] {
 
 export function consultReply(ctx: BotContext): BotResult {
   const doctor = ctx.doctorName || "ang doktor";
+  if (ctx.konsultaInChat) {
+    return {
+      replies: [
+        {
+          text: `Puwede rin po kayong mag-online konsulta kay ${doctor} dito mismo sa Messenger, chat o video call. Pindutin lang po ang "Online konsulta" o i-reply ang ONLINE. 🩺`,
+          quickReplies: [{ title: "🩺 Online konsulta", payload: "MENU_CONSULT" }, ...BACK_TO_MENU],
+        },
+      ],
+      state: IDLE,
+    };
+  }
   return {
     replies: [
       {

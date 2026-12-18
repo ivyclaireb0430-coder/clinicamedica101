@@ -11,13 +11,14 @@ import { aiApiKey, aiEnabled, loadClinicFacts, loadHistory, loadStyleExamples, r
 import { bookingToken, bookingUrl } from "./booking-link";
 
 /** "Online konsulta" in the menu when it is open, with a signed link that ties the konsulta to this chat's lead. */
-async function konsultaLink(conversationId: string): Promise<{ consultUrl?: string; doctorName?: string }> {
+async function konsultaLink(conversationId: string): Promise<{ consultUrl?: string; doctorName?: string; konsultaInChat?: boolean }> {
   const base = process.env.APP_URL?.replace(/\/$/, "");
   const token = bookingToken(conversationId);
   // Imported here: the konsulta store imports the outreach code, which imports this file.
   const { consultDoctorName, consultOpen } = await import("../consult/store");
   if (!base || !token || !(await consultOpen().catch(() => false))) return {};
-  return { consultUrl: `${base}/konsulta?m=${encodeURIComponent(token)}`, doctorName: await consultDoctorName() };
+  const { konsultaInMessenger } = await import("../consult/messenger");
+  return { consultUrl: `${base}/konsulta?m=${encodeURIComponent(token)}`, doctorName: await consultDoctorName(), konsultaInChat: await konsultaInMessenger() };
 }
 import { handleMessage, parseState, type BotDeps, type FlowState, type Slot } from "./bot";
 
@@ -29,7 +30,14 @@ export type MessagingEvent = {
   sender: { id: string };
   recipient: { id: string };
   timestamp?: number;
-  message?: { mid?: string; text?: string; is_echo?: boolean; app_id?: number; quick_reply?: { payload?: string } };
+  message?: {
+    mid?: string;
+    text?: string;
+    is_echo?: boolean;
+    app_id?: number;
+    quick_reply?: { payload?: string };
+    attachments?: { type?: string; payload?: { url?: string } }[];
+  };
   postback?: { payload?: string; title?: string; referral?: { ref?: string } };
   referral?: { ref?: string };
 };
@@ -134,17 +142,19 @@ export async function handleEvent(event: MessagingEvent, opts: { observeOnly?: b
   const ref = event.referral?.ref ?? event.postback?.referral?.ref;
   const payload = msg?.quick_reply?.payload ?? event.postback?.payload;
   const text = msg?.text;
-  if (!text && !payload && !ref) return; // stickers, reads, deliveries
+  // A picture (GCash receipt or lab results) counts only for an online konsulta in this chat.
+  const imageUrl = msg?.attachments?.find((a) => a.type === "image" && a.payload?.url)?.payload?.url;
+  if (!text && !payload && !ref && !imageUrl) return; // stickers, reads, deliveries
 
   const { conversation, isNew } = await findOrCreateConversation(psid, ref);
   const now = new Date();
-  if (text || payload) {
+  if (text || payload || imageUrl) {
     await db.message.create({
       data: {
         conversationId: conversation.id,
         direction: "IN",
         sender: "PATIENT",
-        textEnc: encrypt(text ?? event.postback?.title ?? payload ?? ""),
+        textEnc: encrypt(text ?? event.postback?.title ?? payload ?? (imageUrl ? "[picture]" : "")),
         mid: msg?.mid ?? null,
       },
     });
@@ -157,6 +167,18 @@ export async function handleEvent(event: MessagingEvent, opts: { observeOnly?: b
 
   if (opts.observeOnly) return;
   if ((await getSetting("automationEnabled")) !== "1" || conversation.automationPaused) return;
+
+  // Owner, Dec 18 2026: the online konsulta happens in this chat (chat or video, details, GCash first, then Doc).
+  // Imported here: the konsulta store imports the outreach code, which imports this file.
+  const { messengerKonsultaReply } = await import("../consult/messenger");
+  const { isOnlineInquiry } = await import("./botcake-reply");
+  const startKonsulta = payload === "MENU_CONSULT" || (!payload && Boolean(text) && isOnlineInquiry(text!));
+  const konsulta = await messengerKonsultaReply(conversation.id, { text, payload, imageUrl }, { start: startKonsulta });
+  if (konsulta) {
+    await sendBotReplies(conversation.id, psid, konsulta);
+    return;
+  }
+  if (!text && !payload && !ref) return; // a picture outside a konsulta: the doctor sees it in the Page inbox
 
   const lead = conversation.lead;
   const upcoming = await db.appointment.findFirst({

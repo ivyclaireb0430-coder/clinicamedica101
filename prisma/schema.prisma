@@ -240,6 +240,7 @@ model Conversation {
   unread            Int       @default(0)
   viaBotcake        Boolean   @default(false) // answered through Botcake (real Page) until Meta approves our app: replies from the app can't reach it
   bookCode          String?   @unique // short booking link /b/<code> for plain-text chats (Owner, Dec 7 2026: the long link looked messy)
+  konsultaState     String? // JSON: the online konsulta in Messenger (chat or video, details, GCash, then the chat with Doc)
   createdAt         DateTime  @default(now())
 
   messages          Message[]
@@ -676,6 +677,9 @@ model ConsultSession {
   videoNoteEnc    String?   // encrypted: the patient's note when none of the times work ("puwede ako sa…")
   videoUrlEnc     String?   // encrypted video call link
   messengerNameEnc String?  // encrypted: the patient's name in Messenger, so Doc finds them for the video call (Owner, Dec 8 2026)
+  // Online konsulta inside Messenger (Owner, Dec 18 2026): what this chat has already been shown, and the last "naipasa kay Doc"
+  messengerSyncAt DateTime? // Doc's answers, questions and payment updates after this time are not yet shown in the Messenger chat
+  messengerAckAt  DateTime?
   videoKind       String?   // MEET | ZOOM | JITSI | OTHER | MESSENGER (Doc calls the patient from the clinic's Facebook Page); null = a link call saved before this field
   reviewedById    String?
   submittedAt     DateTime?

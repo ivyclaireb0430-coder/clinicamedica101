@@ -335,10 +335,32 @@ export async function notifyPatientConsult(sessionId: string, kind: PatientNotic
   const s = await db.consultSession.findUniqueOrThrow({
     where: { id: sessionId },
     include: {
-      lead: { select: { conversation: { select: { id: true, psid: true, lastUserMessageAt: true } } } },
+      lead: { select: { conversation: { select: { id: true, psid: true, lastUserMessageAt: true, viaBotcake: true, konsultaState: true } } } },
       payments: { select: { kind: true, status: true, reviewedAt: true } },
     },
   });
+  const convo = s.lead?.conversation ?? null;
+  const { chatHoldsSession } = await import("./messenger");
+  const inChat = s.channel === "MESSENGER" && chatHoldsSession(convo?.konsultaState, sessionId);
+  // Owner, Dec 18 2026: a konsulta held in Messenger gets Doc's answer, questions and payment news in the chat itself,
+  // when the app can message the chat (its own Messenger connection, within Meta's 24-hour window).
+  if (inChat && convo && !convo.viaBotcake) {
+    const { withinWindow, sendText } = await import("../messenger/meta");
+    if (withinWindow(convo.lastUserMessageAt)) {
+      const { pendingMessengerUpdates } = await import("./messenger");
+      const { storeOutgoing } = await import("../messenger/handler");
+      const texts = await pendingMessengerUpdates(sessionId);
+      let ok = texts.length > 0;
+      for (const text of texts) {
+        const r = await sendText(convo.psid, { text });
+        await storeOutgoing(convo.id, text, "BOT", r);
+        if (r.error) ok = false;
+      }
+      if (ok) return { channel: "MESSENGER", ok: true };
+      // Not delivered: show it again on the patient's next message, and fall back to text or email below.
+      if (texts.length) await db.consultSession.update({ where: { id: sessionId }, data: { messengerSyncAt: s.messengerSyncAt } });
+    }
+  }
   const doctor = await consultDoctorName();
   const { replyClockStart, replyDueFrom, replyTiming } = await import("./schedule");
   const { payFirst } = await import("./payment");
@@ -348,8 +370,12 @@ export async function notifyPatientConsult(sessionId: string, kind: PatientNotic
     replyDue = start ? replyDueFrom(start, await replyTiming()) : null;
   }
   const minutes = s.videoAt && s.videoEndAt ? Math.round((s.videoEndAt.getTime() - s.videoAt.getTime()) / 60_000) : await videoCallMinutes();
-  const { text, subject } = patientNoticeText(kind, s, doctor, { minutes, replyDue });
-  return sendToContact({ firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: s.lead?.conversation ?? null }, text, { subject });
+  const notice = patientNoticeText(kind, s, doctor, { minutes, replyDue });
+  // A Messenger konsulta: the patient can also read it in the chat, by sending any message there.
+  const text = inChat && ["reply", "question", "paid"].includes(kind)
+    ? `${notice.text} Mababasa rin po ninyo ito sa Messenger: mag-reply lang po ng OK sa chat namin.`
+    : notice.text;
+  return sendToContact({ firstName: s.firstName, email: s.email, mobile: s.mobile, conversation: convo }, text, { subject: notice.subject });
 }
 
 /** Email Doc that the patient answered her video call offer. A link only, no patient details. */

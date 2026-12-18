@@ -39,6 +39,11 @@ on under More → Online konsulta settings (with the doctor's consent confirmed)
   are saved only on "Tandaan" and never include medicines or doses. After sending an edited reply the doctor can teach
   the AI from the difference between its draft and her final message.
 - Messenger: when the konsulta is open, the menu gets "Online konsulta" and health questions get a button to it.
+- **Konsulta inside Messenger** (default on, Settings → Online konsulta): "online" in the chat starts it there. The patient picks chat or
+  video (and a video time from Doc's open slots), gives name, mobile, concern and consent, and pays in GCash (screenshot or reference no.)
+  before it starts. Then their messages go to Doc's konsulta queue, and Doc's questions, the payment confirmation and her answer with the
+  e-reseta link come back in the chat (`src/lib/consult/messenger-flow.ts`, `src/lib/consult/messenger.ts`). Through Botcake the app can't
+  message first, so these show on the patient's next message (and a text/email tells them to reply in the chat).
 - Chats, summaries, replies, e-reseta and uploads are encrypted, audit-logged, and included in privacy export and erasure.
   Daily AI cap in settings. SOP: [docs/sops/09-online-konsulta.md](docs/sops/09-online-konsulta.md).
 
