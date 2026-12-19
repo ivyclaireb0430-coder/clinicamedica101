@@ -12,7 +12,7 @@ import { OLD_FALLBACK_TEXTS, SETTING_DEFAULTS } from "../settings";
 import { handoffText as handoffFromScript } from "./bot";
 import { botcakeConversationId, type BotcakeInput } from "./botcake";
 import { consultFeeLabel, isPlanInquiry, nextOpenTimes, VALUE_REPLY_MARK, valueReply, waitingAck } from "./convert";
-import { guideStage, guideTexts, readChoice } from "./guide";
+import { guideStage, guideTexts, isChoiceKeyword, readChoice } from "./guide";
 
 /** The key Botcake must send; blank when the Botcake connection is off. */
 export async function botcakeKey(): Promise<string | null> {
@@ -204,6 +204,15 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
     await storeOutgoing(conversation.id, text, "BOT", {});
     return { texts: [text], aiStatus: "online_reply" };
   }
+  // Owner, Dec 19 2026: the MAKATI / ONLINE answer gets the guided link reply for free; only the rest goes to the AI.
+  if ((await getSetting("aiKeywordFirst")) !== "0" && (await getSetting("guideEnabled")) !== "0") {
+    const keyword = await guidedReply(conversation.id, input.text, firstName, konsultaOpen, now, { choiceOnly: true });
+    if (keyword) {
+      for (const t of keyword) await storeOutgoing(conversation.id, t, "BOT", {});
+      return { texts: keyword, aiStatus: "keyword" };
+    }
+  }
+
   let decision: AiDecision | null = null;
   let aiStatus = "ai_off";
   if (await aiEnabled()) {
@@ -286,7 +295,14 @@ export async function answerBotcake(input: BotcakeInput): Promise<{ texts: strin
 }
 
 /** The guided chat's next replies for this conversation, or null when it is done or can't help. */
-async function guidedReply(conversationId: string, text: string, firstName: string | undefined, konsultaOpen: boolean, now: Date): Promise<string[] | null> {
+async function guidedReply(
+  conversationId: string,
+  text: string,
+  firstName: string | undefined,
+  konsultaOpen: boolean,
+  now: Date,
+  opts: { choiceOnly?: boolean } = {},
+): Promise<string[] | null> {
   const messages = await db.message.findMany({
     where: { conversationId },
     orderBy: { createdAt: "desc" },
@@ -296,6 +312,10 @@ async function guidedReply(conversationId: string, text: string, firstName: stri
   const out = messages.filter((m) => m.direction === "OUT").map((m) => decrypt(m.textEnc));
   const patientText = messages.filter((m) => m.direction === "IN").map((m) => decrypt(m.textEnc)).join("\n");
   let stage = guideStage(out);
+  if (opts.choiceOnly) {
+    if (stage === "done" || !isChoiceKeyword(stage, text)) return null;
+    stage = "choose";
+  }
   // A chat that already had several replies before the guided chat existed skips the greeting.
   if (stage === "greet" && out.length >= 3) stage = "taste";
   // A Botcake keyword reply (sent by Botcake, so not stored here) already asked MAKATI or ONLINE: answer the choice.

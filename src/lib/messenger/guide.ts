@@ -81,6 +81,19 @@ export function readChoice(text: string): "makati" | "online" | null {
   return null;
 }
 
+/** Just the word MAKATI or ONLINE (with "po", punctuation or an emoji), as the guided question and Botcake keyword replies ask. */
+const CHOICE_WORD = /^\s*(makati|online)(\s+(po|na lang|na lang po|nalang|po sana))?[\s.!😊🙏👍]*$/i;
+
+/**
+ * Owner, Dec 19 2026: the answer to "MAKATI o ONLINE?" gets its link reply for free, without the AI. Only when the
+ * guided question was asked in this chat (stage "choose") or the message is just the word; anything longer that a
+ * lead writes still goes to the AI. Pure, for tests.
+ */
+export function isChoiceKeyword(stage: GuideStage, text: string): boolean {
+  if (isConsultEmergency(text) || !readChoice(text)) return false;
+  return stage === "choose" || CHOICE_WORD.test(text);
+}
+
 export type GuideInput = {
   stage: GuideStage;
   text: string;

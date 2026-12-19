@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUIDE_MARK, guideStage, guideTexts, pickFacts, readChoice, type GuideInput } from "../src/lib/messenger/guide";
+import { GUIDE_MARK, guideStage, isChoiceKeyword, guideTexts, pickFacts, readChoice, type GuideInput } from "../src/lib/messenger/guide";
 
 const base: GuideInput = {
   stage: "greet",
@@ -100,5 +100,23 @@ describe("guided chat in Doc's voice (owner, Dec 10 2026)", () => {
 describe("asthma patikim (owner, Dec 10 2026)", () => {
   it("gives the asthma fact", () => {
     expect(pickFacts("asawa ko po may asma, pabalik balik lang")[0]).toContain("asthma");
+  });
+});
+
+describe("isChoiceKeyword (free MAKATI / ONLINE reply, Dec 19 2026)", () => {
+  it("answers just the word, at any step", () => {
+    expect(isChoiceKeyword("greet", "MAKATI")).toBe(true);
+    expect(isChoiceKeyword("taste", "online po 😊")).toBe(true);
+  });
+  it("answers any choice once the guided question was asked", () => {
+    expect(isChoiceKeyword("choose", "malayo po ako, online na lang")).toBe(true);
+  });
+  it("leaves longer messages to the AI before the question was asked", () => {
+    expect(isChoiceKeyword("greet", "may clinic po ba kayo sa QC?")).toBe(false);
+    expect(isChoiceKeyword("taste", "pwede po ba pumunta bukas, masakit ulo ko")).toBe(false);
+  });
+  it("never for no choice or an emergency", () => {
+    expect(isChoiceKeyword("choose", "salamat po")).toBe(false);
+    expect(isChoiceKeyword("choose", "hirap po huminga, online po")).toBe(false);
   });
 });

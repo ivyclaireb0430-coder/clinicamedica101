@@ -27,6 +27,13 @@ export const SETTING_DEFAULTS = {
   aiApiKeyEnc: "",
   metaCredsEnc: "", // Facebook keys entered in Settings (encrypted JSON); clinic.env values win // Anthropic API key entered in Settings (encrypted); ANTHROPIC_API_KEY on the server wins
   aiHealthInquiries: "1", // AI also answers health inquiries (no medical advice; invites to book). Owner asked for this, Nov 17 2026.
+  // Owner, Dec 19 2026: ₱0.50 per AI reply was too much for the volume of inquiries. Haiku 5.5 costs about 1/40 of Opus.
+  // Stays on Opus until the owner compares sample replies (Settings → Messenger → Ikumpara) and picks Haiku there,
+  // because replies that sound like a real person are what build trust with leads.
+  aiModel: "claude-opus-5-5",
+  // Owner, Dec 19 2026: the MAKATI / ONLINE answer to the guided question gets its link reply for free, without the AI.
+  // Everything a lead tells or asks still goes to the AI, so the chat keeps sounding like a person.
+  aiKeywordFirst: "1",
   aiDailyLimit: "100", // max AI replies per day (cost cap); over the cap, the scripted bot hands off to staff
   aiUsage: "", // "YYYY-MM-DD:count"
   // Sent through Botcake when the AI can't answer (daily limit, no credits, error). {first_name} and {link} (booking calendar) are filled in.
