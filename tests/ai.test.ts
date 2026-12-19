@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { decideAiReply, factsText, isEmergency, mentionsHealth, prepareHistory, redact, replyProblems, type ClinicFacts } from "@/lib/messenger/ai";
+import { buildUserContent, buildUserParts, decideAiReply, factsText, messengerModel, replyCostPhp, isEmergency, mentionsHealth, prepareHistory, redact, replyProblems, type ClinicFacts } from "@/lib/messenger/ai";
 import { handleMessage, type BotContext, type BotDeps } from "@/lib/messenger/bot";
 import { SETTING_DEFAULTS as S } from "@/lib/settings";
 import { SCRIPTS } from "../prisma/seed-data";
@@ -206,5 +206,30 @@ describe("AI identity rules", () => {
     const { SYSTEM_PROMPT } = await import("@/lib/messenger/ai");
     expect(SYSTEM_PROMPT).toMatch(/never claim to be a human/);
     expect(SYSTEM_PROMPT).toMatch(/sincerely asks whether they are talking to a real person/);
+  });
+});
+
+describe("cheaper AI replies (Dec 19 2026)", () => {
+  it("puts the facts and examples in the cached part, the chat in the other", () => {
+    const { shared, chat } = buildUserParts("Clinic: X", [{ from: "patient", text: "magkano po?" }], "Ana", [{ question: "hi", reply: "Hello po" }]);
+    expect(shared).toContain("<clinic_facts>");
+    expect(shared).toContain("<style_examples>");
+    expect(shared).not.toContain("magkano");
+    expect(chat).toContain("magkano po?");
+    expect(chat).toContain("Ana");
+    expect(buildUserContent("Clinic: X", [{ from: "patient", text: "magkano po?" }], "Ana")).toContain("magkano po?");
+  });
+  it("keeps Opus until the owner picks another model, and ignores unknown ones", () => {
+    expect(messengerModel("")).toBe("claude-opus-5-5");
+    expect(messengerModel("gpt-x")).toBe("claude-opus-5-5");
+    expect(messengerModel("claude-haiku-5-5")).toBe("claude-haiku-5-5");
+  });
+  it("estimates a Haiku reply at a small fraction of an Opus reply", () => {
+    const usage = { input_tokens: 300, output_tokens: 400, cache_read_input_tokens: 6000, cache_creation_input_tokens: 0 };
+    const haiku = replyCostPhp("claude-haiku-5-5", usage)!;
+    const opus = replyCostPhp("claude-opus-5-5", usage)!;
+    expect(haiku).toBeLessThan(0.05);
+    expect(opus / haiku).toBeGreaterThan(30);
+    expect(replyCostPhp("unknown", usage)).toBeNull();
   });
 });

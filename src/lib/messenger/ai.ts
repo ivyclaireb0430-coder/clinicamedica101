@@ -1,6 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import * as z from "zod/v4";
+import { DEFAULT_MESSENGER_MODEL, messengerModel } from "./ai-models";
+
+export { DEFAULT_MESSENGER_MODEL, MESSENGER_AI_MODELS, messengerModel } from "./ai-models";
 
 // AI replies for Messenger inquiries (ads, general questions). Used only for free text the scripted bot
 // can't match. Safety rules, enforced in code and not only in the prompt:
@@ -29,6 +32,36 @@ const DecisionSchema = z.object({
 });
 
 export const DEFAULT_AI_MODEL = "claude-opus-5-5";
+
+/** US$ per million tokens (Claude API list prices, Dec 2026): input, output, cache read, 5-minute cache write. */
+const PRICES: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+};
+/** Rough peso rate for the cost estimate in Settings (not for billing). */
+export const PHP_PER_USD = 58;
+
+export type AiUsage = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+
+/** Estimated cost of one reply in pesos, from the API's token counts. Pure, for tests. */
+export function replyCostPhp(model: string, u: AiUsage): number | null {
+  const p = PRICES[model];
+  if (!p) return null;
+  const usd =
+    (u.input_tokens * p.input + u.output_tokens * p.output + (u.cache_read_input_tokens ?? 0) * p.cacheRead + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite) /
+    1_000_000;
+  return usd * PHP_PER_USD;
+}
+
+async function savedMessengerModel(): Promise<string> {
+  try {
+    const { getSetting } = await import("../settings");
+    return messengerModel(await getSetting("aiModel"));
+  } catch {
+    return DEFAULT_MESSENGER_MODEL;
+  }
+}
 
 export function aiConfigured(env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(env.ANTHROPIC_API_KEY);
@@ -203,10 +236,22 @@ export function examplesText(examples: StyleExample[]): string {
   return examples.map((e) => `${e.question ? `Patient: ${e.question}\n` : ""}Clinic: ${e.reply}`).join("\n---\n");
 }
 
-export function buildUserContent(facts: string, history: HistoryLine[], firstName?: string, examples: StyleExample[] = []): string {
+/**
+ * The user turn in two parts. `shared` (style examples + clinic facts) is the same for every chat, so it is cached
+ * with the system prompt and billed at the cache-read price; `chat` (name + conversation) changes every time.
+ */
+export function buildUserParts(facts: string, history: HistoryLine[], firstName?: string, examples: StyleExample[] = []): { shared: string; chat: string } {
   const convo = history.map((l) => `${l.from === "patient" ? "Patient" : "Clinic"}: ${l.text}`).join("\n");
   const style = examples.length ? `<style_examples>\n${examplesText(examples)}\n</style_examples>\n\n` : "";
-  return `${style}<clinic_facts>\n${facts}\n</clinic_facts>\n\n${firstName ? `Patient's first name: ${firstName}\n\n` : ""}<conversation>\n${convo}\n</conversation>\n\nReply to the patient's last message.`;
+  return {
+    shared: `${style}<clinic_facts>\n${facts}\n</clinic_facts>`,
+    chat: `${firstName ? `Patient's first name: ${firstName}\n\n` : ""}<conversation>\n${convo}\n</conversation>\n\nReply to the patient's last message.`,
+  };
+}
+
+export function buildUserContent(facts: string, history: HistoryLine[], firstName?: string, examples: StyleExample[] = []): string {
+  const { shared, chat } = buildUserParts(facts, history, firstName, examples);
+  return `${shared}\n\n${chat}`;
 }
 
 let client: { key: string; client: Anthropic } | null = null;
@@ -230,17 +275,31 @@ export async function generateAiDecision(input: {
   apiKey?: string | null;
   /** Told why no decision came back (for the status line in Settings). Never gets patient text. */
   onFail?: (reason: string) => void;
+  /** Told the model and token counts of the call (for the cost preview in Settings). */
+  onUsage?: (model: string, usage: AiUsage) => void;
 }): Promise<AiDecision | null> {
   const apiKey = input.apiKey || process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return null;
   try {
+    const { shared, chat } = buildUserParts(input.facts, input.history, input.firstName, input.examples);
+    const model = input.model || (await savedMessengerModel());
     const response = await getClient(apiKey).messages.parse({
-      model: input.model || process.env.ANTHROPIC_MODEL || DEFAULT_AI_MODEL,
+      model,
       max_tokens: 4000,
       output_config: { effort: "low", format: zodOutputFormat(DecisionSchema) },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: buildUserContent(input.facts, input.history, input.firstName, input.examples) }],
+      messages: [
+        {
+          role: "user",
+          content: [
+            // Cached too (Dec 19 2026): the facts and examples were most of each request's cost.
+            { type: "text", text: shared, cache_control: { type: "ephemeral" } },
+            { type: "text", text: chat },
+          ],
+        },
+      ],
     });
+    input.onUsage?.(model, response.usage);
     // A safety refusal or a cut-off answer goes to staff instead.
     if (response.stop_reason !== "end_turn" || !response.parsed_output) {
       input.onFail?.(`stop:${response.stop_reason}`);

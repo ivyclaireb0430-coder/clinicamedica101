@@ -6,7 +6,7 @@ import { googleConfigured } from "@/lib/google";
 import { loadSmtp } from "@/lib/email";
 import { BackLink, PageHeader } from "@/components/ui";
 import { saveCommentSettings, saveFacebookKeys, saveAiApiKey, saveAiSettings, resubscribeWebhooks, saveMessengerSettings, setBotcakeLink, saveAiFallbackText, saveOnlineReplyText, saveConvertTexts, setupReminderTemplate } from "../actions";
-import { aiConfigured } from "@/lib/messenger/ai";
+import { aiConfigured, MESSENGER_AI_MODELS, messengerModel } from "@/lib/messenger/ai";
 import { aiApiKey, aiUsageToday } from "@/lib/messenger/ai-context";
 import { AiTester } from "./AiTester";
 import { botcakeKey, fallbackTemplate } from "@/lib/messenger/botcake-reply";
@@ -26,7 +26,9 @@ export default async function MessengerSettings({ searchParams }: { searchParams
   const [automation, reminders, sms, noShowHours, template] = await Promise.all([
     getSetting("automationEnabled"), getSetting("remindersEnabled"), getSetting("smsEnabled"), getSetting("autoNoShowHours"), getSetting("utilityTemplateName"),
   ]);
-  const [aiOn, aiHealth, aiLimit, aiUsed] = await Promise.all([getSetting("aiRepliesEnabled"), getSetting("aiHealthInquiries"), getSetting("aiDailyLimit"), aiUsageToday()]);
+  const [aiOn, aiHealth, aiLimit, aiUsed, aiModel, aiKeywordFirst] = await Promise.all([
+    getSetting("aiRepliesEnabled"), getSetting("aiHealthInquiries"), getSetting("aiDailyLimit"), aiUsageToday(), getSetting("aiModel"), getSetting("aiKeywordFirst"),
+  ]);
   const aiLastError = parseAiError(await getSetting("aiLastError"));
   const [commentOn, commentPrivate, commentPublic] = await Promise.all([getSetting("commentRepliesEnabled"), getSetting("commentPrivateText"), getSetting("commentPublicText")]);
   const fbFromServer = fieldsFromServer();
@@ -166,6 +168,18 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               <label className="label" htmlFor="aiDailyLimit">Max AI replies bawat araw</label>
               <input id="aiDailyLimit" name="aiDailyLimit" type="number" min={0} max={5000} className="input w-28" defaultValue={aiLimit} />
             </div>
+            <div>
+              <label className="label" htmlFor="aiModel">AI model</label>
+              <select id="aiModel" name="aiModel" className="input" defaultValue={messengerModel(aiModel)}>
+                {MESSENGER_AI_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
+                ))}
+              </select>
+            </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="aiKeywordFirst" defaultChecked={aiKeywordFirst !== "0"} /> Libreng sagot (walang AI) kapag MAKATI o ONLINE
+              lang ang reply ng lead: diretso nang ipapadala ang link
+            </label>
             <button className="btn">Save</button>
           </form>
           <p>
@@ -183,7 +197,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
           </p>
           {aiReady && (
             <div className="border-t border-slate-100 pt-3">
-              <h3 className="mb-2 font-semibold">Subukan muna</h3>
+              <h3 className="mb-2 font-semibold">Subukan muna at ikumpara ang mga model</h3>
               <AiTester />
             </div>
           )}

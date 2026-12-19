@@ -94,7 +94,8 @@ export async function loadHistory(conversationId: string, take = 8): Promise<His
   return rows.reverse().map((m) => ({ from: m.direction === "IN" ? "patient" : "clinic", text: decrypt(m.textEnc) }));
 }
 
-const MAX_STYLE_EXAMPLES = 25;
+// Dec 19 2026: the examples are cached now, so more of them cost little and help the AI sound like the clinic team.
+const MAX_STYLE_EXAMPLES = 40;
 
 /** Owner-approved past replies, newest first, for the AI to copy the clinic's tone. */
 export async function loadStyleExamples(): Promise<StyleExample[]> {

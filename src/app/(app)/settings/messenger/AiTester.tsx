@@ -2,9 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { testAiReply, type AiTestResult } from "../actions";
+import { MESSENGER_AI_MODELS } from "@/lib/messenger/ai-models";
 
 const SAMPLES = [
   "Hi po, magkano consultation?",
+  "9 years na po ako nagda-dialysis, pwede pa po ba gumaling? malayo po ako at kulang budget",
+  "Diabetic po ako, ang taas pa rin ng sugar ko kahit may maintenance",
+  "Magkano po ang treatment? Ilang session po?",
   "Saan po kayo located? May parking?",
   "Interested po ako sa vector scan promo",
   "Pwede po ba mag pa-sched this Saturday?",
@@ -36,14 +40,28 @@ export function AiTester() {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap gap-3">
+          {MESSENGER_AI_MODELS.map((m) => (
+            <label key={m.id} className="flex items-center gap-1 text-xs">
+              <input type="checkbox" name="models" value={m.id} defaultChecked={m.id !== "claude-sonnet-5-5"} /> {m.label}
+            </label>
+          ))}
+        </div>
         <button className="btn-secondary" disabled={pending}>{pending ? "Sumusulat…" : "Subukan"}</button>
       </form>
       {state.error && <p className="rounded bg-red-50 p-2 text-red-700">{state.error}</p>}
-      {state.action && (
-        <div className="rounded bg-slate-50 p-2">
-          <p className="text-xs font-semibold">{ACTION_LABEL[state.action] ?? state.action}</p>
-          {state.reply && <p className="mt-1 whitespace-pre-wrap">{state.reply}</p>}
-          {state.note && <p className="muted mt-1">{state.note}</p>}
+      {state.results && (
+        <div className="grid gap-2 md:grid-cols-2">
+          {state.results.map((r) => (
+            <div key={r.model} className="rounded bg-slate-50 p-2">
+              <p className="text-xs font-semibold">{r.label}</p>
+              {r.error && <p className="mt-1 text-red-700">{r.error}</p>}
+              {r.action && <p className="muted mt-1 text-xs">{ACTION_LABEL[r.action] ?? r.action}</p>}
+              {r.reply && <p className="mt-1 whitespace-pre-wrap">{r.reply}</p>}
+              {r.note && <p className="muted mt-1">{r.note}</p>}
+              {r.costPhp != null && <p className="muted mt-1 text-xs">Gastos ng reply na ito: mga ₱{r.costPhp < 0.1 ? r.costPhp.toFixed(3) : r.costPhp.toFixed(2)}</p>}
+            </div>
+          ))}
         </div>
       )}
       <p className="muted text-xs">Preview lang ito. Walang ipinapadala sa pasyente.</p>

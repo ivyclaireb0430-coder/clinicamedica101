@@ -384,6 +384,10 @@ export async function saveAiSettings(formData: FormData) {
   await setSetting("aiHealthInquiries", formData.get("aiHealthInquiries") === "on" ? "1" : "0");
   const limit = z.coerce.number().int().min(0).max(5000).parse(formData.get("aiDailyLimit"));
   await setSetting("aiDailyLimit", String(limit));
+  const { MESSENGER_AI_MODELS } = await import("@/lib/messenger/ai");
+  const model = String(formData.get("aiModel") ?? "");
+  if (MESSENGER_AI_MODELS.some((m) => m.id === model)) await setSetting("aiModel", model);
+  await setSetting("aiKeywordFirst", formData.get("aiKeywordFirst") === "on" ? "1" : "0");
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: "AI reply settings" });
   redirect("/settings/messenger?saved=1");
 }
@@ -493,25 +497,43 @@ export async function sendTestEmail(formData: FormData) {
   redirect(r.ok ? "/settings/email?test=ok" : "/settings/email?error=" + encodeURIComponent(r.error ?? "Hindi naipadala."));
 }
 
-export type AiTestResult = { action?: string; reply?: string; note?: string; error?: string };
+export type AiTestReply = { model: string; label: string; action?: string; reply?: string; note?: string; error?: string; costPhp?: number | null };
+export type AiTestResult = { results?: AiTestReply[]; error?: string };
 
-/** Preview the AI reply to a sample message. Nothing is sent to any patient. */
+/**
+ * Preview the AI reply to a sample message, the same way a Botcake chat gets it, from each model side by side
+ * (Owner, Dec 19 2026: compare Haiku with Opus before switching). Nothing is sent to any patient.
+ */
 export async function testAiReply(_prev: AiTestResult, formData: FormData): Promise<AiTestResult> {
   await requirePermission("settings:manage");
-  const { decideAiReply, generateAiDecision } = await import("@/lib/messenger/ai");
+  const { decideAiReply, generateAiDecision, MESSENGER_AI_MODELS, replyCostPhp } = await import("@/lib/messenger/ai");
   const { aiApiKey, loadClinicFacts, loadStyleExamples } = await import("@/lib/messenger/ai-context");
+  const { BOTCAKE_CHANNEL_NOTE, DOC_VOICE_NOTE } = await import("@/lib/messenger/botcake-reply");
   const { getSetting } = await import("@/lib/settings");
   const text = z.string().trim().min(1).max(600).safeParse(formData.get("text"));
   if (!text.success) return { error: "Mag-type ng sample message." };
   const apiKey = await aiApiKey();
   if (!apiKey) return { error: "Wala pang API key. Ilagay muna ito sa itaas." };
-  const [facts, examples, health] = await Promise.all([loadClinicFacts(), loadStyleExamples(), getSetting("aiHealthInquiries")]);
-  const decision = await decideAiReply({ text: text.data, facts, examples, allowHealth: health === "1", history: [{ from: "patient", text: text.data }] }, (args) => generateAiDecision({ ...args, apiKey }));
-  if (!decision) return { error: "Hindi sumagot ang AI (error o timeout). Sa live, ipapasa ito sa staff." };
-  if (!decision.reply) {
-    return { action: "handoff", note: "Emergency, health (kapag naka-off ang health inquiries), o hindi ligtas na sagot: ang matatanggap ng pasyente ay ang 'Ipapasa sa doktor' na script, at aabisuhan ang doktor." };
-  }
-  return { action: decision.action, reply: decision.reply, note: decision.notifyDoctor ? "Health inquiry: aabisuhan din ang doktor." : undefined };
+  const compare = formData.getAll("models").map(String);
+  const models = MESSENGER_AI_MODELS.filter((m) => compare.includes(m.id));
+  if (!models.length) return { error: "Pumili ng kahit isang model." };
+  const [baseFacts, examples, health, docVoice] = await Promise.all([loadClinicFacts(), loadStyleExamples(), getSetting("aiHealthInquiries"), getSetting("guideDocGreeting")]);
+  const facts = `${baseFacts}\n\n${BOTCAKE_CHANNEL_NOTE}${docVoice === "1" ? `\n\n${DOC_VOICE_NOTE}` : ""}`;
+  const results = await Promise.all(
+    models.map(async (m): Promise<AiTestReply> => {
+      let costPhp: number | null | undefined;
+      const decision = await decideAiReply({ text: text.data, facts, examples, allowHealth: health === "1", history: [{ from: "patient", text: text.data }] }, (args) =>
+        generateAiDecision({ ...args, apiKey, model: m.id, onUsage: (model, usage) => (costPhp = replyCostPhp(model, usage)) }),
+      );
+      const base = { model: m.id, label: m.label, costPhp };
+      if (!decision) return { ...base, error: "Hindi sumagot ang AI (error o timeout). Sa live, ipapasa ito sa staff." };
+      if (!decision.reply) {
+        return { ...base, action: "handoff", note: "Emergency, health (kapag naka-off ang health inquiries), o hindi ligtas na sagot: ang matatanggap ng pasyente ay ang 'Ipapasa sa doktor' na script, at aabisuhan ang doktor." };
+      }
+      return { ...base, action: decision.action, reply: decision.reply, note: decision.notifyDoctor ? "Health inquiry: aabisuhan din ang doktor." : undefined };
+    }),
+  );
+  return { results };
 }
 
 export async function collectAiExamples(formData: FormData) {
