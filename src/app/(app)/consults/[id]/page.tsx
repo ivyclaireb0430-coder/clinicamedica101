@@ -308,7 +308,10 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
               {rx.length > 0 && (
                 <>
                   <ol className="list-decimal pl-5">{rx.map((r, i) => <li key={i}><b>{r.drug}</b> {r.form} {r.qty && `#${r.qty}`} · Sig: {r.sig}</li>)}</ol>
-                  <Link className="btn-secondary" href={`/consults/${s.id}/reseta`}>Tingnan ang e-Reseta</Link>
+                  <div className="flex flex-wrap gap-2">
+                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta`}>Tingnan ang e-Reseta</Link>
+                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta?pirma=wala`}>Walang pirma (pang-clinic)</Link>
+                  </div>
                 </>
               )}
               {draft && sentNote && draft.trim() !== sentNote.trim() && can(user.role, "consult:train") && (

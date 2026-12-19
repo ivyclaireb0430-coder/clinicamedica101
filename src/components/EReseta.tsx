@@ -24,6 +24,24 @@ export type ResetaProps = {
 };
 
 /**
+ * Owner, Dec 19 2026: Doc's number codes, printed very small and faint in the empty top-right corner of the letterhead
+ * (the space that balances the logo), so they cover nothing on the Rx.
+ */
+export const RESETA_NUMBER_CODES = [
+  "5207418",
+  "11981",
+  "41948871",
+  "591 718 91 81 419",
+  "714 273 21 893",
+  "91688",
+  "519 7148",
+  "12311150115",
+  "548491698719",
+  "7714 273 21 893",
+  "888",
+];
+
+/**
  * Printable prescription on the Clinica Medica 101 letterhead, with room for Doc's signature at the bottom (Owner, Dec 8 2026).
  * Generic names first (Generics Act, RA 6675); never dangerous drugs through online konsulta.
  */
@@ -48,7 +66,11 @@ export function EReseta(p: ResetaProps) {
           {tagline && <p className="text-base font-semibold text-brand-700 print:text-base">{tagline}</p>}
           <p className="text-sm text-slate-700 print:text-[13px] print:leading-tight">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
         </div>
-        <span className="w-16 shrink-0 print:w-14" aria-hidden="true" />
+        <span className="flex h-16 w-16 shrink-0 flex-wrap content-start justify-end gap-x-1 self-start text-right font-mono text-[4px] leading-[5px] text-slate-400 print:h-14 print:w-14 print:text-slate-500" aria-hidden="true">
+          {RESETA_NUMBER_CODES.map((c) => (
+            <span key={c} className="whitespace-nowrap">{c}</span>
+          ))}
+        </span>
       </div>
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-base print:gap-x-3">
         <p className="flex items-end gap-1"><span className="shrink-0 text-slate-700">Patient:</span> <b className="min-w-0 flex-1 border-b border-slate-500">{p.patientName || "\u00a0"}</b></p>

@@ -16,8 +16,9 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
   const [address, setAddress] = useState(start.address);
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState("");
-  // Owner, Dec 16 2026: Doc's e-signature on the clinic Rx too, on by default. Untick to sign by hand.
-  const [eSign, setESign] = useState(Boolean(head.signatureSrc));
+  // Owner, Dec 19 2026: the clinic Rx prints without the e-signature by default, for Doc to sign by hand.
+  // The signed copy is for the online konsulta. Tick the box to add the e-pirma here anyway.
+  const [eSign, setESign] = useState(false);
   const [lines, setLines] = useState<RxLine[]>(start.lines.length ? start.lines : [{ ...EMPTY }]);
   const set = (i: number, k: keyof RxLine, v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const filled = lines.filter((l) => l.drug.trim());
@@ -36,7 +37,7 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
         ) : (
           <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Wala pang e-pirma. Ilagay ito sa Settings → Online konsulta → Pirma ni Doc.</p>
         )}
-        <p className="muted">Punan, i-print, at pirmahan sa baba. Puwede ring i-print nang blangko para sulat-kamay. Hindi ito sine-save.</p>
+        <p className="muted">Pang-clinic: walang e-pirma, pipirmahan ni Doc sa baba. Punan, i-print, at pirmahan. Puwede ring i-print nang blangko para sulat-kamay. Hindi ito sine-save.</p>
         <div className="grid grid-cols-2 gap-2">
           <label className="col-span-2">
             <span className="label">Pangalan ng pasyente</span>
