@@ -24,7 +24,7 @@ export type ResetaProps = {
 };
 
 /**
- * Owner, Dec 19 2026: Doc's number codes, printed very small and faint in the empty top-right corner of the letterhead
+ * Owner, Dec 19 2026: Doc's number codes, printed very small and in white in the empty top-right corner of the letterhead
  * (the space that balances the logo), so they cover nothing on the Rx.
  */
 export const RESETA_NUMBER_CODES = [
@@ -66,7 +66,7 @@ export function EReseta(p: ResetaProps) {
           {tagline && <p className="text-base font-semibold text-brand-700 print:text-base">{tagline}</p>}
           <p className="text-sm text-slate-700 print:text-[13px] print:leading-tight">{p.clinicAddress}{p.clinicPhone ? ` · ${p.clinicPhone}` : ""}</p>
         </div>
-        <span className="flex h-16 w-16 shrink-0 flex-wrap content-start justify-end gap-x-1 self-start text-right font-mono text-[4px] leading-[5px] text-slate-400 print:h-14 print:w-14 print:text-slate-500" aria-hidden="true">
+        <span className="flex h-16 w-16 shrink-0 flex-wrap content-start justify-end gap-x-1 self-start text-right font-mono text-[4px] leading-[5px] text-white print:h-14 print:w-14" aria-hidden="true">
           {RESETA_NUMBER_CODES.map((c) => (
             <span key={c} className="whitespace-nowrap">{c}</span>
           ))}
