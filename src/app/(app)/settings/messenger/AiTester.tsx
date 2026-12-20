@@ -26,7 +26,8 @@ const ACTION_LABEL: Record<string, string> = {
   handoff: "Ipapasa sa doktor / staff",
 };
 
-export function AiTester() {
+/** Owner, Dec 20 2026: only the model picked in Settings is ticked, so a test doesn't also pay for Opus every time. */
+export function AiTester({ savedModel }: { savedModel: string }) {
   const [state, action, pending] = useActionState<AiTestResult, FormData>(testAiReply, {});
   const [text, setText] = useState("");
   return (
@@ -43,7 +44,7 @@ export function AiTester() {
         <div className="flex flex-wrap gap-3">
           {MESSENGER_AI_MODELS.map((m) => (
             <label key={m.id} className="flex items-center gap-1 text-xs">
-              <input type="checkbox" name="models" value={m.id} defaultChecked={m.id !== "claude-sonnet-5-5"} /> {m.label}
+              <input type="checkbox" name="models" value={m.id} defaultChecked={m.id === savedModel} /> {m.label}
             </label>
           ))}
         </div>

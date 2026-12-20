@@ -614,7 +614,10 @@ export async function trainAiTurn(input: { history: unknown }): Promise<TrainerT
   const apiKey = await aiApiKey();
   if (!apiKey) return { error: "Wala pang AI API key. Ilagay muna ito sa Messenger settings." };
   const facts = await loadClinicFacts();
-  const turn = await trainerTurn({ knowledge: facts, history: history.data, apiKey });
+  // Dec 20 2026: the training chat follows the model picked in Settings too, so Opus isn't billed behind the owner's back.
+  const { messengerModel } = await import("@/lib/messenger/ai");
+  const { getSetting } = await import("@/lib/settings");
+  const turn = await trainerTurn({ knowledge: facts, history: history.data, apiKey, model: messengerModel(await getSetting("aiModel")) });
   if (!turn) return { error: "Hindi sumagot ang AI (error o timeout). Subukan ulit." };
   let preview: TrainerTurnResult["preview"];
   if (turn.tryMessage) {

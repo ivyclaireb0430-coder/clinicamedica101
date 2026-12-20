@@ -198,7 +198,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
           {aiReady && (
             <div className="border-t border-slate-100 pt-3">
               <h3 className="mb-2 font-semibold">Subukan muna at ikumpara ang mga model</h3>
-              <AiTester />
+              <AiTester savedModel={messengerModel(aiModel)} />
             </div>
           )}
         </section>
