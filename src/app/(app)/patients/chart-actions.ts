@@ -1,0 +1,96 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { encrypt, encryptOptional } from "@/lib/crypto";
+import { requirePermission } from "@/lib/session";
+import { audit } from "@/lib/audit";
+import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
+import { filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
+import { todayManila } from "@/lib/time";
+
+const text = (fd: FormData, k: string) => {
+  const v = fd.get(k);
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+};
+
+/** Create or update a chart entry (one consultation) and upload its chart notes and reseta files. */
+export async function saveChartEntry(patientId: string, entryId: string | null, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  const uploads: [ChartKind, File][] = [
+    ...filesFrom(fd, "chartFiles").map((f) => ["CHART", f] as [ChartKind, File]),
+    ...filesFrom(fd, "resetaFiles").map((f) => ["RESETA", f] as [ChartKind, File]),
+  ];
+  const back = entryId ? `/patients/${patientId}/chart/${entryId}` : `/patients/${patientId}/chart/new`;
+  // Check every file before saving anything, so a wrong file doesn't leave half an entry.
+  for (const [, f] of uploads) {
+    const err = validateChartUpload(f);
+    if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
+  }
+  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (chart o reseta).")}`);
+
+  const date = text(fd, "date");
+  const data = {
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayManila(),
+    appointmentId: text(fd, "appointmentId"),
+    noteEnc: encryptOptional(text(fd, "note")?.slice(0, 300)),
+  };
+  const entry = entryId
+    ? await db.chartEntry.update({ where: { id: entryId, patientId }, data })
+    : await db.chartEntry.create({ data: { ...data, patientId, authorId: user.id } });
+
+  for (const [kind, file] of uploads) {
+    const key = await saveEncryptedFile(Buffer.from(await file.arrayBuffer()));
+    await db.attachment.create({
+      data: { patientId, chartEntryId: entry.id, kind, filenameEnc: encrypt(file.name), mimeType: file.type, size: file.size, storageKey: key, uploadedById: user.id },
+    });
+  }
+  await audit({ userId: user.id, action: entryId ? "UPDATE" : "CREATE", entity: "ChartEntry", entityId: entry.id, detail: `${uploads.length} file(s)` });
+  redirect(`/patients/${patientId}?tab=chart&saved=1`);
+}
+
+/** Remove one wrongly uploaded file from a chart entry. */
+export async function deleteChartFile(patientId: string, entryId: string, attachmentId: string) {
+  const user = await requirePermission("clinical:write");
+  const a = await db.attachment.findFirst({ where: { id: attachmentId, patientId, chartEntryId: entryId } });
+  if (a) {
+    await db.attachment.delete({ where: { id: a.id } });
+    await deleteEncryptedFile(a.storageKey);
+    await audit({ userId: user.id, action: "DELETE", entity: "Attachment", entityId: a.id, detail: "chart file" });
+  }
+  redirect(`/patients/${patientId}/chart/${entryId}?saved=1`);
+}
+
+/** Delete a whole chart entry and its files (e.g. uploaded to the wrong patient). Needs the typed word "BURAHIN". */
+export async function deleteChartEntry(patientId: string, entryId: string, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
+    redirect(`/patients/${patientId}/chart/${entryId}?error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong entry.')}`);
+  }
+  const entry = await db.chartEntry.findFirst({ where: { id: entryId, patientId }, include: { attachments: true } });
+  if (entry) {
+    await db.$transaction([db.attachment.deleteMany({ where: { chartEntryId: entry.id } }), db.chartEntry.delete({ where: { id: entry.id } })]);
+    for (const a of entry.attachments) await deleteEncryptedFile(a.storageKey);
+    await audit({ userId: user.id, action: "DELETE", entity: "ChartEntry", entityId: entry.id, detail: `${entry.attachments.length} file(s)` });
+  }
+  redirect(`/patients/${patientId}?tab=chart&deleted=1`);
+}
+
+/**
+ * Owner, Dec 21 2026: erase a patient's whole chart (all entries and files), e.g. a patient who never came back.
+ * Needs the typed word "BURAHIN". The patient record, billing and other tabs stay.
+ */
+export async function deleteWholeChart(patientId: string, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong chart.')}`);
+  }
+  const files = await db.attachment.findMany({ where: { patientId, chartEntryId: { not: null } }, select: { storageKey: true } });
+  const [, entries] = await db.$transaction([
+    db.attachment.deleteMany({ where: { patientId, chartEntryId: { not: null } } }),
+    db.chartEntry.deleteMany({ where: { patientId } }),
+  ]);
+  for (const f of files) await deleteEncryptedFile(f.storageKey);
+  await audit({ userId: user.id, action: "DELETE", entity: "ChartEntry", entityId: patientId, detail: `whole chart: ${entries.count} entries, ${files.length} file(s)` });
+  redirect(`/patients/${patientId}?tab=chart&deleted=all`);
+}

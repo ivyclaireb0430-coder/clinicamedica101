@@ -64,6 +64,9 @@ export default async function AppointmentDetail({
               {can(user.role, "clinical:write") && (
                 <Link href={`/patients/${appt.lead.patient.id}/assessments/new?appointmentId=${appt.id}`} className="btn">Start assessment</Link>
               )}
+              {can(user.role, "clinical:write") && (
+                <Link href={`/patients/${appt.lead.patient.id}/chart/new?appointmentId=${appt.id}`} className="btn-secondary">Upload sa chart</Link>
+              )}
               {can(user.role, "billing:write") && appt.status === "ATTENDED" && (
                 appt.charges.length ? (
                   <Link href={`/patients/${appt.lead.patient.id}?tab=billing`} className="btn-secondary">Billing ({formatPhp(appt.charges[0].amountPhp)} charged)</Link>

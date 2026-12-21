@@ -40,6 +40,8 @@ export async function exportPerson(target: { leadId?: string; patientId?: string
       ])
     : [[], [], [], [], [], [], [], [], [], []];
 
+  const chartEntries = pid ? await db.chartEntry.findMany({ where: { patientId: pid }, orderBy: { date: "asc" }, include: { attachments: true } }) : [];
+
   const consultWhere = [...(leadId ? [{ leadId }] : []), ...(pid ? [{ patientId: pid }] : [])];
   const consults = consultWhere.length
     ? await db.consultSession.findMany({ where: { OR: consultWhere }, include: { messages: { orderBy: { createdAt: "asc" } }, files: true, payments: true }, orderBy: { createdAt: "asc" } })
@@ -65,6 +67,10 @@ export async function exportPerson(target: { leadId?: string; patientId?: string
     assessments: assessments.map((a) => ({
       date: a.date, chiefComplaint: decryptOptional(a.chiefComplaintEnc), symptoms: decryptOptional(a.symptomsEnc), examFindings: decryptOptional(a.examEnc),
       investigations: decryptOptional(a.investigationsEnc), results: decryptOptional(a.resultsEnc), explainedToPatient: decryptOptional(a.explainedEnc),
+    })),
+    chart: chartEntries.map((e) => ({
+      date: e.date, label: decryptOptional(e.noteEnc),
+      files: e.attachments.map((a) => ({ kind: a.kind, name: decryptOptional(a.filenameEnc), type: a.mimeType, note: "Ask the clinic for a copy of this file." })),
     })),
     treatmentPlans: plans.map((p) => ({
       title: p.title, status: p.status, goals: decryptOptional(p.goalsEnc), schedule: decryptOptional(p.scheduleEnc),
@@ -123,6 +129,7 @@ export async function erasePerson(target: { leadId?: string; patientId?: string 
     await db.$transaction([
       db.treatmentPlan.deleteMany({ where: { patientId: pid } }), // items, consent and sessions cascade
       db.attachment.deleteMany({ where: { patientId: pid } }),
+      db.chartEntry.deleteMany({ where: { patientId: pid } }),
       db.assessment.deleteMany({ where: { patientId: pid } }),
       db.intakeForm.deleteMany({ where: { OR: [{ patientId: pid }, ...(leadId ? [{ leadId }] : [])] } }),
       db.progressEntry.deleteMany({ where: { patientId: pid } }),

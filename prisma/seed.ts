@@ -28,7 +28,7 @@ async function main() {
   const ownerPassword = process.env.SEED_OWNER_PASSWORD ?? "ChangeMe-Clinic-2026";
 
   await db.$transaction([
-    db.auditLog.deleteMany(), db.campaignStat.deleteMany(), db.packageUse.deleteMany(), db.payment.deleteMany(), db.charge.deleteMany(), db.patientPackage.deleteMany(), db.feedback.deleteMany(), db.progressEntry.deleteMany(), db.followUp.deleteMany(), db.treatmentSession.deleteMany(), db.treatmentConsent.deleteMany(), db.treatmentPlanItem.deleteMany(), db.treatmentPlan.deleteMany(), db.attachment.deleteMany(), db.assessment.deleteMany(), db.intakeForm.deleteMany(), db.patient.deleteMany(), db.reminder.deleteMany(), db.message.deleteMany(), db.conversation.deleteMany(), db.appointment.deleteMany(), db.leadStageChange.deleteMany(), db.lead.deleteMany(),
+    db.auditLog.deleteMany(), db.campaignStat.deleteMany(), db.packageUse.deleteMany(), db.payment.deleteMany(), db.charge.deleteMany(), db.patientPackage.deleteMany(), db.feedback.deleteMany(), db.progressEntry.deleteMany(), db.followUp.deleteMany(), db.treatmentSession.deleteMany(), db.treatmentConsent.deleteMany(), db.treatmentPlanItem.deleteMany(), db.treatmentPlan.deleteMany(), db.attachment.deleteMany(), db.chartEntry.deleteMany(), db.assessment.deleteMany(), db.intakeForm.deleteMany(), db.patient.deleteMany(), db.reminder.deleteMany(), db.message.deleteMany(), db.conversation.deleteMany(), db.appointment.deleteMany(), db.leadStageChange.deleteMany(), db.lead.deleteMany(),
     db.campaign.deleteMany(), db.script.deleteMany(), db.consultationType.deleteMany(), db.scheduleRule.deleteMany(),
     db.blockedDate.deleteMany(), db.externalBusy.deleteMany(), db.googleAccount.deleteMany(), db.user.deleteMany(), db.setting.deleteMany(),
   ]);

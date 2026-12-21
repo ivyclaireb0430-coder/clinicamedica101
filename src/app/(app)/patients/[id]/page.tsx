@@ -14,9 +14,11 @@ import { BillingTab } from "./BillingTab";
 import { PrivacyBox } from "@/components/PrivacyBox";
 import { FollowUpTab } from "./FollowUpTab";
 import { ProgressTab } from "./ProgressTab";
+import { ChartTab } from "./ChartTab";
 
 const TABS = [
   { key: "overview", label: "Overview", perm: "leads:read" },
+  { key: "chart", label: "Chart", perm: "clinical:read" },
   { key: "intake", label: "Intake", perm: "clinical:read" },
   { key: "assessments", label: "Assessments", perm: "clinical:read" },
   { key: "plans", label: "Treatment", perm: "clinical:read" },
@@ -41,7 +43,7 @@ function age(birthDate: string | null) {
   return a;
 }
 
-export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string }> }) {
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string; deleted?: string }> }) {
   const user = await requirePermission("leads:read");
   const { id } = await params;
   const sp = await searchParams;
@@ -100,6 +102,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
 
       {tab !== "billing" && sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
       {tab !== "billing" && sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
+      {tab === "chart" && sp.deleted && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">{sp.deleted === "all" ? "Nabura ang buong chart." : "Nabura ang entry."}</p>}
       {sp.sent && (
         <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">
           {sp.sent === "failed" ? "Hindi naipadala: walang available na channel (Messenger 24h, email, o SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
@@ -197,6 +200,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         </div>
       )}
 
+      {tab === "chart" && <ChartTab patientId={id} canWrite={can(user.role, "clinical:write")} />}
       {tab === "progress" && <ProgressTab patientId={id} canWrite={can(user.role, "clinical:write")} />}
       {tab === "followup" && <FollowUpTab patientId={id} canWrite={can(user.role, "booking:write")} />}
       {tab === "billing" && (

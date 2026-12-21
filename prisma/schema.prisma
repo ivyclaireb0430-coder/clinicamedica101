@@ -185,6 +185,7 @@ model Appointment {
   rescheduledFromId  String?
   noShowAutoMarked   Boolean          @default(false)
   assessments        Assessment[]
+  chartEntries       ChartEntry[]
   sessions           TreatmentSession[]
   charges            Charge[]
   feedback           Feedback?
@@ -323,6 +324,7 @@ model Patient {
   payments         Payment[]
   packages         PatientPackage[]
   consults         ConsultSession[]
+  chartEntries     ChartEntry[]
 
   @@index([lastName, firstName])
 }
@@ -366,6 +368,26 @@ model Assessment {
   @@index([patientId, date])
 }
 
+/// Patient chart (Owner, Dec 21 2026): one entry per consultation, with Doc's chart notes and the reseta uploaded as
+/// JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place and the clinic is paperless.
+/// The files are Attachments (encrypted on disk) with kind CHART or RESETA. Owner/Doctor only.
+model ChartEntry {
+  id            String       @id @default(cuid())
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  date          String // "YYYY-MM-DD" (Manila): the consultation date
+  noteEnc       String? // optional short label, e.g. "Follow-up, BP check"
+  authorId      String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  attachments   Attachment[]
+
+  @@index([patientId, date])
+}
+
 // Uploaded files are encrypted on disk (UPLOAD_DIR). Names are encrypted too.
 model Attachment {
   id           String      @id @default(cuid())
@@ -373,7 +395,9 @@ model Attachment {
   patient      Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
   assessmentId String?
   assessment   Assessment? @relation(fields: [assessmentId], references: [id])
-  kind         String // RESULT | CONSENT_FORM | OTHER
+  chartEntryId String?
+  chartEntry   ChartEntry? @relation(fields: [chartEntryId], references: [id])
+  kind         String // RESULT | CONSENT_FORM | CHART | RESETA | OTHER
   filenameEnc  String
   mimeType     String
   size         Int

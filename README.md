@@ -19,6 +19,17 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 | 7 | Sales funnel: public landing page (`/start`) with inquiry form into Leads, ad tracking links, page visits in the dashboard funnel | **In review** |
 | 8 | Public clinic website (`/clinic` English, `/clinic/tl` Taglish): services, approach, doctor, fees, location, links to booking | **In review** |
 
+## Patient chart
+
+Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads her chart notes and the reseta as
+JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
+("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
+
+- A wrong file, a whole entry, or the patient's whole chart can be erased (typed "BURAHIN" for entries and whole charts).
+- **Auto-delete:** the reminders cron deletes a patient's chart after 5 years with no visit (chart entry, assessment,
+  treatment session, online konsulta, or attended/upcoming appointment). Only the chart is deleted; the patient record stays
+  (`src/lib/chart-retention.ts`).
+
 ## Online konsulta (AI assistant of the doctor)
 
 `/konsulta` is a public, phone-first page where patients consult the doctor's AI assistant. Off until the owner turns it
