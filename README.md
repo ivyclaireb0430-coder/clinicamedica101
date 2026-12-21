@@ -25,6 +25,9 @@ Patients → a patient → **Chart** (Owner/Doctor only). After each consultatio
 **Lab results** and **Treatment** (with the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
 ("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
 
+- **Add patient chart** (Patients → "+ Add patient chart", or "+ Add sa chart" on a patient): Doctor and staff can add a
+  patient by hand (walk-in or old paper chart, with a duplicate-name check) and upload to the chart. Front desk can add
+  files but can't open the chart (permission `chart:add`).
 - **Search:** section tabs (Lahat, SOAP, Lab results, Treatment) and a search box find files by date, label, file name and,
   when **AI search** is on (owner, on the Chart tab, with a privacy confirmation; off by default), the words written in
   the file. The AI (same Anthropic key as Messenger) transcribes each new file in the background and in the reminders

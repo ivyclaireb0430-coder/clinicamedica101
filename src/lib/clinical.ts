@@ -60,7 +60,7 @@ export function formatPatientNo(n: number): string {
   return `CM-${String(n).padStart(4, "0")}`;
 }
 
-async function nextPatientNo(): Promise<string> {
+export async function nextPatientNo(): Promise<string> {
   const last = await db.patient.findFirst({ orderBy: { patientNo: "desc" }, select: { patientNo: true } });
   const n = last ? Number(last.patientNo.replace(/\D/g, "")) + 1 : 1;
   return formatPatientNo(n);

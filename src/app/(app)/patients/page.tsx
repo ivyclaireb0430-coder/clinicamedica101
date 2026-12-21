@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/session";
+import { can } from "@/lib/roles";
 import { formatDate } from "@/lib/time";
 import { EmptyState, PageHeader } from "@/components/ui";
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requirePermission("leads:read");
+  const user = await requirePermission("leads:read");
   const { q } = await searchParams;
   const search = q?.trim();
   const patients = await db.patient.findMany({
@@ -18,7 +19,11 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   });
   return (
     <>
-      <PageHeader title="Patients" subtitle="Convert a lead to a patient from the lead's page (no re-typing)." />
+      <PageHeader
+        title="Patients"
+        subtitle="Convert a lead to a patient from the lead's page (no re-typing), or add a patient chart by hand."
+        action={can(user.role, "chart:add") ? <Link href="/patients/new" className="btn">+ Add patient chart</Link> : undefined}
+      />
       <form className="mb-4 flex gap-2" action="/patients">
         <input className="input" name="q" placeholder="Search name, CM number, or mobile" defaultValue={search} />
         <button className="btn-secondary">Search</button>
