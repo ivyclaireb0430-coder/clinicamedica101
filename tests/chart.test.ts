@@ -35,3 +35,36 @@ describe("chart auto-delete after 5 years", () => {
     expect(chartExpired(null, "2026-12-21")).toBe(false);
   });
 });
+
+import { searchChart, snippet, normalize, type SearchableEntry } from "@/lib/chart";
+
+describe("chart search", () => {
+  const entries: SearchableEntry[] = [
+    { id: "e1", date: "2026-12-22", dateLabel: "Tue, Dec 22, 2026", label: "Unang konsulta", files: [
+      { id: "f1", kind: "SOAP", name: "soap.jpg", text: "S: hirap matulog x 3 wks\nO: BP 120/80" },
+      { id: "f2", kind: "LAB", name: "lab.png", text: "CBC normal. FBS 92 mg/dL" },
+      { id: "f3", kind: "TREATMENT", name: "reseta.pdf", text: "Magnesium glycinate 200 mg" },
+    ] },
+    { id: "e2", date: "2026-11-20", dateLabel: "Fri, Nov 20, 2026", label: "Follow-up", files: [
+      { id: "f4", kind: "SOAP", name: "notes.jpg", text: null },
+    ] },
+  ];
+  it("filters by section", () => {
+    expect(searchChart(entries, "", "LAB").flatMap((e) => e.files.map((f) => f.id))).toEqual(["f2"]);
+    expect(searchChart(entries, "", "SOAP").flatMap((e) => e.files.map((f) => f.id))).toEqual(["f1", "f4"]);
+  });
+  it("finds words in what the AI read, any case, all words", () => {
+    expect(searchChart(entries, "fbs", null).flatMap((e) => e.files.map((f) => f.id))).toEqual(["f2"]);
+    expect(searchChart(entries, "magnesium 200", null).flatMap((e) => e.files.map((f) => f.id))).toEqual(["f3"]);
+    expect(searchChart(entries, "magnesium cbc", null)).toEqual([]);
+  });
+  it("finds by date, label and file name", () => {
+    expect(searchChart(entries, "nov", null).map((e) => e.id)).toEqual(["e2"]);
+    expect(searchChart(entries, "follow-up", "SOAP").map((e) => e.id)).toEqual(["e2"]);
+    expect(searchChart(entries, "reseta", null).flatMap((e) => e.files.map((f) => f.id))).toEqual(["f3"]);
+  });
+  it("ignores accents and shows a snippet", () => {
+    expect(normalize("Niño  BP")).toBe("nino bp");
+    expect(snippet("S: hirap matulog x 3 wks\nO: BP 120/80", "bp")).toContain("BP 120/80");
+  });
+});

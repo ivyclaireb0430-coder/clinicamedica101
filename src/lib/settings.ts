@@ -24,6 +24,9 @@ export const SETTING_DEFAULTS = {
   automationEnabled: "1", // Messenger auto-replies on/off
   // AI replies for Messenger free text (needs ANTHROPIC_API_KEY). Off until the owner turns it on.
   aiRepliesEnabled: "0",
+  // Owner, Dec 21 2026: the AI reads uploaded chart files (SOAP, lab results, treatment) so Doc can search what is written in them.
+  // Off until the owner turns it on (patient files are sent to Anthropic).
+  chartAiRead: "0",
   aiApiKeyEnc: "",
   metaCredsEnc: "", // Facebook keys entered in Settings (encrypted JSON); clinic.env values win // Anthropic API key entered in Settings (encrypted); ANTHROPIC_API_KEY on the server wins
   aiHealthInquiries: "1", // AI also answers health inquiries (no medical advice; invites to book). Owner asked for this, Nov 17 2026.

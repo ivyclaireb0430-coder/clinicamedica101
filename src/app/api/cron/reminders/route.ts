@@ -5,6 +5,7 @@ import { runWeeklySummary } from "@/lib/weekly";
 import { runVideoCallReminders } from "@/lib/consult/store";
 import { runLeadNudges } from "@/lib/lead-nudges";
 import { runChartRetention } from "@/lib/chart-retention";
+import { runChartReading } from "@/lib/chart-ai";
 
 // Call every 15 minutes: curl -H "Authorization: Bearer $CRON_SECRET" {APP_URL}/api/cron/reminders
 export async function GET(req: Request) {
@@ -18,5 +19,6 @@ export async function GET(req: Request) {
   const video = await runVideoCallReminders();
   const nudges = await runLeadNudges();
   const charts = await runChartRetention();
-  return NextResponse.json({ ok: true, result: { ...reminders, ...followUps, ...weekly, ...video, ...nudges, ...charts } });
+  const chartAi = await runChartReading(20);
+  return NextResponse.json({ ok: true, result: { ...reminders, ...followUps, ...weekly, ...video, ...nudges, ...charts, ...chartAi } });
 }

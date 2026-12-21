@@ -399,6 +399,9 @@ model Attachment {
   chartEntryId String?
   chartEntry   ChartEntry? @relation(fields: [chartEntryId], references: [id])
   kind         String // RESULT | CONSENT_FORM | SOAP | LAB | TREATMENT | OTHER
+  // Chart files only (Owner, Dec 21 2026): what the AI read in the file, so Doc can search what is written in it
+  textEnc      String? // encrypted
+  textStatus   String? // null (not read yet) | READING | DONE | FAILED
   filenameEnc  String
   mimeType     String
   size         Int

@@ -27,3 +27,7 @@ ALTER TABLE "ChartEntry" ADD CONSTRAINT "ChartEntry_appointmentId_fkey" FOREIGN 
 -- AddForeignKey
 ALTER TABLE "Attachment" ADD CONSTRAINT "Attachment_chartEntryId_fkey" FOREIGN KEY ("chartEntryId") REFERENCES "ChartEntry"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+
+-- AI-read text of chart files, for search
+ALTER TABLE "Attachment" ADD COLUMN "textEnc" TEXT;
+ALTER TABLE "Attachment" ADD COLUMN "textStatus" TEXT;

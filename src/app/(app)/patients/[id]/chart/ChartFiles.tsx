@@ -1,10 +1,12 @@
 import { decrypt } from "@/lib/crypto";
 import { CHART_ICONS, CHART_KINDS, type ChartKind } from "@/lib/chart";
 
-type File = { id: string; kind: string; mimeType: string; filenameEnc: string };
+type File = { id: string; kind: string; mimeType: string; filenameEnc: string; textStatus?: string | null };
+
+const AI_STATUS: Record<string, string> = { DONE: "🔎 nabasa ng AI", READING: "⏳ binabasa ng AI", FAILED: "⚠️ hindi nabasa ng AI" };
 
 /** Thumbnails of a chart entry's uploads: photos show as pictures, PDFs as a tile. Tap to open the full file. */
-export function ChartFiles({ files, onDelete }: { files: File[]; onDelete?: (id: string) => React.ReactNode }) {
+export function ChartFiles({ files, onDelete, snippets, aiOn }: { files: File[]; onDelete?: (id: string) => React.ReactNode; snippets?: Record<string, string>; aiOn?: boolean }) {
   const groups = (Object.keys(CHART_KINDS) as ChartKind[]).map((k) => [k, files.filter((f) => f.kind === k)] as const).filter(([, fs]) => fs.length);
   if (!groups.length) return <p className="muted text-sm">Walang file.</p>;
   return (
@@ -29,6 +31,8 @@ export function ChartFiles({ files, onDelete }: { files: File[]; onDelete?: (id:
                     )}
                   </a>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500">{name}</p>
+                  {aiOn && <p className="truncate text-[10px] text-slate-400">{AI_STATUS[f.textStatus ?? "READING"]}</p>}
+                  {snippets?.[f.id] && <p className="mt-0.5 rounded bg-amber-50 p-1 text-[11px] leading-snug text-amber-900">{snippets[f.id]}</p>}
                   {onDelete?.(f.id)}
                 </div>
               );

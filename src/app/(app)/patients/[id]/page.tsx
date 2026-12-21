@@ -43,7 +43,7 @@ function age(birthDate: string | null) {
   return a;
 }
 
-export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string; deleted?: string }> }) {
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string; deleted?: string; q?: string; sec?: string }> }) {
   const user = await requirePermission("leads:read");
   const { id } = await params;
   const sp = await searchParams;
@@ -200,7 +200,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         </div>
       )}
 
-      {tab === "chart" && <ChartTab patientId={id} canWrite={can(user.role, "clinical:write")} />}
+      {tab === "chart" && <ChartTab patientId={id} canWrite={can(user.role, "clinical:write")} canManage={can(user.role, "settings:manage")} q={sp.q} sec={sp.sec} />}
       {tab === "progress" && <ProgressTab patientId={id} canWrite={can(user.role, "clinical:write")} />}
       {tab === "followup" && <FollowUpTab patientId={id} canWrite={can(user.role, "booking:write")} />}
       {tab === "billing" && (

@@ -8,6 +8,8 @@ import { audit } from "@/lib/audit";
 import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
 import { CHART_KINDS, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
 import { todayManila } from "@/lib/time";
+import { runChartReading } from "@/lib/chart-ai";
+import { setSetting } from "@/lib/settings";
 
 const text = (fd: FormData, k: string) => {
   const v = fd.get(k);
@@ -45,6 +47,8 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
     });
   }
   await audit({ userId: user.id, action: entryId ? "UPDATE" : "CREATE", entity: "ChartEntry", entityId: entry.id, detail: `${uploads.length} file(s)` });
+  // Let the AI read the new files in the background (when turned on), so they are searchable soon. The cron catches up on any left.
+  if (uploads.length) runChartReading(uploads.length).catch(() => undefined);
   redirect(`/patients/${patientId}?tab=chart&saved=1`);
 }
 
@@ -92,4 +96,29 @@ export async function deleteWholeChart(patientId: string, fd: FormData) {
   for (const f of files) await deleteEncryptedFile(f.storageKey);
   await audit({ userId: user.id, action: "DELETE", entity: "ChartEntry", entityId: patientId, detail: `whole chart: ${entries.count} entries, ${files.length} file(s)` });
   redirect(`/patients/${patientId}?tab=chart&deleted=all`);
+}
+
+/** Let the AI read a file again (it failed, or the first read was cut off). */
+export async function rereadChartFile(patientId: string, entryId: string, attachmentId: string) {
+  const user = await requirePermission("clinical:write");
+  await db.attachment.updateMany({ where: { id: attachmentId, patientId, chartEntryId: entryId }, data: { textStatus: null, textEnc: null } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "Attachment", entityId: attachmentId, detail: "chart: AI read again" });
+  runChartReading(1).catch(() => undefined);
+  redirect(`/patients/${patientId}/chart/${entryId}?saved=1`);
+}
+
+/**
+ * Owner, Dec 21 2026: turn on or off the AI that reads chart files for search. Turning it on sends patient chart
+ * files to Anthropic, so the owner confirms the patients' consent covers it.
+ */
+export async function setChartAiRead(patientId: string, fd: FormData) {
+  const user = await requirePermission("settings:manage");
+  const on = fd.get("on") === "1";
+  if (on && fd.get("consent") !== "on") {
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent("I-check muna ang kahon tungkol sa privacy bago i-on ang AI.")}`);
+  }
+  await setSetting("chartAiRead", on ? "1" : "0");
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: "chartAiRead", detail: on ? "AI reads chart files: ON (privacy confirmed)" : "AI reads chart files: OFF" });
+  if (on) runChartReading(5).catch(() => undefined);
+  redirect(`/patients/${patientId}?tab=chart&saved=1`);
 }
