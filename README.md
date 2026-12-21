@@ -19,6 +19,21 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 | 7 | Sales funnel: public landing page (`/start`) with inquiry form into Leads, ad tracking links, page visits in the dashboard funnel | **In review** |
 | 8 | Public clinic website (`/clinic` English, `/clinic/tl` Taglish): services, approach, doctor, fees, location, links to booking | **In review** |
 
+## Patient chart
+
+Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads the chart's three sections, **SOAP**,
+**Lab results** and **Treatment** (with the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
+("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
+
+- **Search:** section tabs (Lahat, SOAP, Lab results, Treatment) and a search box find files by date, label, file name and,
+  when **AI search** is on (owner, on the Chart tab, with a privacy confirmation; off by default), the words written in
+  the file. The AI (same Anthropic key as Messenger) transcribes each new file in the background and in the reminders
+  cron; the text is encrypted and used for search only (`src/lib/chart-ai.ts`).
+- A wrong file, a whole entry, or the patient's whole chart can be erased (typed "BURAHIN" for entries and whole charts).
+- **Auto-delete:** the reminders cron deletes a patient's chart after 5 years with no visit (chart entry, assessment,
+  treatment session, online konsulta, or attended/upcoming appointment). Only the chart is deleted; the patient record stays
+  (`src/lib/chart-retention.ts`).
+
 ## Online konsulta (AI assistant of the doctor)
 
 `/konsulta` is a public, phone-first page where patients consult the doctor's AI assistant. Off until the owner turns it

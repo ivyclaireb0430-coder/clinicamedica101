@@ -1,0 +1,124 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { encrypt, encryptOptional } from "@/lib/crypto";
+import { requirePermission } from "@/lib/session";
+import { audit } from "@/lib/audit";
+import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
+import { CHART_KINDS, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
+import { todayManila } from "@/lib/time";
+import { runChartReading } from "@/lib/chart-ai";
+import { setSetting } from "@/lib/settings";
+
+const text = (fd: FormData, k: string) => {
+  const v = fd.get(k);
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+};
+
+/** Create or update a chart entry (one consultation) and upload its SOAP, lab results and treatment files. */
+export async function saveChartEntry(patientId: string, entryId: string | null, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  const uploads: [ChartKind, File][] = (Object.keys(CHART_KINDS) as ChartKind[]).flatMap((k) =>
+    filesFrom(fd, chartField(k)).map((f) => [k, f] as [ChartKind, File]),
+  );
+  const back = entryId ? `/patients/${patientId}/chart/${entryId}` : `/patients/${patientId}/chart/new`;
+  // Check every file before saving anything, so a wrong file doesn't leave half an entry.
+  for (const [, f] of uploads) {
+    const err = validateChartUpload(f);
+    if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
+  }
+  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (SOAP, lab results o treatment).")}`);
+
+  const date = text(fd, "date");
+  const data = {
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayManila(),
+    appointmentId: text(fd, "appointmentId"),
+    noteEnc: encryptOptional(text(fd, "note")?.slice(0, 300)),
+  };
+  const entry = entryId
+    ? await db.chartEntry.update({ where: { id: entryId, patientId }, data })
+    : await db.chartEntry.create({ data: { ...data, patientId, authorId: user.id } });
+
+  for (const [kind, file] of uploads) {
+    const key = await saveEncryptedFile(Buffer.from(await file.arrayBuffer()));
+    await db.attachment.create({
+      data: { patientId, chartEntryId: entry.id, kind, filenameEnc: encrypt(file.name), mimeType: file.type, size: file.size, storageKey: key, uploadedById: user.id },
+    });
+  }
+  await audit({ userId: user.id, action: entryId ? "UPDATE" : "CREATE", entity: "ChartEntry", entityId: entry.id, detail: `${uploads.length} file(s)` });
+  // Let the AI read the new files in the background (when turned on), so they are searchable soon. The cron catches up on any left.
+  if (uploads.length) runChartReading(uploads.length).catch(() => undefined);
+  redirect(`/patients/${patientId}?tab=chart&saved=1`);
+}
+
+/** Remove one wrongly uploaded file from a chart entry. */
+export async function deleteChartFile(patientId: string, entryId: string, attachmentId: string) {
+  const user = await requirePermission("clinical:write");
+  const a = await db.attachment.findFirst({ where: { id: attachmentId, patientId, chartEntryId: entryId } });
+  if (a) {
+    await db.attachment.delete({ where: { id: a.id } });
+    await deleteEncryptedFile(a.storageKey);
+    await audit({ userId: user.id, action: "DELETE", entity: "Attachment", entityId: a.id, detail: "chart file" });
+  }
+  redirect(`/patients/${patientId}/chart/${entryId}?saved=1`);
+}
+
+/** Delete a whole chart entry and its files (e.g. uploaded to the wrong patient). Needs the typed word "BURAHIN". */
+export async function deleteChartEntry(patientId: string, entryId: string, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
+    redirect(`/patients/${patientId}/chart/${entryId}?error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong entry.')}`);
+  }
+  const entry = await db.chartEntry.findFirst({ where: { id: entryId, patientId }, include: { attachments: true } });
+  if (entry) {
+    await db.$transaction([db.attachment.deleteMany({ where: { chartEntryId: entry.id } }), db.chartEntry.delete({ where: { id: entry.id } })]);
+    for (const a of entry.attachments) await deleteEncryptedFile(a.storageKey);
+    await audit({ userId: user.id, action: "DELETE", entity: "ChartEntry", entityId: entry.id, detail: `${entry.attachments.length} file(s)` });
+  }
+  redirect(`/patients/${patientId}?tab=chart&deleted=1`);
+}
+
+/**
+ * Owner, Dec 21 2026: erase a patient's whole chart (all entries and files), e.g. a patient who never came back.
+ * Needs the typed word "BURAHIN". The patient record, billing and other tabs stay.
+ */
+export async function deleteWholeChart(patientId: string, fd: FormData) {
+  const user = await requirePermission("clinical:write");
+  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong chart.')}`);
+  }
+  const files = await db.attachment.findMany({ where: { patientId, chartEntryId: { not: null } }, select: { storageKey: true } });
+  const [, entries] = await db.$transaction([
+    db.attachment.deleteMany({ where: { patientId, chartEntryId: { not: null } } }),
+    db.chartEntry.deleteMany({ where: { patientId } }),
+  ]);
+  for (const f of files) await deleteEncryptedFile(f.storageKey);
+  await audit({ userId: user.id, action: "DELETE", entity: "ChartEntry", entityId: patientId, detail: `whole chart: ${entries.count} entries, ${files.length} file(s)` });
+  redirect(`/patients/${patientId}?tab=chart&deleted=all`);
+}
+
+/** Let the AI read a file again (it failed, or the first read was cut off). */
+export async function rereadChartFile(patientId: string, entryId: string, attachmentId: string) {
+  const user = await requirePermission("clinical:write");
+  await db.attachment.updateMany({ where: { id: attachmentId, patientId, chartEntryId: entryId }, data: { textStatus: null, textEnc: null } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "Attachment", entityId: attachmentId, detail: "chart: AI read again" });
+  runChartReading(1).catch(() => undefined);
+  redirect(`/patients/${patientId}/chart/${entryId}?saved=1`);
+}
+
+/**
+ * Owner, Dec 21 2026: turn on or off the AI that reads chart files for search. Turning it on sends patient chart
+ * files to Anthropic, so the owner confirms the patients' consent covers it.
+ */
+export async function setChartAiRead(patientId: string, fd: FormData) {
+  const user = await requirePermission("settings:manage");
+  const on = fd.get("on") === "1";
+  if (on && fd.get("consent") !== "on") {
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent("I-check muna ang kahon tungkol sa privacy bago i-on ang AI.")}`);
+  }
+  await setSetting("chartAiRead", on ? "1" : "0");
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: "chartAiRead", detail: on ? "AI reads chart files: ON (privacy confirmed)" : "AI reads chart files: OFF" });
+  if (on) runChartReading(5).catch(() => undefined);
+  redirect(`/patients/${patientId}?tab=chart&saved=1`);
+}
