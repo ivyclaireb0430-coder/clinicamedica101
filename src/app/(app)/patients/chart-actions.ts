@@ -6,7 +6,7 @@ import { encrypt, encryptOptional } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
-import { filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
+import { CHART_KINDS, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
 import { todayManila } from "@/lib/time";
 
 const text = (fd: FormData, k: string) => {
@@ -14,20 +14,19 @@ const text = (fd: FormData, k: string) => {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 };
 
-/** Create or update a chart entry (one consultation) and upload its chart notes and reseta files. */
+/** Create or update a chart entry (one consultation) and upload its SOAP, lab results and treatment files. */
 export async function saveChartEntry(patientId: string, entryId: string | null, fd: FormData) {
   const user = await requirePermission("clinical:write");
-  const uploads: [ChartKind, File][] = [
-    ...filesFrom(fd, "chartFiles").map((f) => ["CHART", f] as [ChartKind, File]),
-    ...filesFrom(fd, "resetaFiles").map((f) => ["RESETA", f] as [ChartKind, File]),
-  ];
+  const uploads: [ChartKind, File][] = (Object.keys(CHART_KINDS) as ChartKind[]).flatMap((k) =>
+    filesFrom(fd, chartField(k)).map((f) => [k, f] as [ChartKind, File]),
+  );
   const back = entryId ? `/patients/${patientId}/chart/${entryId}` : `/patients/${patientId}/chart/new`;
   // Check every file before saving anything, so a wrong file doesn't leave half an entry.
   for (const [, f] of uploads) {
     const err = validateChartUpload(f);
     if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
   }
-  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (chart o reseta).")}`);
+  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (SOAP, lab results o treatment).")}`);
 
   const date = text(fd, "date");
   const data = {

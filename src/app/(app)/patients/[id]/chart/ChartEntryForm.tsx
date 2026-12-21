@@ -1,4 +1,10 @@
-import { CHART_ACCEPT } from "@/lib/chart";
+import { CHART_ACCEPT, CHART_ICONS, CHART_KINDS, chartField, type ChartKind } from "@/lib/chart";
+
+const HINTS: Record<ChartKind, string> = {
+  SOAP: "Subjective, Objective, Assessment, Plan: picture o scan ng notes ni Doc.",
+  LAB: "Lab, imaging at iba pang resulta.",
+  TREATMENT: "Treatment na binigay, kasama ang reseta.",
+};
 
 export function ChartEntryForm({
   action, date, note, appointments, appointmentId, isNew,
@@ -29,15 +35,14 @@ export function ChartEntryForm({
         <label className="label" htmlFor="note">Maikling label (optional)</label>
         <input className="input" id="note" name="note" maxLength={300} defaultValue={note ?? ""} placeholder="Hal. Follow-up, BP check" />
       </div>
-      <div className="rounded-lg border border-dashed border-slate-300 p-3">
-        <label className="label" htmlFor="chartFiles">📋 Chart notes ni Doc</label>
-        <input className="input" id="chartFiles" name="chartFiles" type="file" multiple accept={CHART_ACCEPT} />
-        <p className="muted mt-1 text-xs">Picture o scan ng notes. Puwedeng ilang pahina.</p>
-      </div>
-      <div className="rounded-lg border border-dashed border-slate-300 p-3">
-        <label className="label" htmlFor="resetaFiles">℞ Reseta</label>
-        <input className="input" id="resetaFiles" name="resetaFiles" type="file" multiple accept={CHART_ACCEPT} />
-        <p className="muted mt-1 text-xs">Picture o scan ng reseta na binigay.</p>
+      <div className="grid gap-3 md:col-span-2 md:grid-cols-3">
+        {(Object.keys(CHART_KINDS) as ChartKind[]).map((k, i) => (
+          <div key={k} className="rounded-lg border border-dashed border-slate-300 p-3">
+            <label className="label" htmlFor={chartField(k)}>{i + 1}. {CHART_ICONS[k]} {CHART_KINDS[k]}</label>
+            <input className="input" id={chartField(k)} name={chartField(k)} type="file" multiple accept={CHART_ACCEPT} />
+            <p className="muted mt-1 text-xs">{HINTS[k]}</p>
+          </div>
+        ))}
       </div>
       <div className="md:col-span-2">
         <button className="btn w-full sm:w-auto">{isNew ? "I-save sa chart" : "I-save"}</button>

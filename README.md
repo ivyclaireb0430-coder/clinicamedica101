@@ -21,8 +21,8 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 
 ## Patient chart
 
-Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads her chart notes and the reseta as
-JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
+Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads the chart's three sections, **SOAP**,
+**Lab results** and **Treatment** (with the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
 ("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
 
 - A wrong file, a whole entry, or the patient's whole chart can be erased (typed "BURAHIN" for entries and whole charts).

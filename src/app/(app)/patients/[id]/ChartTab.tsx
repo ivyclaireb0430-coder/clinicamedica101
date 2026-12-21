@@ -8,7 +8,7 @@ import { deleteWholeChart } from "../chart-actions";
 const dateLabel = (d: string) => formatDate(new Date(`${d}T12:00:00+08:00`));
 
 /**
- * Patient chart (Owner, Dec 21 2026): every consultation's chart notes and reseta, newest first, so Doc sees the
+ * Patient chart (Owner, Dec 21 2026): every consultation's SOAP, lab results and treatment (with the reseta), newest first, so Doc sees the
  * patient's history at a glance when they come back. Online konsulta answers with an e-reseta are listed too.
  */
 export async function ChartTab({ patientId, canWrite }: { patientId: string; canWrite: boolean }) {
@@ -27,9 +27,9 @@ export async function ChartTab({ patientId, canWrite }: { patientId: string; can
 
   return (
     <div className="space-y-3">
-      {canWrite && <Link href={`/patients/${patientId}/chart/new`} className="btn">+ Mag-upload ng chart / reseta</Link>}
+      {canWrite && <Link href={`/patients/${patientId}/chart/new`} className="btn">+ Mag-upload sa chart</Link>}
       {entries.length === 0 && (
-        <p className="card muted text-sm">Wala pang laman ang chart. I-upload ang picture o PDF ng notes ni Doc at ng reseta pagkatapos ng konsulta.</p>
+        <p className="card muted text-sm">Wala pang laman ang chart. I-upload ang picture o PDF ng SOAP, lab results at treatment (kasama ang reseta) pagkatapos ng konsulta.</p>
       )}
       <ol className="space-y-3">
         {entries.map((e) => {

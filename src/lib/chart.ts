@@ -1,8 +1,12 @@
-// Patient chart (Owner, Dec 21 2026): Doc's chart notes and reseta for each consultation are uploaded as JPG, PNG or PDF.
+// Patient chart (Owner, Dec 21 2026): each consultation's SOAP, lab results and treatment (with the reseta) are uploaded as JPG, PNG or PDF.
 
 export const CHART_TYPES = ["image/jpeg", "image/png", "application/pdf"] as const;
 export const CHART_ACCEPT = CHART_TYPES.join(",");
-export const CHART_KINDS = { CHART: "Chart notes", RESETA: "Reseta" } as const;
+/** Owner, Dec 21 2026: a chart has three sections. The reseta goes under Treatment. */
+export const CHART_KINDS = { SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treatment" } as const;
+export const CHART_ICONS: Record<ChartKind, string> = { SOAP: "📋", LAB: "🧪", TREATMENT: "℞" };
+/** The form's file field for each section. */
+export const chartField = (k: ChartKind) => `files${k}`;
 export type ChartKind = keyof typeof CHART_KINDS;
 
 /** Only JPG, PNG or PDF, up to 10 MB each (same limit as other patient files). */

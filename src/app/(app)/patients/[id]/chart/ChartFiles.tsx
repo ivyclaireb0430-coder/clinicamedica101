@@ -1,5 +1,5 @@
 import { decrypt } from "@/lib/crypto";
-import { CHART_KINDS, type ChartKind } from "@/lib/chart";
+import { CHART_ICONS, CHART_KINDS, type ChartKind } from "@/lib/chart";
 
 type File = { id: string; kind: string; mimeType: string; filenameEnc: string };
 
@@ -11,7 +11,7 @@ export function ChartFiles({ files, onDelete }: { files: File[]; onDelete?: (id:
     <div className="space-y-3">
       {groups.map(([kind, fs]) => (
         <div key={kind}>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{kind === "RESETA" ? "℞ " : "📋 "}{CHART_KINDS[kind]}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{CHART_ICONS[kind]} {CHART_KINDS[kind]}</p>
           <div className="flex flex-wrap gap-2">
             {fs.map((f) => {
               const name = decrypt(f.filenameEnc);
