@@ -1,10 +1,11 @@
-export const ROLES = ["OWNER", "DOCTOR", "FRONT_DESK"] as const;
+export const ROLES = ["OWNER", "DOCTOR", "FRONT_DESK", "NURSE"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
   OWNER: "Owner",
   DOCTOR: "Doctor",
   FRONT_DESK: "Front desk",
+  NURSE: "Nurse (chart upload)",
 };
 
 export type Permission =
@@ -45,6 +46,9 @@ const MATRIX: Record<Role, Permission[]> = {
   // Front desk handles scheduling and inquiries but never sees health information. They can add a patient and upload
   // chart files (Owner, Dec 21 2026), but can't open the chart afterwards.
   FRONT_DESK: ["leads:read", "leads:write", "booking:read", "booking:write", "billing:read", "billing:write", "chart:add"],
+  // Owner, Dec 22 2026: the nurse uploads patient charts. She finds the patient, adds a new one if needed, and uploads
+  // SOAP / lab results / treatment files. No billing, inquiries editing, or reading the chart.
+  NURSE: ["leads:read", "booking:read", "chart:add"],
 };
 
 export function isRole(value: unknown): value is Role {

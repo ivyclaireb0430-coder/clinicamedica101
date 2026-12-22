@@ -24,6 +24,13 @@ describe("role permissions", () => {
     expect(can("DOCTOR", "chart:add")).toBe(true);
     expect(can("FRONT_DESK", "clinical:write")).toBe(false);
   });
+  it("lets the nurse upload charts but not read them or touch billing", () => {
+    expect(can("NURSE", "chart:add")).toBe(true);
+    expect(can("NURSE", "leads:read")).toBe(true);
+    expect(can("NURSE", "clinical:read")).toBe(false);
+    expect(can("NURSE", "billing:read")).toBe(false);
+    expect(can("NURSE", "leads:write")).toBe(false);
+  });
   it("denies unknown roles", () => {
     expect(can("ADMIN", "leads:read")).toBe(false);
     expect(can(undefined, "leads:read")).toBe(false);
