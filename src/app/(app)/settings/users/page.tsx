@@ -19,7 +19,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <BackLink href="/settings" label="Settings" />
-      <PageHeader title="Users & roles" subtitle="Front desk can manage inquiries and bookings but never sees health information." />
+      <PageHeader title="Users & roles" subtitle="Front desk can manage inquiries and bookings but never sees health information. Nurse can find or add patients and upload charts, but can't open them." />
       {manage && flash && (
         <div className="card mb-4 border-amber-300 bg-amber-50 text-sm">
           {flash.kind === "reset" ? "Password reset for" : "Account created for"} <b>{flash.email}</b>. Temporary password:{" "}

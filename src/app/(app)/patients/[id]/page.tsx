@@ -123,9 +123,9 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
             <div>Occupation: {patient.occupation ?? "—"}</div>
             <div>Emergency contact: {patient.emergencyContact ?? "—"}</div>
             <div className="flex flex-wrap gap-2 pt-2">
-              <Link href={`/patients/${id}/edit`} className="btn-secondary">Edit details</Link>
+              {can(user.role, "leads:write") && <Link href={`/patients/${id}/edit`} className="btn-secondary">Edit details</Link>}
               {patient.leadId && <Link href={`/leads/${patient.leadId}`} className="btn-secondary">Lead record</Link>}
-              {patient.leadId && <Link href={`/calendar/new?leadId=${patient.leadId}`} className="btn">Book</Link>}
+              {patient.leadId && can(user.role, "booking:write") && <Link href={`/calendar/new?leadId=${patient.leadId}`} className="btn">Book</Link>}
             </div>
           </section>
 
@@ -138,12 +138,12 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                 <div className="muted text-xs">Valid until {formatDate(f.expiresAt)} · <a className="text-brand-700 underline" href={`/intake/${f.token}`} target="_blank">open form (in clinic)</a></div>
               </div>
             ))}
-            <form action={createIntakeLink.bind(null, { patientId: id })} className="space-y-2">
+            {can(user.role, "leads:write") && <form action={createIntakeLink.bind(null, { patientId: id })} className="space-y-2">
               {patient.leadId && (
                 <label className="flex items-center gap-2"><input type="checkbox" name="viaMessenger" defaultChecked /> Send via Messenger</label>
               )}
               <button className="btn-secondary">Create intake link</button>
-            </form>
+            </form>}
           </section>
 
           <section className="card md:col-span-2">
