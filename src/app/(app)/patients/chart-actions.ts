@@ -10,6 +10,9 @@ import { CHART_KINDS, chartField, filesFrom, validateChartUpload, type ChartKind
 import { todayManila } from "@/lib/time";
 import { runChartReading } from "@/lib/chart-ai";
 import { setSetting } from "@/lib/settings";
+import { can } from "@/lib/roles";
+import { nextPatientNo } from "@/lib/clinical";
+import { z } from "zod";
 
 const text = (fd: FormData, k: string) => {
   const v = fd.get(k);
@@ -18,7 +21,8 @@ const text = (fd: FormData, k: string) => {
 
 /** Create or update a chart entry (one consultation) and upload its SOAP, lab results and treatment files. */
 export async function saveChartEntry(patientId: string, entryId: string | null, fd: FormData) {
-  const user = await requirePermission("clinical:write");
+  // Adding a new entry is open to staff too (chart:add); changing an existing one needs clinical access.
+  const user = await requirePermission(entryId ? "clinical:write" : "chart:add");
   const uploads: [ChartKind, File][] = (Object.keys(CHART_KINDS) as ChartKind[]).flatMap((k) =>
     filesFrom(fd, chartField(k)).map((f) => [k, f] as [ChartKind, File]),
   );
@@ -49,7 +53,7 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
   await audit({ userId: user.id, action: entryId ? "UPDATE" : "CREATE", entity: "ChartEntry", entityId: entry.id, detail: `${uploads.length} file(s)` });
   // Let the AI read the new files in the background (when turned on), so they are searchable soon. The cron catches up on any left.
   if (uploads.length) runChartReading(uploads.length).catch(() => undefined);
-  redirect(`/patients/${patientId}?tab=chart&saved=1`);
+  redirect(can(user.role, "clinical:read") ? `/patients/${patientId}?tab=chart&saved=1` : `/patients/${patientId}?chartAdded=${uploads.length}`);
 }
 
 /** Remove one wrongly uploaded file from a chart entry. */
@@ -121,4 +125,50 @@ export async function setChartAiRead(patientId: string, fd: FormData) {
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: "chartAiRead", detail: on ? "AI reads chart files: ON (privacy confirmed)" : "AI reads chart files: OFF" });
   if (on) runChartReading(5).catch(() => undefined);
   redirect(`/patients/${patientId}?tab=chart&saved=1`);
+}
+
+/**
+ * Owner, Dec 21 2026: add a patient by hand (e.g. a walk-in or an old paper chart), then go straight to uploading
+ * their chart. Doctor and staff. Warns first when a patient with the same name (and birthday, if given) exists.
+ */
+export async function createPatientForChart(fd: FormData) {
+  const user = await requirePermission("chart:add");
+  const parsed = z
+    .object({
+      firstName: z.string().trim().min(1).max(80),
+      lastName: z.string().trim().max(80).nullable(),
+      birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+      sex: z.enum(["FEMALE", "MALE", "OTHER", "UNDISCLOSED"]).nullable(),
+      mobile: z.string().max(30).nullable(),
+      address: z.string().max(300).nullable(),
+    })
+    .safeParse(Object.fromEntries(["firstName", "lastName", "birthDate", "sex", "mobile", "address"].map((k) => [k, text(fd, k)])));
+  const back = (q: string) => redirect(`/patients/new?${q}`);
+  if (!parsed.success) back(`error=${encodeURIComponent("Ilagay ang pangalan ng pasyente.")}`);
+  const d = parsed.data!;
+  if (fd.get("force") !== "1") {
+    const same = await db.patient.findFirst({
+      where: {
+        firstName: { equals: d.firstName, mode: "insensitive" },
+        ...(d.lastName ? { lastName: { equals: d.lastName, mode: "insensitive" } } : {}),
+        ...(d.birthDate ? { OR: [{ birthDate: d.birthDate }, { birthDate: null }] } : {}),
+      },
+    });
+    if (same) {
+      const keep = new URLSearchParams(Object.entries(d).filter(([, v]) => v) as [string, string][]);
+      back(`${keep}&dup=${same.id}`);
+    }
+  }
+  let patient = null;
+  for (let attempt = 0; attempt < 3 && !patient; attempt++) {
+    try {
+      patient = await db.patient.create({
+        data: { ...d, patientNo: await nextPatientNo(), privacyConsent: fd.get("privacyConsent") === "on", consentAt: fd.get("privacyConsent") === "on" ? new Date() : null },
+      });
+    } catch (err) {
+      if (attempt === 2 || !String(err).includes("Unique constraint")) throw err;
+    }
+  }
+  await audit({ userId: user.id, action: "CREATE", entity: "Patient", entityId: patient!.id, detail: "added by hand for the chart" });
+  redirect(`/patients/${patient!.id}/chart/new`);
 }

@@ -19,6 +19,11 @@ describe("role permissions", () => {
     expect(can("FRONT_DESK", "feedback:read")).toBe(false);
     expect(can("OWNER", "billing:void")).toBe(true);
   });
+  it("lets front desk add to the chart without reading it", () => {
+    expect(can("FRONT_DESK", "chart:add")).toBe(true);
+    expect(can("DOCTOR", "chart:add")).toBe(true);
+    expect(can("FRONT_DESK", "clinical:write")).toBe(false);
+  });
   it("denies unknown roles", () => {
     expect(can("ADMIN", "leads:read")).toBe(false);
     expect(can(undefined, "leads:read")).toBe(false);

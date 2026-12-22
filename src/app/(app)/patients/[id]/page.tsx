@@ -43,7 +43,7 @@ function age(birthDate: string | null) {
   return a;
 }
 
-export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string; deleted?: string; q?: string; sec?: string }> }) {
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; intake?: string; saved?: string; paid?: string; error?: string; sent?: string; erase?: string; deleted?: string; q?: string; sec?: string; chartAdded?: string }> }) {
   const user = await requirePermission("leads:read");
   const { id } = await params;
   const sp = await searchParams;
@@ -83,9 +83,10 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           {patient.sex ? ` · ${patient.sex.toLowerCase()}` : ""}
           {patient.privacyConsent ? " · privacy consent ✓" : " · no privacy consent yet"}
         </p>
-        {can(user.role, "consult:review") && (
-          <Link href={`/rx?patient=${patient.id}`} className="btn mt-2">℞ Reseta</Link>
-        )}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {can(user.role, "chart:add") && <Link href={`/patients/${patient.id}/chart/new`} className="btn">+ Add sa chart</Link>}
+          {can(user.role, "consult:review") && <Link href={`/rx?patient=${patient.id}`} className="btn-secondary">℞ Reseta</Link>}
+        </div>
       </div>
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
@@ -108,6 +109,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           {sp.sent === "failed" ? "Hindi naipadala: walang available na channel (Messenger 24h, email, o SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
         </p>
       )}
+      {sp.chartAdded && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Naidagdag sa chart ({sp.chartAdded} file). Si Doc ang makakakita nito.</p>}
       {sp.intake && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">{INTAKE_MSG[sp.intake] ?? ""}</p>}
 
       {tab === "overview" && (

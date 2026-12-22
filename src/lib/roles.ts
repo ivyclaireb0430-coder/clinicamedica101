@@ -26,23 +26,25 @@ export type Permission =
   | "feedback:read" // patient feedback comments can mention health details
   | "data:export" // download lists with personal data as CSV
   | "consult:review" // online konsulta: read chats, approve replies and write e-reseta
-  | "consult:train"; // teach the doctor's AI assistant ("Turuan si Doc AI")
+  | "consult:train" // teach the doctor's AI assistant ("Turuan si Doc AI")
+  | "chart:add"; // add a patient and upload files to the patient chart (Owner, Dec 21 2026: staff too). Seeing the chart needs clinical:read.
 
 const MATRIX: Record<Role, Permission[]> = {
   OWNER: [
     "leads:read", "leads:write", "lead_concern:read", "clinical:read", "clinical:write",
     "booking:read", "booking:write", "scripts:write", "settings:manage", "users:manage", "audit:read",
     "billing:read", "billing:write", "billing:void", "reports:read", "feedback:read", "data:export",
-    "consult:review", "consult:train",
+    "consult:review", "consult:train", "chart:add",
   ],
   DOCTOR: [
     "leads:read", "leads:write", "lead_concern:read", "clinical:read", "clinical:write",
     "booking:read", "booking:write", "scripts:write",
     "billing:read", "billing:write", "reports:read", "feedback:read",
-    "consult:review", "consult:train",
+    "consult:review", "consult:train", "chart:add",
   ],
-  // Front desk handles scheduling and inquiries but never sees health information.
-  FRONT_DESK: ["leads:read", "leads:write", "booking:read", "booking:write", "billing:read", "billing:write"],
+  // Front desk handles scheduling and inquiries but never sees health information. They can add a patient and upload
+  // chart files (Owner, Dec 21 2026), but can't open the chart afterwards.
+  FRONT_DESK: ["leads:read", "leads:write", "booking:read", "booking:write", "billing:read", "billing:write", "chart:add"],
 };
 
 export function isRole(value: unknown): value is Role {
