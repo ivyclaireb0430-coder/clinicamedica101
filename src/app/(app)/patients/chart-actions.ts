@@ -6,7 +6,8 @@ import { encrypt, encryptOptional } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
-import { CHART_KINDS, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
+import { photosToPdf, MAX_CAMERA_PAGES } from "@/lib/chart-pdf";
+import { CHART_KINDS, cameraField, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
 import { todayManila } from "@/lib/time";
 import { runChartReading } from "@/lib/chart-ai";
 import { setSetting } from "@/lib/settings";
@@ -27,6 +28,22 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
     filesFrom(fd, chartField(k)).map((f) => [k, f] as [ChartKind, File]),
   );
   const back = entryId ? `/patients/${patientId}/chart/${entryId}` : `/patients/${patientId}/chart/new`;
+  const date = text(fd, "date");
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayManila();
+  // Photos taken with the camera: one PDF per section, one page per photo.
+  for (const k of Object.keys(CHART_KINDS) as ChartKind[]) {
+    const photos = filesFrom(fd, cameraField(k)).filter((f) => f.type === "image/jpeg" || f.type === "image/png");
+    if (!photos.length) continue;
+    if (photos.length > MAX_CAMERA_PAGES) redirect(`${back}?error=${encodeURIComponent(`Hanggang ${MAX_CAMERA_PAGES} pahina lang bawat section.`)}`);
+    let pdf: Buffer | null = null;
+    try {
+      pdf = await photosToPdf(await Promise.all(photos.map(async (f) => ({ bytes: new Uint8Array(await f.arrayBuffer()), mimeType: f.type }))), `${CHART_KINDS[k]} ${day}`);
+    } catch {
+      pdf = null;
+    }
+    if (!pdf) redirect(`${back}?error=${encodeURIComponent("Hindi magawang PDF ang picture. Subukan ulit.")}`);
+    uploads.push([k, new File([new Uint8Array(pdf)], `${CHART_KINDS[k].replace(/\s+/g, "-")}-${day}-camera.pdf`, { type: "application/pdf" })]);
+  }
   // Check every file before saving anything, so a wrong file doesn't leave half an entry.
   for (const [, f] of uploads) {
     const err = validateChartUpload(f);
@@ -34,9 +51,8 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
   }
   if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (SOAP, lab results o treatment).")}`);
 
-  const date = text(fd, "date");
   const data = {
-    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayManila(),
+    date: day,
     appointmentId: text(fd, "appointmentId"),
     noteEnc: encryptOptional(text(fd, "note")?.slice(0, 300)),
   };

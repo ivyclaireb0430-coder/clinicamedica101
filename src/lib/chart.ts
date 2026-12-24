@@ -7,6 +7,8 @@ export const CHART_KINDS = { SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treat
 export const CHART_ICONS: Record<ChartKind, string> = { SOAP: "📋", LAB: "🧪", TREATMENT: "℞" };
 /** The form's file field for each section. */
 export const chartField = (k: ChartKind) => `files${k}`;
+/** The form's camera field for each section: photos taken in the form, saved as one PDF (Owner, Dec 24 2026). */
+export const cameraField = (k: ChartKind) => `camera${k}`;
 export type ChartKind = keyof typeof CHART_KINDS;
 
 /** Only JPG, PNG or PDF, up to 10 MB each (same limit as other patient files). */

@@ -68,3 +68,18 @@ describe("chart search", () => {
     expect(snippet("S: hirap matulog x 3 wks\nO: BP 120/80", "bp")).toContain("BP 120/80");
   });
 });
+
+import { PDFDocument } from "pdf-lib";
+import { photosToPdf } from "@/lib/chart-pdf";
+
+describe("camera photos to PDF", () => {
+  // 1x1 white PNG
+  const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"));
+  it("makes one page per photo", async () => {
+    const out = await photosToPdf([{ bytes: png, mimeType: "image/png" }, { bytes: png, mimeType: "image/png" }], "SOAP 2026-12-24");
+    expect(out.subarray(0, 4).toString()).toBe("%PDF");
+    const doc = await PDFDocument.load(out);
+    expect(doc.getPageCount()).toBe(2);
+    expect(doc.getTitle()).toBe("SOAP 2026-12-24");
+  });
+});
