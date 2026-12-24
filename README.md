@@ -25,6 +25,8 @@ Patients → a patient → **Chart** (Owner/Doctor only). After each consultatio
 **Lab results** and **Treatment** (with the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
 ("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
 
+- **Camera:** each section has "📷 Kunan ng picture" (phone camera). Pictures are shrunk on the phone, shown as pages,
+  and saved as one PDF per section (`src/lib/chart-pdf.ts`, pdf-lib).
 - **Add patient chart** (Patients → "+ Add patient chart", or "+ Add sa chart" on a patient): Doctor and staff can add a
   patient by hand (walk-in or old paper chart, with a duplicate-name check) and upload to the chart. Front desk can add
   files but can't open the chart (permission `chart:add`).

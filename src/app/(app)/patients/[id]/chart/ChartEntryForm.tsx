@@ -1,4 +1,5 @@
-import { CHART_ACCEPT, CHART_ICONS, CHART_KINDS, chartField, type ChartKind } from "@/lib/chart";
+import { CameraCapture } from "./CameraCapture";
+import { CHART_ACCEPT, CHART_ICONS, CHART_KINDS, chartField, cameraField, type ChartKind } from "@/lib/chart";
 
 const HINTS: Record<ChartKind, string> = {
   SOAP: "Subjective, Objective, Assessment, Plan: picture o scan ng notes ni Doc.",
@@ -39,6 +40,8 @@ export function ChartEntryForm({
         {(Object.keys(CHART_KINDS) as ChartKind[]).map((k, i) => (
           <div key={k} className="rounded-lg border border-dashed border-slate-300 p-3">
             <label className="label" htmlFor={chartField(k)}>{i + 1}. {CHART_ICONS[k]} {CHART_KINDS[k]}</label>
+            <CameraCapture name={cameraField(k)} />
+            <p className="muted mt-2 text-xs">o pumili ng file:</p>
             <input className="input" id={chartField(k)} name={chartField(k)} type="file" multiple accept={CHART_ACCEPT} />
             <p className="muted mt-1 text-xs">{HINTS[k]}</p>
           </div>
@@ -46,7 +49,7 @@ export function ChartEntryForm({
       </div>
       <div className="md:col-span-2">
         <button className="btn w-full sm:w-auto">{isNew ? "I-save sa chart" : "I-save"}</button>
-        <p className="muted mt-2 text-xs">JPG, PNG o PDF lang, hanggang 10 MB bawat file. Encrypted, at si Doc at ang Owner lang ang nakakakita.</p>
+        <p className="muted mt-2 text-xs">Ang mga picture mula sa camera ay nagiging isang PDF bawat section. JPG, PNG o PDF lang, hanggang 10 MB bawat file. Encrypted, at si Doc at ang Owner lang ang nakakakita.</p>
       </div>
     </form>
   );
