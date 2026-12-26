@@ -22,7 +22,12 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Patients"
         subtitle="Convert a lead to a patient from the lead's page (no re-typing), or add a patient chart by hand."
-        action={can(user.role, "chart:add") ? <Link href="/patients/new" className="btn">+ Add patient chart</Link> : undefined}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/patients/chart-form" className="btn-secondary">🖨 Blank patient chart</Link>
+            {can(user.role, "chart:add") && <Link href="/patients/new" className="btn">+ Add patient chart</Link>}
+          </div>
+        }
       />
       <form className="mb-4 flex gap-2" action="/patients">
         <input className="input" name="q" placeholder="Search name, CM number, or mobile" defaultValue={search} />
