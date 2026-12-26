@@ -370,8 +370,8 @@ model Assessment {
 
 /// Patient chart (Owner, Dec 21 2026): one entry per consultation, with Doc's chart notes and the reseta uploaded as
 /// JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place and the clinic is paperless.
-/// The files are Attachments (encrypted on disk) with kind SOAP, LAB or TREATMENT
-/// (the chart's three sections; the reseta goes under Treatment). Owner/Doctor only.
+/// The files are Attachments (encrypted on disk) with kind INFO_SHEET, SOAP, LAB, TREATMENT or PRESCRIPTION
+/// (the chart's sections; the reseta goes under Prescription). Owner/Doctor only.
 model ChartEntry {
   id            String       @id @default(cuid())
   patientId     String
@@ -398,7 +398,7 @@ model Attachment {
   assessment   Assessment? @relation(fields: [assessmentId], references: [id])
   chartEntryId String?
   chartEntry   ChartEntry? @relation(fields: [chartEntryId], references: [id])
-  kind         String // RESULT | CONSENT_FORM | SOAP | LAB | TREATMENT | OTHER
+  kind         String // RESULT | CONSENT_FORM | INFO_SHEET | SOAP | LAB | TREATMENT | PRESCRIPTION | OTHER
   // Chart files only (Owner, Dec 21 2026): what the AI read in the file, so Doc can search what is written in it
   textEnc      String? // encrypted
   textStatus   String? // null (not read yet) | READING | DONE | FAILED

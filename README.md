@@ -21,8 +21,8 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 
 ## Patient chart
 
-Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads the chart's three sections, **SOAP**,
-**Lab results** and **Treatment** (with the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
+Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads the chart's sections, **Patient Info Sheet** (pictures always become one PDF), **SOAP**,
+**Lab results**, **Treatment** and **Prescription** (the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
 ("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
 
 - **Camera:** each section has "📷 Kunan ng picture" (phone camera). Pictures are shrunk on the phone, shown as pages,

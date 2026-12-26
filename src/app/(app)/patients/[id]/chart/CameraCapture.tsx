@@ -49,6 +49,7 @@ export function CameraCapture({ name }: { name: string }) {
 
   return (
     <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
       <label className="btn-secondary inline-flex cursor-pointer items-center gap-1">
         📷 {pages.length ? "Dagdag na pahina" : "Kunan ng picture"}
         <input
@@ -60,7 +61,20 @@ export function CameraCapture({ name }: { name: string }) {
           disabled={busy || pages.length >= MAX_PAGES}
         />
       </label>
-      {busy && <span className="muted ml-2 text-xs">Inaayos ang picture…</span>}
+      {/* Pictures from the phone's gallery join the same pages (shrunk the same way) and become part of the PDF. */}
+      <label className="btn-secondary inline-flex cursor-pointer items-center gap-1">
+        🖼️ Mula sa gallery
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          className="sr-only"
+          onChange={(e) => { void add(e.target.files); e.target.value = ""; }}
+          disabled={busy || pages.length >= MAX_PAGES}
+        />
+      </label>
+      {busy && <span className="muted text-xs">Inaayos ang picture…</span>}
+      </div>
       <input ref={hidden} type="file" name={name} multiple className="hidden" tabIndex={-1} aria-hidden="true" />
       {pages.length > 0 && (
         <>

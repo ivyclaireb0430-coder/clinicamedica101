@@ -49,7 +49,7 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: 
     <div className="space-y-3">
       {canWrite && <Link href={`/patients/${patientId}/chart/new`} className="btn">+ Mag-upload sa chart</Link>}
       {entries.length === 0 && (
-        <p className="card muted text-sm">Wala pang laman ang chart. I-upload ang picture o PDF ng SOAP, lab results at treatment (kasama ang reseta) pagkatapos ng konsulta.</p>
+        <p className="card muted text-sm">Wala pang laman ang chart. I-upload ang picture o PDF ng info sheet, SOAP, lab results, treatment at prescription pagkatapos ng konsulta.</p>
       )}
 
       {entries.length > 0 && (
