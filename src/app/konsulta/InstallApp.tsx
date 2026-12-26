@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-// "I-install ang app" card for patients. Chrome/Edge/Samsung on Android and laptops fire `beforeinstallprompt`, so we
+// "Ilagay sa home screen" card for patients (patient-facing text avoids the word "app"). Chrome/Edge/Samsung on Android and laptops fire `beforeinstallprompt`, so we
 // show a one-tap Install button. iPhone/iPad Safari has no such event: we show the Share → Add to Home Screen steps.
 // Hidden once the patient is already inside the installed app, or after they close the card.
 
@@ -74,17 +74,17 @@ export function InstallApp({ compact }: { compact?: boolean }) {
   if (done) {
     return (
       <div className="card mb-4 border-emerald-200 bg-emerald-50 text-sm text-emerald-900 print:hidden">
-        ✅ Naka-install na po! Hanapin ang <b>CM Konsulta</b> sa inyong home screen o apps.
+        ✅ Naidagdag na po! Nasa inyong home screen na ang <b>CM Konsulta</b>.
       </div>
     );
   }
 
   return (
-    <div className="card mb-4 space-y-3 text-sm print:hidden" role="region" aria-label="I-install ang app">
+    <div className="card mb-4 space-y-3 text-sm print:hidden" role="region" aria-label="Ilagay sa home screen">
       <div className="flex items-start gap-3">
         <img src="/brand/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">I-install ang CM Konsulta app</p>
+          <p className="font-semibold">Ilagay ang CM Konsulta sa home screen</p>
           <p className="text-slate-600">
             {compact
               ? "Para madali kayong makabalik dito at makita ang sagot ni Doc."
@@ -99,20 +99,20 @@ export function InstallApp({ compact }: { compact?: boolean }) {
       {platform === "ios" && <IosSteps />}
       {platform === "ios-other" && (
         <p className="rounded-lg bg-sky-50 p-2 text-sky-900">
-          Sa iPhone, sa <b>Safari</b> lang ito puwedeng i-install. Kopyahin ang link, buksan sa Safari, saka sundin ang steps doon.{" "}
+          Sa iPhone, sa <b>Safari</b> lang ito puwedeng ilagay sa home screen. Kopyahin ang link, buksan sa Safari, saka sundin ang steps doon.{" "}
           <CopyLink />
         </p>
       )}
       {(platform === "android" || platform === "desktop") && (
         <>
           <button type="button" onClick={install} className="btn w-full py-2.5">
-            📲 I-install ang app
+            📲 Ilagay sa home screen
           </button>
           {(showSteps || !promptEvent) && <OtherSteps platform={platform} />}
         </>
       )}
       <p className="text-xs text-slate-500">
-        Libre at walang kailangang i-download sa Play Store o App Store. Ligtas pa rin: naka-encrypt ang inyong konsulta at kayo lang ang makakabukas.{" "}
+        Libre at walang kailangang i-download. Ligtas pa rin: naka-encrypt ang inyong konsulta at kayo lang ang makakabukas.{" "}
         <Link href="/privacy" className="underline" target="_blank">Privacy Notice</Link>
       </p>
     </div>
@@ -147,10 +147,10 @@ function OtherSteps({ platform }: { platform: "android" | "desktop" }) {
         1. Sa <b>Chrome</b>, pindutin ang <b>⋮</b> (tatlong tuldok) sa kanang itaas.
       </li>
       <li>
-        2. Piliin ang <b>Add to Home screen</b> o <b>Install app</b>.
+        2. Piliin ang <b>Add to Home screen</b> (o <b>Install</b>).
       </li>
       <li>
-        3. Pindutin ang <b>Install</b>. Lalabas ang <b>CM Konsulta</b> sa inyong home screen.
+        3. Pindutin ang <b>Add</b> o <b>Install</b>. Lalabas ang <b>CM Konsulta</b> sa inyong home screen.
       </li>
       <li className="text-xs text-slate-500">Kung galing kayo sa Messenger o Facebook, pindutin muna ang ⋮ at piliin ang &quot;Open in Chrome&quot;.</li>
     </ol>
@@ -161,8 +161,7 @@ function OtherSteps({ platform }: { platform: "android" | "desktop" }) {
         1. Sa <b>Chrome</b> o <b>Edge</b>, hanapin ang install icon <span aria-hidden="true">⊕</span> sa kanan ng address bar.
       </li>
       <li>
-        2. O pindutin ang <b>⋮</b> / <b>…</b> menu → <b>Cast, save, and share</b> → <b>Install page as app</b> (Chrome), o <b>Apps</b> →{" "}
-        <b>Install this site as an app</b> (Edge).
+        2. O pindutin ang <b>⋮</b> / <b>…</b> menu sa kanang itaas at hanapin ang <b>Install</b>.
       </li>
       <li>
         3. Pindutin ang <b>Install</b>. Mabubuksan ang <b>CM Konsulta</b> mula sa desktop o Start menu.
