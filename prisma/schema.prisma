@@ -241,6 +241,8 @@ model Conversation {
   unread            Int       @default(0)
   viaBotcake        Boolean   @default(false) // answered through Botcake (real Page) until Meta approves our app: replies from the app can't reach it
   bookCode          String?   @unique // short booking link /b/<code> for plain-text chats (Owner, Dec 7 2026: the long link looked messy)
+  linkOpenedAt      DateTime? // first time the chat's /b/ or /k/ link was opened (Owner, Dec 20 2026: where leads drop off)
+  linkOpens         Int       @default(0)
   konsultaState     String? // JSON: the online konsulta in Messenger (chat or video, details, GCash, then the chat with Doc)
   createdAt         DateTime  @default(now())
 

@@ -6,6 +6,7 @@ import {
 } from "@/lib/dashboard";
 import { formatPhp, todayManila } from "@/lib/time";
 import { TrendChart } from "@/components/TrendChart";
+import { chatFunnel, type ChatFunnel } from "@/lib/chat-funnel";
 
 // One colour per tile: [top bar gradient, soft background, number colour]. Full class names so Tailwind keeps them.
 const TONES = {
@@ -72,10 +73,51 @@ function FunnelTable({ title, rows, total }: { title: string; rows: FunnelRow[];
   );
 }
 
+/** Owner, Dec 20 2026: where Messenger leads stop, so we know what to fix. */
+function ChatFunnelCard({ f }: { f: ChatFunnel }) {
+  const steps: [string, number][] = [
+    ["Nag-message", f.chats],
+    ["Sumagot ulit", f.repliedAgain],
+    ["Nakatanggap ng link", f.gotLink],
+    ["Binuksan ang link", f.openedLink],
+    ["Nag-book o nag-konsulta", f.converted],
+  ];
+  return (
+    <section className="card text-sm">
+      <h2 className="mb-1">Messenger: saan humihinto ang leads</h2>
+      <p className="muted mb-2 text-xs">Mga chat na nagsimula sa period na ito. Ang &quot;Binuksan ang link&quot; ay binibilang mula Dec 20, 2026.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          {steps.map(([label, n], i) => (
+            <div key={label} className="mb-2">
+              <div className="flex justify-between">
+                <span>{label}</span>
+                <b>{n}{i > 0 && <span className="muted font-normal"> ({pctText(rate(n, steps[i - 1][1]))})</span>}</b>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-gradient-to-r from-sky-400 to-violet-500" style={{ width: `${f.chats ? (n / f.chats) * 100 : 0}%` }} /></div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <h3 className="mb-1 font-semibold">Saan huminto ang hindi nag-book</h3>
+          {f.dropOff.length === 0 ? <p className="muted">Wala pang data.</p> : (
+            <ul className="space-y-1">
+              {f.dropOff.map((d) => (
+                <li key={d.key} className="flex justify-between gap-2"><span>{d.label}</span><b>{d.count}</b></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export async function Dashboard({ period }: { period: Period }) {
   const prev = previousPeriod(period);
-  const [m, p, funnel, reach, trend] = await Promise.all([
+  const [m, p, funnel, reach, trend, chats] = await Promise.all([
     periodMetrics(period), periodMetrics(prev), periodFunnel(period), periodReach(period), weeklyTrend(period.end),
+    chatFunnel(period.start, period.end),
   ]);
   const isCurrent = period.end >= todayManila();
   const q = (per: Period) => `/?period=${per.kind}&date=${per.start}`;
@@ -139,6 +181,8 @@ export async function Dashboard({ period }: { period: Period }) {
           ))}
         </section>
       </div>
+
+      <ChatFunnelCard f={chats} />
 
       <FunnelTable title="Which channel brought patients who actually consulted" rows={funnel.bySource} total={funnel.total} />
       <FunnelTable title="By campaign" rows={funnel.byCampaign} />
