@@ -1,3 +1,5 @@
+import { RESETA_NUMBER_CODES } from "./EReseta";
+
 /**
  * Owner, Dec 26 2026: printable Patient's Information chart with the clinic waiver at the bottom, on one A4 page.
  * Same fields and waiver text as the clinic's paper form, restyled with the app's brand kit (logo colours, rainbow strip, teal headings).
@@ -82,6 +84,12 @@ export function PatientChartForm({ clinicName, clinicAddress, clinicPhone, value
             {clinicPhone && <span className="whitespace-nowrap"> · {clinicPhone}</span>}
           </p>
         </div>
+        {/* Owner, Dec 26 2026: Doc's number codes, same as on the Rx pad: very small and in white, so they don't show. */}
+        <span className="flex h-[72px] w-16 shrink-0 flex-wrap content-start justify-end gap-x-1 self-start text-right font-mono text-[4px] leading-[5px] text-white" aria-hidden="true">
+          {RESETA_NUMBER_CODES.map((c) => (
+            <span key={c} className="whitespace-nowrap">{c}</span>
+          ))}
+        </span>
         <div className="shrink-0 self-start text-right text-[11px] text-slate-600">
           <p className="font-medium">Patient No.</p>
           <p className="mt-1 min-w-[30mm] border-b border-slate-400 pb-0.5 text-center text-[13px] font-semibold text-slate-900">{v.patientNo || "\u00a0"}</p>
