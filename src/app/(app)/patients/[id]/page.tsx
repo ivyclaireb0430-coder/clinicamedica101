@@ -86,6 +86,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         <div className="mt-2 flex flex-wrap gap-2">
           {can(user.role, "chart:add") && <Link href={`/patients/${patient.id}/chart/new`} className="btn">+ Add sa chart</Link>}
           {can(user.role, "consult:review") && <Link href={`/rx?patient=${patient.id}`} className="btn-secondary">℞ Reseta</Link>}
+          <Link href={`/patients/chart-form?patient=${patient.id}`} className="btn-secondary">🖨 Patient chart + waiver</Link>
         </div>
       </div>
 
