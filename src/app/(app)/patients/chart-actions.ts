@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { deleteEncryptedFile, saveEncryptedFile } from "@/lib/files";
 import { photosToPdf, MAX_CAMERA_PAGES } from "@/lib/chart-pdf";
-import { CHART_KINDS, cameraField, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
+import { CHART_KINDS, PDF_ONLY_KINDS, cameraField, chartField, filesFrom, validateChartUpload, type ChartKind } from "@/lib/chart";
 import { todayManila } from "@/lib/time";
 import { runChartReading } from "@/lib/chart-ai";
 import { setSetting } from "@/lib/settings";
@@ -24,15 +24,24 @@ const text = (fd: FormData, k: string) => {
 export async function saveChartEntry(patientId: string, entryId: string | null, fd: FormData) {
   // Adding a new entry is open to staff too (chart:add); changing an existing one needs clinical access.
   const user = await requirePermission(entryId ? "clinical:write" : "chart:add");
+  const isPhoto = (f: File) => f.type === "image/jpeg" || f.type === "image/png";
+  // Picked files go up as they are, except pictures in a PDF-only section (Patient Info Sheet), which join the camera pictures.
   const uploads: [ChartKind, File][] = (Object.keys(CHART_KINDS) as ChartKind[]).flatMap((k) =>
-    filesFrom(fd, chartField(k)).map((f) => [k, f] as [ChartKind, File]),
+    filesFrom(fd, chartField(k)).filter((f) => !(PDF_ONLY_KINDS.includes(k) && isPhoto(f))).map((f) => [k, f] as [ChartKind, File]),
   );
   const back = entryId ? `/patients/${patientId}/chart/${entryId}` : `/patients/${patientId}/chart/new`;
   const date = text(fd, "date");
   const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayManila();
-  // Photos taken with the camera: one PDF per section, one page per photo.
+  // Photos taken with the camera (and pictures in a PDF-only section): one PDF per section, one page per photo.
   for (const k of Object.keys(CHART_KINDS) as ChartKind[]) {
-    const photos = filesFrom(fd, cameraField(k)).filter((f) => f.type === "image/jpeg" || f.type === "image/png");
+    const photos = [
+      ...filesFrom(fd, cameraField(k)),
+      ...(PDF_ONLY_KINDS.includes(k) ? filesFrom(fd, chartField(k)) : []),
+    ].filter(isPhoto);
+    for (const f of photos) {
+      const err = validateChartUpload(f);
+      if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
+    }
     if (!photos.length) continue;
     if (photos.length > MAX_CAMERA_PAGES) redirect(`${back}?error=${encodeURIComponent(`Hanggang ${MAX_CAMERA_PAGES} pahina lang bawat section.`)}`);
     let pdf: Buffer | null = null;
@@ -49,7 +58,7 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
     const err = validateChartUpload(f);
     if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
   }
-  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (SOAP, lab results o treatment).")}`);
+  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (info sheet, SOAP, lab results, treatment o prescription).")}`);
 
   const data = {
     date: day,
