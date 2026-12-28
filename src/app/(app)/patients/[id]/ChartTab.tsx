@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { decrypt, decryptOptional } from "@/lib/crypto";
 import { formatDate } from "@/lib/time";
-import { CHART_ICONS, CHART_KINDS, searchChart, snippet, type ChartKind } from "@/lib/chart";
+import { CHART_ICONS, CHART_KINDS, groupChartByDate, searchChart, snippet, type ChartKind } from "@/lib/chart";
 import { chartAiOn } from "@/lib/chart-ai";
 import { ChartFiles } from "./chart/ChartFiles";
 import { deleteWholeChart, setChartAiRead } from "../chart-actions";
@@ -13,7 +13,8 @@ const dateLabel = (d: string) => formatDate(new Date(`${d}T12:00:00+08:00`));
  * Patient chart (Owner, Dec 21 2026): every consultation's SOAP, lab results and treatment (with the reseta), newest
  * first, so Doc sees the patient's history at a glance when they come back. A search box and section tabs find a file
  * by date, label, file name, or (when the AI reads the files) what is written in it. Online konsulta answers with an
- * e-reseta are listed too.
+ * e-reseta are listed too. The chart is a list of visit dates (Dec 28 2026): opening a date shows everything uploaded
+ * for that day, in every section, even if it was uploaded at different times.
  */
 export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: { patientId: string; canWrite: boolean; canManage: boolean; q?: string; sec?: string }) {
   const section = sec && sec in CHART_KINDS ? (sec as ChartKind) : null;
@@ -40,6 +41,8 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: 
     files: e.attachments.map((a) => ({ ...a, name: decrypt(a.filenameEnc), text: decryptOptional(a.textEnc) })),
   }));
   const shown = searchChart(searchable, query, section);
+  const days = groupChartByDate(shown);
+  const filtered = Boolean(query || section);
   const snippets: Record<string, string> = {};
   if (query) for (const e of shown) for (const f of e.files) { const s = f.text && snippet(f.text, query); if (s) snippets[f.id] = s; }
   const counts = Object.fromEntries((Object.keys(CHART_KINDS) as ChartKind[]).map((k) => [k, entries.reduce((n, e) => n + e.attachments.filter((a) => a.kind === k).length, 0)]));
@@ -82,19 +85,44 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: 
         </section>
       )}
 
-      <ol className="space-y-3">
-        {shown.map((e) => (
-          <li key={e.id} className="card">
-            <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div className="font-semibold">{e.dateLabel}</div>
-                <div className="muted text-xs">{e.label || "Konsulta"}</div>
-              </div>
-              {canWrite && <Link href={`/patients/${patientId}/chart/${e.id}`} className="text-sm text-brand-700 hover:underline">Edit / dagdag</Link>}
-            </div>
-            <ChartFiles files={e.files} snippets={snippets} aiOn={aiOn} />
-          </li>
-        ))}
+      <ol className="space-y-2">
+        {days.map((d, i) => {
+          const files = d.entries.flatMap((e) => e.files);
+          const kinds = (Object.keys(CHART_KINDS) as ChartKind[]).filter((k) => files.some((f) => f.kind === k));
+          const labels = [...new Set(d.entries.map((e) => e.label).filter(Boolean))];
+          return (
+            <li key={d.date}>
+              <details className="card group" open={filtered || i === 0}>
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold">
+                      <span className="mr-1 inline-block text-slate-400 transition-transform group-open:rotate-90">▸</span>
+                      {d.dateLabel}
+                    </div>
+                    <div className="muted text-xs">{labels.join(" · ") || "Konsulta"}</div>
+                  </div>
+                  <div className="text-right text-xs text-slate-500">
+                    <div>{kinds.map((k) => CHART_ICONS[k]).join(" ")}</div>
+                    <div>{files.length} file</div>
+                  </div>
+                </summary>
+                <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                  <Link href={`/patients/${patientId}/chart/day/${d.date}`} className="btn w-full justify-center sm:w-auto">📖 Tingnan lahat ng file sa araw na ito</Link>
+                  <ChartFiles files={files} snippets={snippets} aiOn={aiOn} />
+                  {canWrite && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {d.entries.map((e, n) => (
+                        <Link key={e.id} href={`/patients/${patientId}/chart/${e.id}`} className="text-brand-700 hover:underline">
+                          Edit / dagdag{d.entries.length > 1 ? ` (upload ${d.entries.length - n}${e.label ? `: ${e.label}` : ""})` : ""}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </details>
+            </li>
+          );
+        })}
       </ol>
       {entries.length > 0 && shown.length === 0 && <p className="card muted text-sm">Walang tugma. Subukan ang ibang salita o ang “Lahat”.</p>}
 
