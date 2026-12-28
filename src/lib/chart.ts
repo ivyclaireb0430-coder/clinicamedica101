@@ -70,3 +70,24 @@ export function searchChart<F extends SearchableFile>(entries: SearchableEntry<F
     })
     .filter((e) => e.files.length > 0);
 }
+
+export type ChartDay<E extends { date: string; dateLabel: string }> = { date: string; dateLabel: string; entries: E[] };
+
+/**
+ * Groups chart entries by visit date (Owner, Dec 28 2026: "kapag binuksan per date ay makikita na lahat ng inupload for
+ * that date"). Keeps the order of `entries` (newest date first), so a day with two uploads at different times shows as one.
+ */
+export function groupChartByDate<E extends { date: string; dateLabel: string }>(entries: E[]): ChartDay<E>[] {
+  const days: ChartDay<E>[] = [];
+  const byDate = new Map<string, ChartDay<E>>();
+  for (const e of entries) {
+    let day = byDate.get(e.date);
+    if (!day) {
+      day = { date: e.date, dateLabel: e.dateLabel, entries: [] };
+      byDate.set(e.date, day);
+      days.push(day);
+    }
+    day.entries.push(e);
+  }
+  return days;
+}

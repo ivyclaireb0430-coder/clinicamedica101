@@ -36,7 +36,7 @@ describe("chart auto-delete after 5 years", () => {
   });
 });
 
-import { searchChart, snippet, normalize, type SearchableEntry } from "@/lib/chart";
+import { groupChartByDate, searchChart, snippet, normalize, type SearchableEntry } from "@/lib/chart";
 
 describe("chart search", () => {
   const entries: SearchableEntry[] = [
@@ -71,6 +71,14 @@ describe("chart search", () => {
 
 import { PDFDocument } from "pdf-lib";
 import { photosToPdf } from "@/lib/chart-pdf";
+
+describe("chart per date", () => {
+  it("puts every upload of the same date together, newest date first", () => {
+    const e = (id: string, date: string) => ({ id, date, dateLabel: date });
+    const days = groupChartByDate([e("a", "2026-12-28"), e("b", "2026-12-28"), e("c", "2026-12-20"), e("d", "2026-12-28")]);
+    expect(days.map((d) => [d.date, d.entries.map((x) => x.id)])).toEqual([["2026-12-28", ["a", "b", "d"]], ["2026-12-20", ["c"]]]);
+  });
+});
 
 describe("camera photos to PDF", () => {
   // 1x1 white PNG

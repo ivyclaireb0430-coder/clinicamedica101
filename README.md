@@ -25,6 +25,10 @@ Patients → a patient → **Chart** (Owner/Doctor only). After each consultatio
 **Lab results**, **Treatment** and **Prescription** (the reseta), as JPG, PNG or PDF (photos or scans), so a returning patient's history is in one place, newest first. Also from an appointment
 ("Upload sa chart"). Files are encrypted on disk, audit-logged, and included in privacy export and erasure.
 
+- **Per date:** the Chart tab lists visit dates; opening one shows every upload for that day, from every section, even
+  if uploaded at different times. "📖 Tingnan lahat ng file sa araw na ito" opens the day view: all pictures and every
+  PDF page shown full size on one page (PDFs drawn in the browser with pdf.js), with buttons to the previous and next
+  visit, so Doc scrolls instead of opening files one by one.
 - **Camera:** each section has "📷 Kunan ng picture" (phone camera). Pictures are shrunk on the phone, shown as pages,
   and saved as one PDF per section (`src/lib/chart-pdf.ts`, pdf-lib).
 - **Add patient chart** (Patients → "+ Add patient chart", or "+ Add sa chart" on a patient): Doctor and staff can add a
