@@ -16,7 +16,7 @@ const dateLabel = (d: string) => formatDate(new Date(`${d}T12:00:00+08:00`));
  * e-reseta are listed too. The chart is a list of visit dates (Dec 28 2026): opening a date shows everything uploaded
  * for that day, in every section, even if it was uploaded at different times.
  */
-export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: { patientId: string; canWrite: boolean; canManage: boolean; q?: string; sec?: string }) {
+export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, day }: { patientId: string; canWrite: boolean; canManage: boolean; q?: string; sec?: string; day?: string }) {
   const section = sec && sec in CHART_KINDS ? (sec as ChartKind) : null;
   const [entries, consults, aiOn, aiSetting] = await Promise.all([
     db.chartEntry.findMany({
@@ -91,8 +91,8 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec }: 
           const kinds = (Object.keys(CHART_KINDS) as ChartKind[]).filter((k) => files.some((f) => f.kind === k));
           const labels = [...new Set(d.entries.map((e) => e.label).filter(Boolean))];
           return (
-            <li key={d.date}>
-              <details className="card group" open={filtered || i === 0}>
+            <li key={d.date} id={`day-${d.date}`} className="scroll-mt-4">
+              <details className="card group" open={filtered || (day ? day === d.date : i === 0)}>
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold">

@@ -8,7 +8,7 @@ import { CHART_ICONS, CHART_KINDS, type ChartKind } from "@/lib/chart";
 import { audit } from "@/lib/audit";
 import { formatDate } from "@/lib/time";
 import { BackLink, PageHeader } from "@/components/ui";
-import { PdfPages } from "./PdfPages";
+import { PdfPages } from "../../PdfPages";
 
 const dateLabel = (d: string) => formatDate(new Date(`${d}T12:00:00+08:00`));
 
@@ -46,10 +46,11 @@ export default async function ChartDayPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <BackLink href={`/patients/${id}?tab=chart`} label={`${name} · chart`} />
+      <BackLink href={`/patients/${id}?tab=chart&day=${date}#day-${date}`} label={`Bumalik sa chart ni ${name}`} />
       <PageHeader title={dateLabel(date)} subtitle={`${name} · ${patient.patientNo}${labels.length ? ` · ${labels.join(" · ")}` : ""}`} />
 
       <nav className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2 text-sm backdrop-blur">
+        <Link href={`/patients/${id}?tab=chart&day=${date}#day-${date}`} className="btn">☰ Chart</Link>
         {older ? <Link href={dayHref(older)} className="btn-secondary">← {dateLabel(older)}</Link> : <span className="btn-secondary opacity-40">← Wala nang mas luma</span>}
         {newer ? <Link href={dayHref(newer)} className="btn-secondary">{dateLabel(newer)} →</Link> : <span className="btn-secondary opacity-40">Pinakabago</span>}
         <span className="mx-1 hidden h-5 w-px bg-slate-200 sm:inline-block" />
@@ -72,7 +73,7 @@ export default async function ChartDayPage({ params }: { params: Promise<{ id: s
                 )}
                 <figcaption className="mt-1 flex flex-wrap justify-between gap-2 px-1 text-xs text-slate-500">
                   <span className="truncate">{f.name}</span>
-                  <a href={`/api/files/${f.id}`} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">Buksan / i-download</a>
+                  <a href={`/api/files/${f.id}`} download={f.name} className="text-brand-700 hover:underline">I-download</a>
                 </figcaption>
               </figure>
             ))}

@@ -1,11 +1,12 @@
 import { decrypt } from "@/lib/crypto";
 import { CHART_ICONS, CHART_KINDS, type ChartKind } from "@/lib/chart";
+import { ChartFileViewer } from "./ChartFileViewer";
 
 type File = { id: string; kind: string; mimeType: string; filenameEnc: string; textStatus?: string | null };
 
 const AI_STATUS: Record<string, string> = { DONE: "🔎 nabasa ng AI", READING: "⏳ binabasa ng AI", FAILED: "⚠️ hindi nabasa ng AI" };
 
-/** Thumbnails of a chart entry's uploads: photos show as pictures, PDFs as a tile. Tap to open the full file. */
+/** Thumbnails of a chart entry's uploads: photos show as pictures, PDFs as a tile. Tap to view the file inside the app. */
 export function ChartFiles({ files, onDelete, snippets, aiOn }: { files: File[]; onDelete?: (id: string) => React.ReactNode; snippets?: Record<string, string>; aiOn?: boolean }) {
   const groups = (Object.keys(CHART_KINDS) as ChartKind[]).map((k) => [k, files.filter((f) => f.kind === k)] as const).filter(([, fs]) => fs.length);
   if (!groups.length) return <p className="muted text-sm">Walang file.</p>;
@@ -19,7 +20,7 @@ export function ChartFiles({ files, onDelete, snippets, aiOn }: { files: File[];
               const name = decrypt(f.filenameEnc);
               return (
                 <div key={f.id} className="w-28 sm:w-32">
-                  <a href={`/api/files/${f.id}`} target="_blank" rel="noreferrer" title={name} className="block overflow-hidden rounded-lg border border-slate-200 bg-slate-50 hover:border-brand-500">
+                  <ChartFileViewer id={f.id} name={name} mimeType={f.mimeType}>
                     {f.mimeType.startsWith("image/") ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={`/api/files/${f.id}`} alt={name} loading="lazy" className="h-32 w-full object-cover sm:h-36" />
@@ -29,7 +30,7 @@ export function ChartFiles({ files, onDelete, snippets, aiOn }: { files: File[];
                         <span className="text-xs font-semibold">PDF</span>
                       </div>
                     )}
-                  </a>
+                  </ChartFileViewer>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500">{name}</p>
                   {aiOn && <p className="truncate text-[10px] text-slate-400">{AI_STATUS[f.textStatus ?? "READING"]}</p>}
                   {snippets?.[f.id] && <p className="mt-0.5 rounded bg-amber-50 p-1 text-[11px] leading-snug text-amber-900">{snippets[f.id]}</p>}
