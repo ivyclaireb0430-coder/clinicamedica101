@@ -44,7 +44,7 @@ export function mapsHref(address: string): string {
 
 export const SITE_UI = {
   tl: {
-    nav: { services: "Services", approach: "Paano kami", doctor: "Doktor", fees: "Fees", contact: "Contact" },
+    nav: { services: "Services", treatments: "Treatments", approach: "Paano kami", doctor: "Doktor", fees: "Fees", contact: "Contact" },
     book: "Mag-book",
     bookConsult: "Mag-book ng consultation",
     seeServices: "Tingnan ang services",
@@ -53,6 +53,9 @@ export const SITE_UI = {
     servicesTitle: "Ano ang maitutulong namin sa inyo",
     servicesSub: "Bawat pasyente ay dumadaan sa consultation muna, para ang plano ay tugma sa inyong kondisyon, mga gamot at budget.",
     serviceCta: "Mag-book",
+    treatmentsEyebrow: "Mga treatment",
+    treatmentsTitle: "Mga therapy na inaalok namin",
+    treatmentsSub: "Sa consultation, ipapaliwanag ng doktor kung aling treatment ang angkop sa inyong kondisyon, ilang sessions, at magkano, bago kayo magsimula.",
     promoCta: "Tingnan ang promo",
     approachEyebrow: "Integrative medicine",
     approachTitle: "Paano kami nag-aalaga",
@@ -83,7 +86,7 @@ export const SITE_UI = {
     off: "Salamat sa pagbisita! Mag-message po sa amin sa Facebook para sa inquiries.",
   },
   en: {
-    nav: { services: "Services", approach: "Our approach", doctor: "Doctor", fees: "Fees", contact: "Contact" },
+    nav: { services: "Services", treatments: "Treatments", approach: "Our approach", doctor: "Doctor", fees: "Fees", contact: "Contact" },
     book: "Book now",
     bookConsult: "Book a consultation",
     seeServices: "See our services",
@@ -92,6 +95,9 @@ export const SITE_UI = {
     servicesTitle: "How we can help",
     servicesSub: "Every patient starts with a consultation, so the plan fits your condition, your medicines and your budget.",
     serviceCta: "Book",
+    treatmentsEyebrow: "Treatments",
+    treatmentsTitle: "Therapies we offer",
+    treatmentsSub: "In your consultation, the doctor explains which treatments fit your condition, how many sessions, and the cost, before you start.",
     promoCta: "See the promo",
     approachEyebrow: "Integrative medicine",
     approachTitle: "How we care for you",

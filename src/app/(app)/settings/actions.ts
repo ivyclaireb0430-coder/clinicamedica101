@@ -368,6 +368,8 @@ export async function saveWebsiteSettings(formData: FormData) {
       siteIntroEn: z.string().trim().max(600),
       siteServices: z.string().max(5000),
       siteServicesEn: z.string().max(5000),
+      siteTreatments: z.string().max(8000),
+      siteTreatmentsEn: z.string().max(8000),
     })
     .parse(Object.fromEntries(formData));
   await setSetting("siteEnabled", formData.get("siteEnabled") === "on" ? "1" : "0");

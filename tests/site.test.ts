@@ -29,4 +29,16 @@ describe("clinic website", () => {
     const all = [SETTING_DEFAULTS.siteServices, SETTING_DEFAULTS.siteServicesEn, SETTING_DEFAULTS.siteHeadline, SETTING_DEFAULTS.siteIntro].join(" ").toLowerCase();
     for (const word of ["cure", "gagaling", "guarantee", "lunas"]) expect(all).not.toContain(word);
   });
+
+  it("ships the same treatments in Taglish and English, with no injection, cure or cancer claims", () => {
+    const tl = parseServices(SETTING_DEFAULTS.siteTreatments);
+    const en = parseServices(SETTING_DEFAULTS.siteTreatmentsEn);
+    expect(tl.length).toBe(11);
+    expect(tl.map((s) => s.name)).toEqual(en.map((s) => s.name));
+    expect(en.map((s) => s.name)).toContain("Alkaline IV Drip");
+    expect(en.map((s) => s.name)).toContain("Amino Acid Therapy");
+    expect(en.map((s) => s.name)).toContain("ILIB (Tricolor Laser)");
+    const all = [SETTING_DEFAULTS.siteTreatments, SETTING_DEFAULTS.siteTreatmentsEn].join(" ").toLowerCase();
+    for (const word of ["cure", "gagaling", "guarantee", "lunas", "cancer", "injection"]) expect(all).not.toContain(word);
+  });
 });

@@ -32,6 +32,7 @@ const ACCENTS = [
   { tile: "bg-cm-tealSoft text-cm-teal", bar: "border-t-cm-teal", link: "text-cm-teal" },
   { tile: "bg-cm-goldSoft text-cm-gold", bar: "border-t-cm-gold", link: "text-[#b47c00]" },
 ];
+const TREATMENT_DOTS = ["bg-cm-blue", "bg-cm-green", "bg-cm-gold", "bg-cm-red", "bg-cm-teal"];
 const STEP_COLORS = ["bg-cm-blue", "bg-cm-teal", "bg-cm-coral"];
 
 /** Thin four-colour ribbon in the logo's colours plus gold. */
@@ -45,13 +46,14 @@ function Ribbon() {
 
 async function siteText(lang: Lang) {
   const en = lang === "en";
-  const [enabled, headline, intro, services] = await Promise.all([
+  const [enabled, headline, intro, services, treatments] = await Promise.all([
     getSetting("siteEnabled"),
     getSetting(en ? "siteHeadlineEn" : "siteHeadline"),
     getSetting(en ? "siteIntroEn" : "siteIntro"),
     getSetting(en ? "siteServicesEn" : "siteServices"),
+    getSetting(en ? "siteTreatmentsEn" : "siteTreatments"),
   ]);
-  return { enabled: enabled === "1", headline, intro, services: parseServices(services) };
+  return { enabled: enabled === "1", headline, intro, services: parseServices(services), treatments: parseServices(treatments) };
 }
 
 export async function siteMetadata(lang: Lang): Promise<Metadata> {
@@ -98,7 +100,7 @@ export async function SiteView({ lang }: { lang: Lang }) {
     doctor, promoName: promo?.name ?? "", promoPrice: "", promoOld: "", consultFee: consult ? formatPhp(consult.feePhp) : "", seniorFee,
   }).faq;
   const nav = [
-    ["#services", t.nav.services], ["#approach", t.nav.approach], ["#doctor", t.nav.doctor], ["#fees", t.nav.fees], ["#contact", t.nav.contact],
+    ["#services", t.nav.services], ...(site.treatments.length ? [["#treatments", t.nav.treatments] as const] : []), ["#approach", t.nav.approach], ["#doctor", t.nav.doctor], ["#fees", t.nav.fees], ["#contact", t.nav.contact],
   ] as const;
 
   return (
@@ -192,6 +194,30 @@ export async function SiteView({ lang }: { lang: Lang }) {
             })}
           </ul>
         </section>
+
+        {site.treatments.length > 0 && (
+          <section id="treatments" className="scroll-mt-28 bg-gradient-to-b from-white to-cm-sky/60">
+            <div className="mx-auto max-w-6xl px-4 py-12">
+              <p className="text-center text-sm font-semibold uppercase tracking-wider text-cm-blue">{t.treatmentsEyebrow}</p>
+              <h2 className="mt-1 text-center text-2xl font-bold text-cm-navy sm:text-3xl">{t.treatmentsTitle}</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-center text-slate-600">{t.treatmentsSub}</p>
+              <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {site.treatments.map((s, i) => (
+                  <li key={s.name} className="flex gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${TREATMENT_DOTS[i % TREATMENT_DOTS.length]}`} aria-hidden="true" />
+                    <div>
+                      <h3 className="font-semibold text-cm-navy">{s.name}</h3>
+                      {s.description && <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.description}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 text-center">
+                <Link href={book} className={redBtn}>{t.bookConsult} {Icon.arrow()}</Link>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section id="approach" className="scroll-mt-28 bg-gradient-to-br from-cm-cream via-cm-goldSoft/60 to-cm-tealSoft">
           <div className="mx-auto max-w-6xl px-4 py-12">
