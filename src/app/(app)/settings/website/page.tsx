@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
-import { parseServices } from "@/lib/site-content";
+import { parseServices, parseTreatments } from "@/lib/site-content";
 import { BackLink, PageHeader } from "@/components/ui";
 import { saveWebsiteSettings } from "../actions";
 
@@ -14,7 +14,7 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
   const appUrl = process.env.APP_URL ?? "";
   const count = {
     tl: parseServices(v.siteServices).length, en: parseServices(v.siteServicesEn).length,
-    treatTl: parseServices(v.siteTreatments).length, treatEn: parseServices(v.siteTreatmentsEn).length,
+    treatTl: parseTreatments(v.siteTreatments).length, treatEn: parseTreatments(v.siteTreatmentsEn).length,
   };
 
   return (
@@ -51,7 +51,7 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
           <textarea className="input font-mono text-xs" name="siteServices" rows={8} maxLength={5000} defaultValue={v.siteServices} />
         </label>
         <label className="block">
-          <span className="label">Treatments (Taglish), {count.treatTl} ngayon. Isa bawat linya: Pangalan | Paliwanag</span>
+          <span className="label">Treatments (Taglish), {count.treatTl} ngayon. Isa bawat linya: Pangalan | Paliwanag | (optional) mga punto ng &quot;Paano ito gumagana&quot;, hiwalay ng ;</span>
           <textarea className="input font-mono text-xs" name="siteTreatments" rows={10} maxLength={8000} defaultValue={v.siteTreatments} />
         </label>
         <fieldset className="space-y-3 rounded-xl border border-slate-200 p-3">
@@ -63,7 +63,7 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
             <textarea className="input font-mono text-xs" name="siteServicesEn" rows={8} maxLength={5000} defaultValue={v.siteServicesEn} />
           </label>
           <label className="block">
-            <span className="label">Treatments, {count.treatEn} now. One per line: Name | Description</span>
+            <span className="label">Treatments, {count.treatEn} now. One per line: Name | Description | (optional) &quot;How it works&quot; points, separated by ;</span>
             <textarea className="input font-mono text-xs" name="siteTreatmentsEn" rows={10} maxLength={8000} defaultValue={v.siteTreatmentsEn} />
           </label>
         </fieldset>

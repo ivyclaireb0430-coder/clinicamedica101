@@ -7,7 +7,7 @@ import { formatPhp } from "@/lib/time";
 import { telHref } from "@/lib/funnel";
 import { publicTestimonials } from "@/lib/funnel-db";
 import { funnelCopy, type Lang } from "@/lib/landing-content";
-import { SITE_UI, bookingHref, mapsHref, parseServices, sitePath } from "@/lib/site-content";
+import { SITE_UI, bookingHref, mapsHref, parseServices, parseTreatments, sitePath } from "@/lib/site-content";
 import { Icon, Leaf, loadLandingBase, messengerLink, redBtn } from "../start/LandingView";
 
 // Public clinic website. Shares the look, doctor, fees and contact details of the landing pages;
@@ -32,6 +32,9 @@ const ACCENTS = [
   { tile: "bg-cm-tealSoft text-cm-teal", bar: "border-t-cm-teal", link: "text-cm-teal" },
   { tile: "bg-cm-goldSoft text-cm-gold", bar: "border-t-cm-gold", link: "text-[#b47c00]" },
 ];
+// Picture for a treatment card, by the start of its name (same in both languages). Swap the file for a clinic photo anytime.
+const TREATMENT_IMAGES: [prefix: string, src: string][] = [["UBI", "/landing/treatments/ubi-ozone.svg"]];
+const treatmentImage = (name: string) => TREATMENT_IMAGES.find(([p]) => name.startsWith(p))?.[1];
 const TREATMENT_DOTS = ["bg-cm-blue", "bg-cm-green", "bg-cm-gold", "bg-cm-red", "bg-cm-teal"];
 const STEP_COLORS = ["bg-cm-blue", "bg-cm-teal", "bg-cm-coral"];
 
@@ -53,7 +56,7 @@ async function siteText(lang: Lang) {
     getSetting(en ? "siteServicesEn" : "siteServices"),
     getSetting(en ? "siteTreatmentsEn" : "siteTreatments"),
   ]);
-  return { enabled: enabled === "1", headline, intro, services: parseServices(services), treatments: parseServices(treatments) };
+  return { enabled: enabled === "1", headline, intro, services: parseServices(services), treatments: parseTreatments(treatments) };
 }
 
 export async function siteMetadata(lang: Lang): Promise<Metadata> {
@@ -203,11 +206,23 @@ export async function SiteView({ lang }: { lang: Lang }) {
               <p className="mx-auto mt-2 max-w-2xl text-center text-slate-600">{t.treatmentsSub}</p>
               <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {site.treatments.map((s, i) => (
-                  <li key={s.name} className="flex gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                  <li key={s.name} className="flex flex-wrap gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                    {treatmentImage(s.name) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={treatmentImage(s.name)} alt="" width={600} height={400} loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover" />
+                    )}
                     <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${TREATMENT_DOTS[i % TREATMENT_DOTS.length]}`} aria-hidden="true" />
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-cm-navy">{s.name}</h3>
                       {s.description && <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.description}</p>}
+                      {s.points.length > 0 && (
+                        <details className="group mt-2 text-sm text-slate-600">
+                          <summary className="cursor-pointer font-semibold text-cm-blue hover:underline">{t.howItWorks}</summary>
+                          <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed">
+                            {s.points.map((pt) => <li key={pt}>{pt}</li>)}
+                          </ul>
+                        </details>
+                      )}
                     </div>
                   </li>
                 ))}

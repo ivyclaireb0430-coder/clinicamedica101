@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingHref, mapsHref, parseServices, sitePath } from "@/lib/site-content";
+import { bookingHref, mapsHref, parseServices, parseTreatments, sitePath } from "@/lib/site-content";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 
 describe("clinic website", () => {
@@ -31,8 +31,14 @@ describe("clinic website", () => {
   });
 
   it("ships the same treatments in Taglish and English, with no injection, cure or cancer claims", () => {
-    const tl = parseServices(SETTING_DEFAULTS.siteTreatments);
-    const en = parseServices(SETTING_DEFAULTS.siteTreatmentsEn);
+    expect(parseTreatments("UBI | Short | a ; b;  \nPRP | x\n | none")).toEqual([
+      { name: "UBI", description: "Short", points: ["a", "b"] },
+      { name: "PRP", description: "x", points: [] },
+    ]);
+    const tl = parseTreatments(SETTING_DEFAULTS.siteTreatments);
+    const en = parseTreatments(SETTING_DEFAULTS.siteTreatmentsEn);
+    expect(tl.map((s) => s.points.length)).toEqual(en.map((s) => s.points.length));
+    expect(en[0].points.length).toBe(6);
     expect(tl.length).toBe(11);
     expect(tl.map((s) => s.name)).toEqual(en.map((s) => s.name));
     expect(en.map((s) => s.name)).toContain("Alkaline IV Drip");
