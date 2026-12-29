@@ -19,6 +19,11 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 | 7 | Sales funnel: public landing page (`/start`) with inquiry form into Leads, ad tracking links, page visits in the dashboard funnel | **In review** |
 | 8 | Public clinic website (`/clinic` English, `/clinic/tl` Taglish): services, approach, doctor, fees, location, links to booking | **In review** |
 
+## Business card
+
+`/card` (public, also under More → Business card) shows Dr. Irene Lim's business card: front and the services back, tap to flip,
+with Call / Book buttons and downloads (front and back pictures, one-card print PDF, A4 sheet of 10). Files are in `public/business-card/`.
+
 ## Patient chart
 
 Patients → a patient → **Chart** (Owner/Doctor only). After each consultation Doc uploads the chart's sections, **Patient Info Sheet** (pictures always become one PDF), **SOAP**,
