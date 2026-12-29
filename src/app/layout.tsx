@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { STALE_FILE_RELOAD_SCRIPT } from "@/lib/reload-once";
 import "./globals.css";
 import "./dark-colors.css";
 import "./dark-mode.css";
@@ -22,6 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Apply the saved light/dark choice before the first paint (see ThemeToggle). */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
+        {/* After an update, reload once if this page asks for app files from the old version. */}
+        <script dangerouslySetInnerHTML={{ __html: STALE_FILE_RELOAD_SCRIPT }} />
       </head>
       <body>{children}</body>
     </html>
