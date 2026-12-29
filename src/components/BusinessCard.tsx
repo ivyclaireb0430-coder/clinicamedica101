@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-const FRONT = "/business-card/card-front.png";
-const BACK = "/business-card/card-back.png";
+const FRONT = "/api/business-card/card-front.png";
+const BACK = "/api/business-card/card-back.png";
 
 /** Doc's business card, front and back (services). Tap the card or the buttons to flip it. */
 export function BusinessCard() {

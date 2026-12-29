@@ -21,8 +21,9 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 
 ## Business card
 
-`/card` (public, also under More → Business card) shows Dr. Irene Lim's business card: front and the services back, tap to flip,
-with Call / Book buttons and downloads (front and back pictures, one-card print PDF, A4 sheet of 10). Files are in `public/business-card/`.
+More → **Business card** (`/card`, clinic staff only, needs login) shows Dr. Irene Lim's business card: front and the services back,
+tap to flip, with downloads (front and back pictures, one-card print PDF, A4 sheet of 10). The files are in `assets/business-card/`
+(not `public/`) and are served only to logged-in users by `/api/business-card/[file]`.
 
 ## Patient chart
 

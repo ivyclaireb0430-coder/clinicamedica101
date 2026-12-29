@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export default async function SettingsPage() {
   const user = await requireUser();
   const sections = [
-    { href: "/card", title: "Business card", desc: "Card ni Doc, harap at likod (services): ipakita, i-share, i-print", show: true },
+    { href: "/card", title: "Business card", desc: "Card ni Doc, harap at likod (services): para sa clinic lang: tingnan, i-download, i-print", show: true },
     { href: "/followups", title: "Follow-up", desc: "Due follow-ups, missed sessions, recall list, feedback", show: can(user.role, "booking:read") },
     { href: "/billing", title: "Billing", desc: "Daily collections, receivables, monthly report", show: can(user.role, "billing:read") },
     { href: "/settings/exports", title: "Reports & exports", desc: "Monday summary email, CSV downloads", show: can(user.role, "reports:read") },

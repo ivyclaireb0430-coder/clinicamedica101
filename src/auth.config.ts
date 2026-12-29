@@ -25,7 +25,6 @@ export const authConfig = {
       const isPublic =
         pathname.startsWith("/login") ||
         pathname.startsWith("/privacy") ||
-        pathname === "/card" ||
         pathname === "/start" ||
         pathname.startsWith("/start/") ||
         pathname === "/clinic" ||
