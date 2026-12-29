@@ -32,8 +32,8 @@ const ACCENTS = [
   { tile: "bg-cm-tealSoft text-cm-teal", bar: "border-t-cm-teal", link: "text-cm-teal" },
   { tile: "bg-cm-goldSoft text-cm-gold", bar: "border-t-cm-gold", link: "text-[#b47c00]" },
 ];
-// Picture for a treatment card, by the start of its name (same in both languages). Swap the file for a clinic photo anytime.
-const TREATMENT_IMAGES: [prefix: string, src: string][] = [["UBI", "/landing/treatments/ubi-ozone.svg"]];
+// Picture for a treatment card, by the start of its name (same in both languages). Swap the file anytime.
+const TREATMENT_IMAGES: [prefix: string, src: string][] = [["UBI", "/landing/treatments/ubi-patient.jpg"]];
 const treatmentImage = (name: string) => TREATMENT_IMAGES.find(([p]) => name.startsWith(p))?.[1];
 const TREATMENT_DOTS = ["bg-cm-blue", "bg-cm-green", "bg-cm-gold", "bg-cm-red", "bg-cm-teal"];
 const STEP_COLORS = ["bg-cm-blue", "bg-cm-teal", "bg-cm-coral"];
@@ -208,8 +208,11 @@ export async function SiteView({ lang }: { lang: Lang }) {
                 {site.treatments.map((s, i) => (
                   <li key={s.name} className="flex flex-wrap gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
                     {treatmentImage(s.name) && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={treatmentImage(s.name)} alt="" width={600} height={400} loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover" />
+                      <figure className="w-full">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={treatmentImage(s.name)} alt={t.treatmentPicAlt(s.name)} width={853} height={569} loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover" />
+                        <figcaption className="mt-1 text-right text-[11px] text-slate-400">{t.illustration}</figcaption>
+                      </figure>
                     )}
                     <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${TREATMENT_DOTS[i % TREATMENT_DOTS.length]}`} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
