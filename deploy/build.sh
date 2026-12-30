@@ -10,6 +10,10 @@ run "npx prisma migrate deploy"
 # Build into .next-build so the running app keeps its own files in .next until the restart.
 # (Building straight into .next made open pages fail with "Application error" during every update.)
 rm -rf .next-build
+# The running version's type files (.next/types) are also type-checked by the build (see tsconfig.json).
+# They point at pages from the old version, so a removed or renamed page failed the build.
+# The running app doesn't use them, so remove them first.
+rm -rf .next/types
 run "NEXT_DIST_DIR=.next-build npm run build"
 # Swap the new build in. The caller restarts the service right after this.
 rm -rf .next-old
