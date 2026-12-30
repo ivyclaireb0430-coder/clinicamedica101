@@ -205,6 +205,20 @@ export async function SiteView({ lang }: { lang: Lang }) {
               <h2 className="mt-1 text-center text-2xl font-bold text-cm-navy sm:text-3xl">{t.treatmentsTitle}</h2>
               <p className="mx-auto mt-2 max-w-2xl text-center text-slate-600">{t.treatmentsSub}</p>
               <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Vector Scan leads the list, linked to its promo page. */}
+                <li className="flex gap-3 rounded-2xl border-2 border-cm-red/30 bg-white p-4 shadow-sm">
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-cm-red" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-cm-navy">{promo?.name || "Vector Scan"}</h3>
+                      {promo?.price && <span className="shrink-0 rounded-full bg-cm-red px-2.5 py-0.5 text-xs font-bold text-white">{t.promoBadge}</span>}
+                    </div>
+                    {promoDesc && <p className="mt-1 text-sm leading-relaxed text-slate-600">{promoDesc}</p>}
+                    <Link href={bookingHref("vector-scan", lang)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cm-red hover:underline">
+                      {promo?.price ? t.promoCta : t.serviceCta} {Icon.arrow("h-4 w-4")}
+                    </Link>
+                  </div>
+                </li>
                 {site.treatments.map((s, i) => (
                   <li key={s.name} className="flex flex-wrap gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
                     {treatmentImage(s.name) && (
@@ -226,6 +240,9 @@ export async function SiteView({ lang }: { lang: Lang }) {
                           </ul>
                         </details>
                       )}
+                      <Link href={`${bookingHref("consultation", lang)}&interest=${encodeURIComponent(s.name)}#form`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cm-red hover:underline">
+                        {t.serviceCta} {Icon.arrow("h-4 w-4")}
+                      </Link>
                     </div>
                   </li>
                 ))}
