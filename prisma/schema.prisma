@@ -559,6 +559,7 @@ model Charge {
   voidReason    String?
   createdById   String
   createdAt     DateTime          @default(now())
+  stockMovement StockMovement? // set when the charge is a product sold from inventory (category PRODUCT)
 
   @@index([patientId, date])
   @@index([date])
@@ -785,4 +786,52 @@ model ConsultLesson {
   kind      String // STYLE | QUESTION | ADVICE | FACT
   text      String
   createdAt DateTime @default(now())
+}
+
+// ─────────────────────────── Inventory ───────────────────────────
+// Medicines, treatment supplies and products for sale. Stock on hand is the sum of non-voided movements (computed, not
+// stored). Amounts are whole pesos, dates "YYYY-MM-DD". Accounting reads PURCHASE rows as stock costs (src/lib/inventory.ts
+// purchasesTotal); product sales are normal Charges (category PRODUCT), so income stays in Charge/Payment.
+
+model InventoryItem {
+  id           String          @id @default(cuid())
+  name         String
+  kind         String // MEDICINE | SUPPLY | PRODUCT
+  unit         String // pc, box, vial, bottle, ml ...
+  sku          String?
+  reorderLevel Int             @default(0) // low-stock alert at or below this quantity
+  costPhp      Int             @default(0) // last purchase cost per unit
+  pricePhp     Int? // selling price per unit (products and medicines sold to patients)
+  notes        String?
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  movements    StockMovement[]
+
+  @@index([kind, name])
+}
+
+model StockMovement {
+  id           String        @id @default(cuid())
+  itemId       String
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  type         String // PURCHASE | USE | SALE | ADJUST | EXPIRED
+  qty          Int // signed: positive adds stock, negative removes it
+  date         String // "YYYY-MM-DD"
+  unitCostPhp  Int? // PURCHASE: cost per unit
+  totalCostPhp Int? // PURCHASE: whole pesos paid for this delivery
+  supplierName String?
+  invoiceNo    String? // supplier OR / invoice no.
+  lotNo        String?
+  expiresOn    String? // PURCHASE: expiry date of this lot
+  chargeId     String?       @unique // SALE: the patient's Charge (category PRODUCT)
+  charge       Charge?       @relation(fields: [chargeId], references: [id], onDelete: SetNull)
+  note         String? // never patient health data
+  createdById  String
+  voidedAt     DateTime?
+  voidReason   String?
+  createdAt    DateTime      @default(now())
+
+  @@index([itemId, date])
+  @@index([type, date])
 }

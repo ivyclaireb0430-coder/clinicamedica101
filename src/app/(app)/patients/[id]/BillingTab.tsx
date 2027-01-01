@@ -4,15 +4,26 @@ import {
 } from "@/lib/billing";
 import { formatPhp, todayManila } from "@/lib/time";
 import { addCharge, recordPayment, sellPackage, usePackage, voidCharge, voidPayment } from "../../billing/actions";
+import { sellProduct } from "../../inventory/actions";
+import { db } from "@/lib/db";
+import { kindLabel, onHand } from "@/lib/inventory";
 
-const MSG: Record<string, string> = { charge: "Charge added.", package: "Package sold and charged.", void: "Voided.", used: "One package session used." };
+const MSG: Record<string, string> = { charge: "Charge added.", package: "Package sold and charged.", void: "Voided.", used: "One package session used.", product: "Product sold and added to the bill." };
 
-export async function BillingTab({ patientId, canWrite, canVoid, sp }: {
-  patientId: string; canWrite: boolean; canVoid: boolean; sp: { saved?: string; paid?: string; error?: string };
+export async function BillingTab({ patientId, canWrite, canVoid, canSell = false, sp }: {
+  patientId: string; canWrite: boolean; canVoid: boolean; canSell?: boolean; sp: { saved?: string; paid?: string; error?: string };
 }) {
   const ledger = await patientLedger(patientId);
   const paid = sp.paid ? ledger.payments.find((p) => p.id === sp.paid) : null;
   const today = todayManila();
+  // Items that can be sold: active medicines and products with stock (supplies are used in the clinic, not sold).
+  const sellable = canWrite && canSell
+    ? (await db.inventoryItem.findMany({
+        where: { active: true, kind: { in: ["PRODUCT", "MEDICINE"] } },
+        include: { movements: { where: { voidedAt: null }, select: { qty: true, type: true, date: true } } },
+        orderBy: [{ kind: "desc" }, { name: "asc" }],
+      })).map(({ movements, ...i }) => ({ ...i, qty: onHand(movements) })).filter((i) => i.qty > 0)
+    : [];
 
   return (
     <div className="space-y-4">
@@ -64,7 +75,7 @@ export async function BillingTab({ patientId, canWrite, canVoid, sp }: {
               <h2 className="mb-2">Add charge</h2>
               <form action={addCharge.bind(null, patientId)} className="grid grid-cols-2 gap-2">
                 <select className="input" name="category" defaultValue="CONSULTATION">
-                  {CHARGE_CATEGORIES.filter((c) => c.key !== "PACKAGE").map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                  {CHARGE_CATEGORIES.filter((c) => c.key !== "PACKAGE" && c.key !== "PRODUCT").map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select>
                 <input className="input" name="date" type="date" defaultValue={today} required />
                 <input className="input col-span-2" name="description" required maxLength={120} placeholder="Service (hal. Initial consultation). Walang diagnosis." />
@@ -72,6 +83,25 @@ export async function BillingTab({ patientId, canWrite, canVoid, sp }: {
                 <button className="btn">Add charge</button>
               </form>
             </section>
+            {canSell && (
+              <section className="card text-sm">
+                <h2 className="mb-2">Sell product / medicine</h2>
+                {sellable.length === 0 ? <p className="muted">Walang product o gamot na may stock. I-add sa Inventory.</p> : (
+                  <form action={sellProduct.bind(null, patientId)} className="grid grid-cols-2 gap-2">
+                    <select className="input col-span-2" name="itemId" required defaultValue="">
+                      <option value="" disabled>Pumili ng item</option>
+                      {sellable.map((i) => (
+                        <option key={i.id} value={i.id}>{i.name} · {i.pricePhp ? `${formatPhp(i.pricePhp)}/${i.unit}` : "walang presyo"} · {i.qty} left ({kindLabel(i.kind)})</option>
+                      ))}
+                    </select>
+                    <label><span className="label">Quantity</span><input className="input" name="qty" type="number" min={1} step={1} required defaultValue={1} /></label>
+                    <label><span className="label">Date</span><input className="input" name="date" type="date" defaultValue={today} required /></label>
+                    <label className="col-span-2"><span className="label">Amount (₱, blank = price × quantity)</span><input className="input" name="amountPhp" type="number" min={1} step={1} /></label>
+                    <button className="btn col-span-2">Sell and add to bill</button>
+                  </form>
+                )}
+              </section>
+            )}
             <section className="card text-sm">
               <h2 className="mb-2">Sell package (prepaid sessions)</h2>
               <form action={sellPackage.bind(null, patientId)} className="grid grid-cols-2 gap-2">
