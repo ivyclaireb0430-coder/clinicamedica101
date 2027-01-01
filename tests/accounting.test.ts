@@ -53,16 +53,16 @@ describe("sales VAT per fee group", () => {
   it("uses the owner's answers as defaults and leaves the rest unset", () => {
     const c = readSalesVat(null);
     expect(c.ONLINE_KONSULTA).toBe("INCLUSIVE");
-    expect(c.CONSULTATION).toBe("EXCLUSIVE");
+    expect(c.CONSULTATION).toBe("INCLUSIVE");
     expect(c.SENIOR_PWD).toBe("EXEMPT");
     expect(c.SESSION).toBe("UNSET");
-    expect(readSalesVat('{"CONSULTATION":"INCLUSIVE","PRODUCT":"EXEMPT"}')).toMatchObject({ CONSULTATION: "INCLUSIVE", PRODUCT: "EXEMPT" });
-    expect(readSalesVat("not json").CONSULTATION).toBe("EXCLUSIVE");
+    expect(readSalesVat('{"CONSULTATION":"EXCLUSIVE","PRODUCT":"EXEMPT"}')).toMatchObject({ CONSULTATION: "EXCLUSIVE", PRODUCT: "EXEMPT" });
+    expect(readSalesVat("not json").CONSULTATION).toBe("INCLUSIVE");
   });
   it("splits inclusive, adds exclusive, skips exempt, flags unset", () => {
     const r = splitSalesVat(
       [{ group: "ONLINE_KONSULTA", billedPhp: 1120 }, { group: "CONSULTATION", billedPhp: 1000 }, { group: "SENIOR_PWD", billedPhp: 800 }, { group: "SESSION", billedPhp: 5000 }],
-      readSalesVat(null),
+      { ...readSalesVat(null), CONSULTATION: "EXCLUSIVE" },
     );
     expect(r.rows.map((x) => [x.group, x.vat, x.net])).toEqual([
       ["ONLINE_KONSULTA", 12000, 100000],
@@ -74,6 +74,13 @@ describe("sales VAT per fee group", () => {
     expect(r.vatableSales).toBe(200000);
     expect(r.exemptSales).toBe(80000);
     expect(r.unsetGroups).toEqual(["SESSION"]);
+  });
+});
+
+describe("face to face ₱1,000 (VAT inside)", () => {
+  it("takes ₱107.14 VAT out by default", () => {
+    const r = splitSalesVat([{ group: "CONSULTATION", billedPhp: 1000 }], readSalesVat(null));
+    expect(r.rows[0]).toMatchObject({ vat: 10714, net: 89286 });
   });
 });
 

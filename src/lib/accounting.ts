@@ -51,7 +51,7 @@ export const vatClassLabel = (k: string) => VAT_CLASSES.find((v) => v.key === k)
 /**
  * How a group of patient fees is treated for output VAT.
  * INCLUSIVE: the amount in Billing already has the 12% VAT inside it (online konsulta ₱500 / ₱1,000).
- * EXCLUSIVE: the amount in Billing is before VAT, and VAT is 12% on top (Owner: face to face ₱1,000 is "net of VAT").
+ * EXCLUSIVE: the amount in Billing is before VAT, and VAT is 12% on top (not used by default).
  * EXEMPT: no VAT (senior citizen and PWD fees). UNSET: not decided; kept whole and flagged.
  */
 export type SalesVatClass = "INCLUSIVE" | "EXCLUSIVE" | "EXEMPT" | "UNSET";
@@ -71,9 +71,10 @@ export const SALES_GROUPS = [
 ];
 export const salesGroupLabel = (k: string) => SALES_GROUPS.find((g) => g.key === k)?.label ?? k;
 
-// Owner, Jan 1 2027: online konsulta ₱1,000 and ₱500 are VAT inclusive; face to face ₱1,000 is net of VAT, and
-// ₱800 for senior and PWD. Senior and PWD are VAT-exempt by law (RA 9994, RA 10754).
-export const VAT_CLASS_DEFAULTS: Record<string, SalesVatClass> = { ONLINE_KONSULTA: "INCLUSIVE", CONSULTATION: "EXCLUSIVE", SENIOR_PWD: "EXEMPT" };
+// Owner, Jan 1 2027: online konsulta ₱1,000 and ₱500 are VAT inclusive. A regular face to face patient pays ₱1,000
+// ("kapag non senior 1k ang binabayaran"), so VAT is inside that ₱1,000 too. Senior and PWD pay ₱800 and are
+// VAT-exempt by law (RA 9994, RA 10754).
+export const VAT_CLASS_DEFAULTS: Record<string, SalesVatClass> = { ONLINE_KONSULTA: "INCLUSIVE", CONSULTATION: "INCLUSIVE", SENIOR_PWD: "EXEMPT" };
 export const VAT_SETTING_KEY = "accountingSalesVat";
 
 /** Which VAT group a charge falls in. Senior/PWD is read from the charge description ("Senior" or "PWD"). */

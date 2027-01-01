@@ -357,8 +357,8 @@ async function Tax({ quarter, canManage }: { quarter: string; canManage: boolean
       <section className="card text-sm">
         <h2 className="mb-1">May VAT ba ang bawat serbisyo?</h2>
         <p className="muted mb-3">
-          Dito nakukuha ng app ang output VAT. Kung ₱1,000 lang talaga ang binabayad ng pasyente sa face to face, piliin ang &ldquo;kasama na sa presyo&rdquo;.
-          Kung ₱1,120 ang binabayad, dapat ₱1,120 din ang nakalagay sa Billing. Para sa Senior/PWD, isulat ang &ldquo;Senior&rdquo; o &ldquo;PWD&rdquo; sa description ng charge.
+          Dito nakukuha ng app ang output VAT. Ang ₱1,000 na face to face at ang online konsulta ay kasama na ang VAT, kaya 12/112 ang
+          kinukuha. Para sa Senior/PWD (₱800, walang VAT), isulat ang &ldquo;Senior&rdquo; o &ldquo;PWD&rdquo; sa description ng charge.
         </p>
         <form action={saveSalesVat} className="space-y-2">
           <table className="w-full">
