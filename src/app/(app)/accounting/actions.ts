@@ -96,3 +96,55 @@ export async function saveStaffLine(fd: FormData) {
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: STAFF_LINE_SETTING_KEY, detail: value });
   back("tab=tax&saved=staff");
 }
+
+// ── Direct cost per service ──
+
+const svcBack = (qs = "") => redirect(`/accounting?tab=services${qs}`);
+
+export async function saveService(id: string | null, fd: FormData) {
+  const user = await requirePermission("accounting:manage");
+  const parsed = z
+    .object({
+      name: z.string().trim().min(1, "Ilagay ang pangalan ng service.").max(100),
+      matchText: z.string().trim().max(100).nullable(),
+      pricePhp: z.coerce.number().int("Whole pesos lang ang presyo.").min(0).max(10_000_000).nullable(),
+      notes: z.string().trim().max(300).nullable(),
+      active: z.boolean(),
+    })
+    .safeParse({ name: text(fd, "name"), matchText: text(fd, "matchText"), pricePhp: text(fd, "pricePhp"), notes: text(fd, "notes"), active: fd.get("active") !== "0" });
+  if (!parsed.success) return svcBack(`&error=${encodeURIComponent(parsed.error.issues[0].message)}`);
+  const data = { ...parsed.data, matchText: parsed.data.matchText ?? parsed.data.name };
+  try {
+    const row = id ? await db.serviceCost.update({ where: { id }, data }) : await db.serviceCost.create({ data });
+    await audit({ userId: user.id, action: id ? "UPDATE" : "CREATE", entity: "ServiceCost", entityId: row.id, detail: row.name });
+    svcBack(`&saved=1&open=${row.id}`);
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("Unique constraint")) return svcBack(`&error=${encodeURIComponent("May service na may ganyang pangalan.")}`);
+    throw err;
+  }
+}
+
+export async function deleteService(id: string) {
+  const user = await requirePermission("accounting:manage");
+  const row = await db.serviceCost.delete({ where: { id } });
+  await audit({ userId: user.id, action: "DELETE", entity: "ServiceCost", entityId: id, detail: row.name });
+  svcBack("&saved=1");
+}
+
+export async function setSupply(serviceId: string, fd: FormData) {
+  const user = await requirePermission("accounting:manage");
+  const itemId = text(fd, "itemId");
+  const qty = Number((text(fd, "qty") ?? "").replace(",", "."));
+  if (!itemId) return svcBack(`&open=${serviceId}&error=${encodeURIComponent("Pumili ng supply o gamot.")}`);
+  if (!Number.isFinite(qty) || qty <= 0 || qty > 100000) return svcBack(`&open=${serviceId}&error=${encodeURIComponent("Ilagay kung ilan ang nagagamit, hal. 1 o 0.5.")}`);
+  await db.serviceSupply.upsert({ where: { serviceId_itemId: { serviceId, itemId } }, create: { serviceId, itemId, qty }, update: { qty } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ServiceCost", entityId: serviceId, detail: `supply ${itemId} × ${qty}` });
+  svcBack(`&open=${serviceId}&saved=1`);
+}
+
+export async function removeSupply(serviceId: string, supplyId: string) {
+  const user = await requirePermission("accounting:manage");
+  await db.serviceSupply.delete({ where: { id: supplyId } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "ServiceCost", entityId: serviceId, detail: "supply removed" });
+  svcBack(`&open=${serviceId}&saved=1`);
+}

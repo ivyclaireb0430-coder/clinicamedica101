@@ -11,13 +11,16 @@ import {
   MCIT_RATE, RCIT_RATE, expenseCategoryLabel, expenseCost, expenseFunction, expenseMethodLabel, expensesIn, formatCentavos, monthlyTrend, periodFor, profitAndLoss, propertyAndEquipment,
   quarterOf, quarterRange, salesGroupLabel, salesVatClasses, shiftPeriod, staffLine, vatClassLabel, withholdingByPayee, type Period,
 } from "@/lib/accounting";
-import { addExpense, saveSalesVat, saveStaffLine, voidExpense } from "./actions";
+import { addExpense, deleteService, removeSupply, saveSalesVat, saveService, setSupply, saveStaffLine, voidExpense } from "./actions";
+import { serviceProfit, servicesWithCost } from "@/lib/service-costs";
+import { db } from "@/lib/db";
 
-type SP = { tab?: string; period?: string; key?: string; month?: string; q?: string; saved?: string; error?: string };
+type SP = { tab?: string; period?: string; key?: string; month?: string; q?: string; saved?: string; error?: string; open?: string };
 
 const TABS = [
   { key: "summary", label: "Profit and loss" },
   { key: "expenses", label: "Gastos (expenses)" },
+  { key: "services", label: "Kada service" },
   { key: "tax", label: "VAT at withholding" },
   { key: "year", label: "Buong taon" },
 ];
@@ -46,6 +49,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <Expenses month={sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : today.slice(0, 7)} today={today}
           canWrite={can(user.role, "accounting:write")} canVoid={can(user.role, "accounting:manage")} />
       )}
+      {tab === "services" && <Services period={periodFor(sp.period, sp.key, today)} open={sp.open} canManage={can(user.role, "accounting:manage")} />}
       {tab === "tax" && <Tax quarter={sp.q && /^\d{4}-Q[1-4]$/.test(sp.q) ? sp.q : quarterOf(today)} canManage={can(user.role, "accounting:manage")} />}
       {tab === "year" && <Year year={sp.key && /^\d{4}$/.test(sp.key) ? sp.key : today.slice(0, 4)} />}
     </>
@@ -61,8 +65,8 @@ function Row({ label, value, strong, minus, indent, muted }: { label: React.Reac
   );
 }
 
-function PeriodPicker({ p }: { p: Period }) {
-  const href = (kind: string, key: string) => `/accounting?tab=summary&period=${kind}&key=${key}`;
+function PeriodPicker({ p, tab = "summary", csv = true }: { p: Period; tab?: string; csv?: boolean }) {
+  const href = (kind: string, key: string) => `/accounting?tab=${tab}&period=${kind}&key=${key}`;
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
       <div className="flex overflow-hidden rounded-lg border border-slate-200 text-sm">
@@ -76,7 +80,7 @@ function PeriodPicker({ p }: { p: Period }) {
       <span className="font-medium">{p.label}</span>
       <Link href={href(p.kind, shiftPeriod(p, 1))} className="btn-secondary" aria-label="Susunod">→</Link>
       <PrintButton label="Print / PDF" className="btn-secondary" />
-      <a className="btn-secondary" href={`/api/export/accounting-pl?from=${p.start}&to=${p.end}`}>CSV</a>
+      {csv && <a className="btn-secondary" href={`/api/export/accounting-pl?from=${p.start}&to=${p.end}`}>CSV</a>}
     </div>
   );
 }
@@ -469,6 +473,109 @@ async function Year({ year }: { year: string }) {
         </table>
         <p className="muted mt-2 text-xs">Ang income tax ay kinukuwenta sa buong taon; tingnan ang Profit and loss → Taon.</p>
       </section>
+    </div>
+  );
+}
+
+async function Services({ period, open, canManage }: { period: Period; open?: string; canManage: boolean }) {
+  const [r, items] = await Promise.all([
+    serviceProfit(period.start, period.end),
+    canManage ? db.inventoryItem.findMany({ where: { active: true, kind: { in: ["SUPPLY", "MEDICINE"] } }, orderBy: [{ kind: "asc" }, { name: "asc" }], select: { id: true, name: true, unit: true, kind: true } }) : [],
+  ]);
+  const all = canManage ? await servicesWithCost(period.end) : [];
+  const pct = (n: number | null) => (n == null ? "—" : `${n}%`);
+  return (
+    <div className="space-y-4">
+      <PeriodPicker p={period} tab="services" csv={false} />
+      <p className="muted">
+        Direct cost ng bawat service: ang supplies at gamot na nagagamit sa isang service, sa FIFO cost ngayon. Hindi kasama ang doctor at nurse
+        (fixed daily rate). Binibilang ang service mula sa charges sa Billing at sa treatment sessions na galing sa package.
+      </p>
+      {r.rows.length === 0 ? <EmptyState>Wala pang service na may direct cost. {canManage ? "Magdagdag sa ibaba." : ""}</EmptyState> : (
+        <section className="card overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-slate-500">
+              <tr><th className="py-1">Service</th><th className="text-right">Presyo (bawas VAT)</th><th className="text-right">Direct cost</th><th className="text-right">Kita kada isa</th><th className="text-right">Margin</th><th className="text-right">Ilan</th><th className="text-right">Revenue</th><th className="text-right">Gross profit</th></tr>
+            </thead>
+            <tbody>
+              {r.rows.map((s) => (
+                <tr key={s.id} className="border-t border-slate-100">
+                  <td className="py-1 pr-2"><a href={`#svc-${s.id}`} className="text-brand-700 hover:underline">{s.name}</a>{s.supplies.length === 0 && <div className="text-xs text-amber-700">Wala pang supplies</div>}</td>
+                  <td className="text-right tabular-nums">{s.unitNet != null ? formatCentavos(s.unitNet) : "—"}</td>
+                  <td className="text-right tabular-nums">{formatCentavos(s.unitCost)}</td>
+                  <td className={`text-right tabular-nums ${(s.unitGross ?? 0) < 0 ? "text-red-700" : ""}`}>{s.unitGross != null ? formatCentavos(s.unitGross) : "—"}</td>
+                  <td className="text-right tabular-nums">{pct(s.marginPct)}</td>
+                  <td className="text-right tabular-nums">{s.count}{s.fromPackage > 0 && <div className="muted text-xs">{s.fromPackage} package</div>}</td>
+                  <td className="text-right tabular-nums">{formatCentavos(s.revenue)}</td>
+                  <td className={`text-right tabular-nums ${s.grossProfit < 0 ? "text-red-700" : ""}`}>{formatCentavos(s.grossProfit)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {r.unmatchedRevenue > 0 && <p className="muted mt-2 text-xs">{formatCentavos(r.unmatchedRevenue)} na revenue ang hindi tugma sa kahit anong service sa listahan.</p>}
+        </section>
+      )}
+
+      {canManage && (
+        <>
+          {all.map((s) => (
+            <details key={s.id} id={`svc-${s.id}`} className="card" open={open === s.id}>
+              <summary className="cursor-pointer font-medium">{s.name} <span className="muted font-normal">· direct cost {formatCentavos(s.unitCost)}{s.active ? "" : " · naka-off"}</span></summary>
+              <div className="mt-3 grid gap-4 lg:grid-cols-2">
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Supplies at gamot kada isang service</h3>
+                  {s.supplies.length === 0 ? <p className="muted">Wala pa.</p> : (
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {s.supplies.map((x) => (
+                          <tr key={x.id} className="border-t border-slate-100">
+                            <td className="py-1 pr-2">{x.name}<div className="muted text-xs">{x.qty} {x.unit} × {formatCentavos(x.unitCost)}</div></td>
+                            <td className="text-right tabular-nums">{formatCentavos(x.cost)}</td>
+                            <td className="pl-2 text-right"><form action={removeSupply.bind(null, s.id, x.id)}><button className="text-xs text-red-700 hover:underline">Alisin</button></form></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  <form action={setSupply.bind(null, s.id)} className="mt-3 flex flex-wrap gap-2">
+                    <select name="itemId" className="input max-w-xs" required defaultValue="" aria-label="Supply o gamot">
+                      <option value="" disabled>Supply o gamot…</option>
+                      {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.unit})</option>)}
+                    </select>
+                    <input name="qty" className="input w-24" inputMode="decimal" placeholder="Ilan" required aria-label="Ilan" />
+                    <button className="btn-secondary">Idagdag / palitan</button>
+                  </form>
+                  {items.length === 0 && <p className="muted mt-1 text-xs">Magdagdag muna ng supplies at gamot sa Inventory.</p>}
+                </div>
+                <ServiceForm s={s} />
+              </div>
+            </details>
+          ))}
+          <details className="card" open={all.length === 0}>
+            <summary className="cursor-pointer font-medium">+ Magdagdag ng service</summary>
+            <div className="mt-3"><ServiceForm /></div>
+          </details>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ServiceForm({ s }: { s?: { id: string; name: string; matchText: string; pricePhp: number | null; notes: string | null; active: boolean } }) {
+  return (
+    <div>
+      <form action={saveService.bind(null, s?.id ?? null)} className="grid gap-3 sm:grid-cols-2">
+        <div><label className="label">Pangalan ng service</label><input className="input" name="name" defaultValue={s?.name} required maxLength={100} placeholder="hal. IV drip, Vector scan" /></div>
+        <div><label className="label">Salitang hahanapin sa Billing</label><input className="input" name="matchText" defaultValue={s?.matchText} maxLength={100} placeholder="pareho sa pangalan kung blangko" /></div>
+        <div><label className="label">Karaniwang presyo (₱, kasama VAT)</label><input className="input" name="pricePhp" inputMode="numeric" defaultValue={s?.pricePhp ?? ""} /></div>
+        <div>
+          <label className="label">Status</label>
+          <select className="input" name="active" defaultValue={s?.active === false ? "0" : "1"}><option value="1">Ginagamit</option><option value="0">Naka-off</option></select>
+        </div>
+        <div className="sm:col-span-2"><label className="label">Notes</label><input className="input" name="notes" defaultValue={s?.notes ?? ""} maxLength={300} /></div>
+        <div className="sm:col-span-2"><button className="btn">{s ? "I-save" : "Idagdag ang service"}</button></div>
+      </form>
+      {s && <form action={deleteService.bind(null, s.id)} className="mt-2"><button className="text-xs text-red-700 hover:underline">Burahin ang service</button></form>}
     </div>
   );
 }
