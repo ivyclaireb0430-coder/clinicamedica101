@@ -34,3 +34,18 @@ describe("direct cost per service", () => {
     expect(netOfVat(800, "SENIOR_PWD", readSalesVat(null))).toBe(80000);
   });
 });
+
+import { priceOptions } from "@/lib/service-costs";
+import { salesGroupOf } from "@/lib/accounting";
+
+describe("clinic price list", () => {
+  it("lists the senior/PWD price as its own VAT-exempt entry, and a promo for everyone once", () => {
+    const opts = priceOptions([
+      { name: "UBI + Ozone", pricePhp: null, seniorPricePhp: 6000 },
+      { name: "Vector Scan", pricePhp: 3000, seniorPricePhp: null },
+    ]);
+    expect(opts).toEqual([{ value: "UBI + Ozone (Senior/PWD)", pricePhp: 6000 }, { value: "Vector Scan", pricePhp: 3000 }]);
+    expect(salesGroupOf({ category: "SESSION", description: "Treatment session – UBI + Ozone (Senior/PWD)" })).toBe("SENIOR_PWD");
+    expect(salesGroupOf({ category: "SESSION", description: "Vector Scan" })).toBe("SESSION");
+  });
+});

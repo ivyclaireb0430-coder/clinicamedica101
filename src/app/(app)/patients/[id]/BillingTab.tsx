@@ -7,6 +7,8 @@ import { addCharge, recordPayment, sellPackage, usePackage, voidCharge, voidPaym
 import { sellProduct } from "../../inventory/actions";
 import { db } from "@/lib/db";
 import { kindLabel, onHand } from "@/lib/inventory";
+import { priceList } from "@/lib/service-costs";
+import { ServicePriceInputs } from "@/components/ServicePriceInputs";
 
 const MSG: Record<string, string> = { charge: "Charge added.", package: "Package sold and charged.", void: "Voided.", used: "One package session used.", product: "Product sold and added to the bill." };
 
@@ -16,6 +18,7 @@ export async function BillingTab({ patientId, canWrite, canVoid, canSell = false
   const ledger = await patientLedger(patientId);
   const paid = sp.paid ? ledger.payments.find((p) => p.id === sp.paid) : null;
   const today = todayManila();
+  const prices = canWrite ? await priceList() : [];
   // Items that can be sold: active medicines and products with stock (supplies are used in the clinic, not sold).
   const sellable = canWrite && canSell
     ? (await db.inventoryItem.findMany({
@@ -78,8 +81,7 @@ export async function BillingTab({ patientId, canWrite, canVoid, canSell = false
                   {CHARGE_CATEGORIES.filter((c) => c.key !== "PACKAGE" && c.key !== "PRODUCT").map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select>
                 <input className="input" name="date" type="date" defaultValue={today} required />
-                <input className="input col-span-2" name="description" required maxLength={120} placeholder="Service (hal. Initial consultation). Walang diagnosis." />
-                <input className="input" name="amountPhp" type="number" min={1} step={1} required placeholder="₱" />
+                <ServicePriceInputs options={prices} />
                 <button className="btn">Add charge</button>
               </form>
             </section>

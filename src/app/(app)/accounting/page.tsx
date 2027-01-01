@@ -520,7 +520,7 @@ async function Services({ period, open, canManage }: { period: Period; open?: st
         <>
           {all.map((s) => (
             <details key={s.id} id={`svc-${s.id}`} className="card" open={open === s.id}>
-              <summary className="cursor-pointer font-medium">{s.name} <span className="muted font-normal">· direct cost {formatCentavos(s.unitCost)}{s.active ? "" : " · naka-off"}</span></summary>
+              <summary className="cursor-pointer font-medium">{s.name} <span className="muted font-normal">· {s.pricePhp != null ? `regular ₱${s.pricePhp.toLocaleString("en-PH")} · ` : ""}{s.seniorPricePhp != null ? `Senior/PWD ₱${s.seniorPricePhp.toLocaleString("en-PH")} · ` : ""}direct cost {formatCentavos(s.unitCost)}{s.active ? "" : " · naka-off"}</span></summary>
               <div className="mt-3 grid gap-4 lg:grid-cols-2">
                 <div>
                   <h3 className="mb-2 text-sm font-semibold">Supplies at gamot kada isang service</h3>
@@ -561,13 +561,14 @@ async function Services({ period, open, canManage }: { period: Period; open?: st
   );
 }
 
-function ServiceForm({ s }: { s?: { id: string; name: string; matchText: string; pricePhp: number | null; notes: string | null; active: boolean } }) {
+function ServiceForm({ s }: { s?: { id: string; name: string; matchText: string; pricePhp: number | null; seniorPricePhp: number | null; notes: string | null; active: boolean } }) {
   return (
     <div>
       <form action={saveService.bind(null, s?.id ?? null)} className="grid gap-3 sm:grid-cols-2">
         <div><label className="label">Pangalan ng service</label><input className="input" name="name" defaultValue={s?.name} required maxLength={100} placeholder="hal. IV drip, Vector scan" /></div>
         <div><label className="label">Salitang hahanapin sa Billing</label><input className="input" name="matchText" defaultValue={s?.matchText} maxLength={100} placeholder="pareho sa pangalan kung blangko" /></div>
-        <div><label className="label">Karaniwang presyo (₱, kasama VAT)</label><input className="input" name="pricePhp" inputMode="numeric" defaultValue={s?.pricePhp ?? ""} /></div>
+        <div><label className="label">Presyo, regular na pasyente (₱, kasama VAT)</label><input className="input" name="pricePhp" inputMode="numeric" defaultValue={s?.pricePhp ?? ""} placeholder="blangko kung hindi pa alam" /></div>
+        <div><label className="label">Presyo, Senior/PWD (₱, walang VAT, bawas na ang discount)</label><input className="input" name="seniorPricePhp" inputMode="numeric" defaultValue={s?.seniorPricePhp ?? ""} /></div>
         <div>
           <label className="label">Status</label>
           <select className="input" name="active" defaultValue={s?.active === false ? "0" : "1"}><option value="1">Ginagamit</option><option value="0">Naka-off</option></select>

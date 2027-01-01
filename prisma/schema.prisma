@@ -874,7 +874,8 @@ model ServiceCost {
   id        String          @id @default(cuid())
   name      String          @unique
   matchText String // charges and treatment sessions whose description / modality contain this are counted as this service
-  pricePhp  Int? // usual price, VAT inclusive as billed; used only when there were no sales to average
+  pricePhp       Int? // regular patient price, VAT inclusive as billed
+  seniorPricePhp Int? // senior citizen / PWD price as billed: VAT-exempt, discount already taken off (Owner, Jan 1 2027)
   active    Boolean         @default(true)
   notes     String?
   createdAt DateTime        @default(now())

@@ -108,10 +108,11 @@ export async function saveService(id: string | null, fd: FormData) {
       name: z.string().trim().min(1, "Ilagay ang pangalan ng service.").max(100),
       matchText: z.string().trim().max(100).nullable(),
       pricePhp: z.coerce.number().int("Whole pesos lang ang presyo.").min(0).max(10_000_000).nullable(),
+      seniorPricePhp: z.coerce.number().int("Whole pesos lang ang presyo.").min(0).max(10_000_000).nullable(),
       notes: z.string().trim().max(300).nullable(),
       active: z.boolean(),
     })
-    .safeParse({ name: text(fd, "name"), matchText: text(fd, "matchText"), pricePhp: text(fd, "pricePhp"), notes: text(fd, "notes"), active: fd.get("active") !== "0" });
+    .safeParse({ name: text(fd, "name"), matchText: text(fd, "matchText"), pricePhp: text(fd, "pricePhp"), seniorPricePhp: text(fd, "seniorPricePhp"), notes: text(fd, "notes"), active: fd.get("active") !== "0" });
   if (!parsed.success) return svcBack(`&error=${encodeURIComponent(parsed.error.issues[0].message)}`);
   const data = { ...parsed.data, matchText: parsed.data.matchText ?? parsed.data.name };
   try {

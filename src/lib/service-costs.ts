@@ -47,7 +47,7 @@ export async function servicesWithCost(asOf: string) {
       const unitCost = fifoNextUnitCost(x.item.movements, x.item.costPhp, asOf);
       return { id: x.id, itemId: x.item.id, name: x.item.name, unit: x.item.unit, qty: x.qty, unitCost, cost: Math.round(x.qty * unitCost) };
     });
-    return { id: s.id, name: s.name, matchText: s.matchText, pricePhp: s.pricePhp, active: s.active, notes: s.notes, supplies, unitCost: directCost(supplies) };
+    return { id: s.id, name: s.name, matchText: s.matchText, pricePhp: s.pricePhp, seniorPricePhp: s.seniorPricePhp, active: s.active, notes: s.notes, supplies, unitCost: directCost(supplies) };
   });
 }
 
@@ -81,7 +81,10 @@ export async function serviceProfit(start: string, end: string) {
   const out = [...rows.values()].map((r) => {
     const count = r.charged + r.fromPackage;
     const cost = r.unitCost * count;
-    const avgNet = r.charged ? Math.round(r.revenue / r.charged) : r.pricePhp != null ? netOfVat(r.pricePhp, "SESSION", classes) : null;
+    const avgNet = r.charged ? Math.round(r.revenue / r.charged)
+      : r.pricePhp != null ? netOfVat(r.pricePhp, "SESSION", classes)
+      : r.seniorPricePhp != null ? netOfVat(r.seniorPricePhp, "SENIOR_PWD", classes)
+      : null;
     return {
       ...r, count, cost, grossProfit: r.revenue - cost,
       unitNet: avgNet, unitGross: avgNet != null ? avgNet - r.unitCost : null,
@@ -89,4 +92,23 @@ export async function serviceProfit(start: string, end: string) {
     };
   });
   return { rows: out.sort((a, b) => b.grossProfit - a.grossProfit), unmatchedRevenue };
+}
+
+export const SENIOR_SUFFIX = " (Senior/PWD)";
+
+/**
+ * The clinic's price list for Billing and treatment plans: one entry per service and price. The senior/PWD entry
+ * carries "(Senior/PWD)" in its name, so the charge is treated as VAT-exempt and no further discount is taken.
+ */
+export function priceOptions(services: { name: string; pricePhp: number | null; seniorPricePhp: number | null }[]) {
+  const out: { value: string; pricePhp: number }[] = [];
+  for (const s of services) {
+    if (s.pricePhp != null) out.push({ value: s.name, pricePhp: s.pricePhp });
+    if (s.seniorPricePhp != null) out.push({ value: s.name + SENIOR_SUFFIX, pricePhp: s.seniorPricePhp });
+  }
+  return out;
+}
+
+export async function priceList() {
+  return priceOptions(await db.serviceCost.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true, pricePhp: true, seniorPricePhp: true } }));
 }
