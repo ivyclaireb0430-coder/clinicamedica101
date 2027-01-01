@@ -19,6 +19,21 @@ Mobile-first web app. One doctor/owner today, with roles ready for staff (Owner,
 | 7 | Sales funnel: public landing page (`/start`) with inquiry form into Leads, ad tracking links, page visits in the dashboard funnel | **In review** |
 | 8 | Public clinic website (`/clinic` English, `/clinic/tl` Taglish): services, approach, doctor, fees, location, links to booking | **In review** |
 
+## Inventory
+
+**Inventory** (`/inventory`, desktop menu and More) tracks medicines, treatment supplies and products for sale. Stock on hand
+is the sum of stock movements, never typed over: **Receive delivery** (quantity, total cost, supplier, invoice/OR, lot, expiry),
+**Use or write off** (used in the clinic, expired/damaged), **Stock count** (records the difference as an adjustment), and
+sales. The menu badge counts items at or below their reorder level; the **Alerts** tab also lists lots already expired or
+expiring within 60 days (stock that expires first is assumed used first). **Purchases** shows deliveries per month by type.
+
+- **Selling to a patient:** Patients → a patient → Billing → **Sell product / medicine** creates a normal charge (category
+  *Product / medicine*) and takes the stock out in one step. Voiding that charge puts the stock back.
+- **Roles:** everyone sees stock and can record use and sales; only Owner and Doctor see costs, add or edit items, receive
+  deliveries, count stock and void entries (`inventory:read`, `inventory:write`, `inventory:manage`).
+- **Accounting:** `purchasesTotal(from, to)` in `src/lib/inventory.ts` gives the stock purchases (whole pesos, both dates
+  inclusive, voided skipped, split by medicine/supply/product). Product sales reach accounting through Charge and Payment.
+
 ## Business card & flyer
 
 More → **Business card & flyer** (`/card`, also "Card & flyer" in the desktop menu; clinic staff only, needs login) shows

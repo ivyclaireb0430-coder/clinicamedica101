@@ -28,6 +28,7 @@ async function main() {
   const ownerPassword = process.env.SEED_OWNER_PASSWORD ?? "ChangeMe-Clinic-2026";
 
   await db.$transaction([
+    db.stockMovement.deleteMany(), db.inventoryItem.deleteMany(),
     db.auditLog.deleteMany(), db.campaignStat.deleteMany(), db.packageUse.deleteMany(), db.payment.deleteMany(), db.charge.deleteMany(), db.patientPackage.deleteMany(), db.feedback.deleteMany(), db.progressEntry.deleteMany(), db.followUp.deleteMany(), db.treatmentSession.deleteMany(), db.treatmentConsent.deleteMany(), db.treatmentPlanItem.deleteMany(), db.treatmentPlan.deleteMany(), db.attachment.deleteMany(), db.chartEntry.deleteMany(), db.assessment.deleteMany(), db.intakeForm.deleteMany(), db.patient.deleteMany(), db.reminder.deleteMany(), db.message.deleteMany(), db.conversation.deleteMany(), db.appointment.deleteMany(), db.leadStageChange.deleteMany(), db.lead.deleteMany(),
     db.campaign.deleteMany(), db.script.deleteMany(), db.consultationType.deleteMany(), db.scheduleRule.deleteMany(),
     db.blockedDate.deleteMany(), db.externalBusy.deleteMany(), db.googleAccount.deleteMany(), db.user.deleteMany(), db.setting.deleteMany(),
@@ -230,6 +231,8 @@ async function main() {
     }
   }
 
+  await seedInventory(owner.id);
+
   console.log(`Seeded demo data. Login: owner@example.com / ${ownerPassword} (you'll be asked to set up 2FA).`);
   console.log(`Front desk demo: frontdesk@example.com / ${ownerPassword}`);
 }
@@ -386,3 +389,32 @@ async function seedFollowUpAndBilling(ownerId: string, today: string) {
 }
 
 main().finally(() => db.$disconnect());
+
+// Demo inventory: a few medicines, treatment supplies and products, with deliveries, use and one expiring lot.
+async function seedInventory(userId: string) {
+  const today = todayManila();
+  const items: { name: string; kind: string; unit: string; reorderLevel: number; costPhp: number; pricePhp?: number; buy: number; used: number; expiresIn?: number }[] = [
+    { name: "Vitamin C 500mg (100s)", kind: "MEDICINE", unit: "bottle", reorderLevel: 3, costPhp: 350, pricePhp: 520, buy: 12, used: 4, expiresIn: 300 },
+    { name: "Magnesium glycinate (60s)", kind: "MEDICINE", unit: "bottle", reorderLevel: 3, costPhp: 600, pricePhp: 850, buy: 6, used: 4, expiresIn: 40 },
+    { name: "Syringe 3ml", kind: "SUPPLY", unit: "pc", reorderLevel: 50, costPhp: 6, buy: 200, used: 165 },
+    { name: "Alcohol swab", kind: "SUPPLY", unit: "box", reorderLevel: 2, costPhp: 120, buy: 5, used: 5 },
+    { name: "IV set", kind: "SUPPLY", unit: "pc", reorderLevel: 10, costPhp: 45, buy: 40, used: 12, expiresIn: 500 },
+    { name: "Herbal tea blend", kind: "PRODUCT", unit: "pack", reorderLevel: 5, costPhp: 180, pricePhp: 320, buy: 20, used: 6 },
+  ];
+  for (const it of items) {
+    const item = await db.inventoryItem.create({
+      data: { name: it.name, kind: it.kind, unit: it.unit, reorderLevel: it.reorderLevel, costPhp: it.costPhp, pricePhp: it.pricePhp },
+    });
+    await db.stockMovement.create({
+      data: {
+        itemId: item.id, type: "PURCHASE", qty: it.buy, date: addDays(today, -20), unitCostPhp: it.costPhp, totalCostPhp: it.costPhp * it.buy,
+        supplierName: "Demo Pharma Supply", invoiceNo: "SI-1001", expiresOn: it.expiresIn ? addDays(today, it.expiresIn) : null, createdById: userId,
+      },
+    });
+    if (it.used) {
+      await db.stockMovement.create({
+        data: { itemId: item.id, type: it.kind === "PRODUCT" ? "ADJUST" : "USE", qty: -it.used, date: addDays(today, -3), note: "Demo", createdById: userId },
+      });
+    }
+  }
+}
