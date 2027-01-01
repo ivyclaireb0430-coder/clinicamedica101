@@ -119,7 +119,9 @@ describe("accounting policies", () => {
     expect(carryingAmount(cost, "2027-01-15", "2027-06-30")).toBe(cost - 600000);
   });
   it("sorts categories into cost of service, admin, equipment and non-expenses", () => {
-    expect(expenseFunction("MEDICAL_FEES")).toBe("COST_OF_SERVICE");
+    expect(expenseFunction("DOCTOR_NURSE_DAILY")).toBe("COST_OF_SERVICE");
+    expect(expenseFunction("DOCTOR_NURSE_DAILY", "ADMIN")).toBe("ADMIN");
+    expect(expenseFunction("SALARIES", "COST_OF_SERVICE")).toBe("ADMIN");
     expect(expenseFunction("ASSOCIATION_DUES")).toBe("ADMIN");
     expect(expenseFunction("EQUIPMENT")).toBe("CAPITAL");
     expect(expenseFunction("BIR_REMITTANCE")).toBe("NONE");

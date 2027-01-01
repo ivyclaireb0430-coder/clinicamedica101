@@ -9,9 +9,9 @@ import { PrintButton } from "@/components/PrintButton";
 import {
   EXPENSE_CATEGORIES, EXPENSE_METHODS, SALES_GROUPS, SALES_VAT_CLASSES, VAT_CLASSES,
   MCIT_RATE, RCIT_RATE, expenseCategoryLabel, expenseCost, expenseFunction, expenseMethodLabel, expensesIn, formatCentavos, monthlyTrend, periodFor, profitAndLoss, propertyAndEquipment,
-  quarterOf, quarterRange, salesGroupLabel, salesVatClasses, shiftPeriod, vatClassLabel, withholdingByPayee, type Period,
+  quarterOf, quarterRange, salesGroupLabel, salesVatClasses, shiftPeriod, staffLine, vatClassLabel, withholdingByPayee, type Period,
 } from "@/lib/accounting";
-import { addExpense, saveSalesVat, voidExpense } from "./actions";
+import { addExpense, saveSalesVat, saveStaffLine, voidExpense } from "./actions";
 
 type SP = { tab?: string; period?: string; key?: string; month?: string; q?: string; saved?: string; error?: string };
 
@@ -334,7 +334,7 @@ const prevQ = (q: string, step: -1 | 1) => shiftPeriod({ kind: "quarter", key: q
 
 async function Tax({ quarter, canManage }: { quarter: string; canManage: boolean }) {
   const { start, end } = quarterRange(quarter);
-  const [pl, payees, classes] = await Promise.all([profitAndLoss(start, end), withholdingByPayee(start, end), salesVatClasses()]);
+  const [pl, payees, classes, staff] = await Promise.all([profitAndLoss(start, end), withholdingByPayee(start, end), salesVatClasses(), staffLine()]);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -408,6 +408,17 @@ async function Tax({ quarter, canManage }: { quarter: string; canManage: boolean
               ))}
             </tbody>
           </table>
+          {canManage && <button className="btn">I-save</button>}
+        </form>
+      </section>
+      <section className="card text-sm">
+        <h2 className="mb-1">Saan ilalagay ang daily rate ng doctor at nurse?</h2>
+        <p className="muted mb-3">Fixed per day ang bayad sa doctor at nurse. Itanong sa accountant kung cost of service o administrative expense.</p>
+        <form action={saveStaffLine} className="flex flex-wrap items-center gap-2">
+          <select name="staffLine" defaultValue={staff} className="input max-w-xs" disabled={!canManage} aria-label="Linya ng daily rate">
+            <option value="COST_OF_SERVICE">Cost of service</option>
+            <option value="ADMIN">Administrative expenses</option>
+          </select>
           {canManage && <button className="btn">I-save</button>}
         </form>
       </section>

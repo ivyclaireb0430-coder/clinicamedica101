@@ -20,7 +20,9 @@ export type ExpenseFunction = "COST_OF_SERVICE" | "ADMIN" | "CAPITAL" | "NONE";
 
 export const EXPENSE_CATEGORIES = [
   // Cost of service
-  { key: "MEDICAL_FEES", label: "Doctor at medical staff fees (cost of service)", fn: "COST_OF_SERVICE", ewt: 10 },
+  // Owner, Jan 1 2027: doctor and nurse are paid a fixed daily rate, not per service. Which line they go on is a setting
+  // (STAFF_LINE_SETTING_KEY) until the accountant decides.
+  { key: "DOCTOR_NURSE_DAILY", label: "Doctor at nurse (fixed daily rate)", fn: "COST_OF_SERVICE", ewt: 10 },
   { key: "MEDICAL_SUPPLIES", label: "Medical supplies at lab na hindi stock (cost of service)", fn: "COST_OF_SERVICE", ewt: null },
   { key: "OTHER_COST_OF_SERVICE", label: "Iba pang cost of service", fn: "COST_OF_SERVICE", ewt: null },
   // Administrative expenses (same lines as the audited statements, Note 14)
@@ -49,7 +51,14 @@ export const EXPENSE_CATEGORIES = [
 ] as const satisfies readonly { key: string; label: string; fn: ExpenseFunction; ewt: number | null }[];
 export const EXPENSE_CATEGORY_KEYS = EXPENSE_CATEGORIES.map((c) => c.key) as [string, ...string[]];
 export const expenseCategoryLabel = (k: string) => (k === "DEPRECIATION" ? "Depreciation" : EXPENSE_CATEGORIES.find((c) => c.key === k)?.label ?? k);
-export const expenseFunction = (k: string): ExpenseFunction => EXPENSE_CATEGORIES.find((c) => c.key === k)?.fn ?? "ADMIN";
+export const expenseFunction = (k: string, staffLine?: ExpenseFunction): ExpenseFunction =>
+  k === "DOCTOR_NURSE_DAILY" && staffLine ? staffLine : EXPENSE_CATEGORIES.find((c) => c.key === k)?.fn ?? "ADMIN";
+
+export const STAFF_LINE_SETTING_KEY = "accountingStaffLine";
+export const readStaffLine = (v: string | null | undefined): ExpenseFunction => (v === "ADMIN" ? "ADMIN" : "COST_OF_SERVICE");
+export async function staffLine(): Promise<ExpenseFunction> {
+  return readStaffLine((await db.setting.findUnique({ where: { key: STAFF_LINE_SETTING_KEY } }))?.value);
+}
 
 /** Computer and office equipment (audited statements, Note 2.7). Furniture uses the same until the accountant says otherwise. */
 export const USEFUL_LIFE_MONTHS = 60;
@@ -308,7 +317,7 @@ export function expensesIn(start: string, end: string) {
 export async function profitAndLoss(start: string, end: string) {
   const from = manilaToUtc(start, "00:00");
   const to = manilaToUtc(addDays(end, 1), "00:00");
-  const [charges, payments, konsulta, expenses, assets, classes, purchases, stock] = await Promise.all([
+  const [charges, payments, konsulta, expenses, assets, classes, purchases, stock, staff] = await Promise.all([
     db.charge.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { category: true, description: true, amountPhp: true } }),
     db.payment.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { amountPhp: true, method: true } }),
     db.consultPayment.findMany({ where: { status: "CONFIRMED", billingPaymentId: null, reviewedAt: { gte: from, lt: to } }, select: { amountPhp: true } }),
@@ -318,6 +327,7 @@ export async function profitAndLoss(start: string, end: string) {
     salesVatClasses(),
     inventoryPurchases(start, end),
     inventoryForPeriod(start, end),
+    staffLine(),
   ]);
 
   const byGroup = sumBy(charges, salesGroupOf, (c) => c.amountPhp);
@@ -331,7 +341,7 @@ export async function profitAndLoss(start: string, end: string) {
   const purchasesCost = purchases.total * 100;
   const costOfSales = stock.sold + stock.losses;
 
-  const of = (fn: ExpenseFunction) => expenses.filter((e) => expenseFunction(e.category) === fn);
+  const of = (fn: ExpenseFunction) => expenses.filter((e) => expenseFunction(e.category, staff) === fn);
   const costOfServiceByCategory = sumBy(of("COST_OF_SERVICE"), (e) => e.category, expenseCost);
   const costOfService = stock.used + of("COST_OF_SERVICE").reduce((s, e) => s + expenseCost(e), 0);
   const adminByCategory = sumBy(of("ADMIN"), (e) => e.category, expenseCost);

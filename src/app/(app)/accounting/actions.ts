@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { todayManila } from "@/lib/time";
 import {
-  EXPENSE_CATEGORY_KEYS, EXPENSE_METHOD_KEYS, VAT_CLASS_KEYS, VAT_SETTING_KEY, checkExpense, parsePesos, readSalesVat,
+  EXPENSE_CATEGORY_KEYS, EXPENSE_METHOD_KEYS, STAFF_LINE_SETTING_KEY, VAT_CLASS_KEYS, VAT_SETTING_KEY, checkExpense, parsePesos, readSalesVat, readStaffLine,
 } from "@/lib/accounting";
 
 const text = (fd: FormData, k: string) => {
@@ -86,4 +86,13 @@ export async function saveSalesVat(fd: FormData) {
   await db.setting.upsert({ where: { key: VAT_SETTING_KEY }, create: { key: VAT_SETTING_KEY, value }, update: { value } });
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: VAT_SETTING_KEY, detail: value });
   back("tab=tax&saved=vat");
+}
+
+/** Where the doctor and nurse daily rates go in the statement of income: cost of service or administrative expenses. */
+export async function saveStaffLine(fd: FormData) {
+  const user = await requirePermission("accounting:manage");
+  const value = readStaffLine(text(fd, "staffLine"));
+  await db.setting.upsert({ where: { key: STAFF_LINE_SETTING_KEY }, create: { key: STAFF_LINE_SETTING_KEY, value }, update: { value } });
+  await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: STAFF_LINE_SETTING_KEY, detail: value });
+  back("tab=tax&saved=staff");
 }
