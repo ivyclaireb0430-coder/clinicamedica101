@@ -33,7 +33,7 @@ const ACCENTS = [
   { tile: "bg-cm-goldSoft text-cm-gold", bar: "border-t-cm-gold", link: "text-[#b47c00]" },
 ];
 // Picture for a treatment card, by the start of its name (same in both languages). Swap the file anytime.
-const TREATMENT_IMAGES: [prefix: string, src: string][] = [["UBI", "/landing/treatments/ubi-patient.jpg"]];
+const TREATMENT_IMAGES: [prefix: string, src: string][] = []; // none for now (owner removed the UBI photo, Jan 1 2027)
 const treatmentImage = (name: string) => TREATMENT_IMAGES.find(([p]) => name.startsWith(p))?.[1];
 const TREATMENT_DOTS = ["bg-cm-blue", "bg-cm-green", "bg-cm-gold", "bg-cm-red", "bg-cm-teal"];
 const STEP_COLORS = ["bg-cm-blue", "bg-cm-teal", "bg-cm-coral"];
