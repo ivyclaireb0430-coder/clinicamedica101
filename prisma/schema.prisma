@@ -398,7 +398,7 @@ model Attachment {
   assessment   Assessment? @relation(fields: [assessmentId], references: [id])
   chartEntryId String?
   chartEntry   ChartEntry? @relation(fields: [chartEntryId], references: [id])
-  kind         String // RESULT | CONSENT_FORM | INFO_SHEET | SOAP | LAB | TREATMENT | PRESCRIPTION | OTHER
+  kind         String // RESULT | CONSENT_FORM | INFO_SHEET | SOAP | LAB | TREATMENT | PRESCRIPTION | ONLINE | OTHER
   // Chart files only (Owner, Dec 21 2026): what the AI read in the file, so Doc can search what is written in it
   textEnc      String? // encrypted
   textStatus   String? // null (not read yet) | READING | DONE | FAILED

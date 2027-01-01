@@ -29,7 +29,7 @@ export default async function ChartEntryPage({ params, searchParams }: { params:
 
   return (
     <>
-      <BackLink href={`/patients/${id}?tab=chart`} label={`${patient.firstName} ${patient.lastName ?? ""}`} />
+      <BackLink href={`/patients/${id}?tab=chart&day=${entry.date}#day-${entry.date}`} label={`Bumalik sa chart ni ${patient.firstName} ${patient.lastName ?? ""}`.trim()} />
       <PageHeader title="Chart entry" subtitle={`${patient.patientNo} · last updated ${formatDateTime(entry.updatedAt)}`} />
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
