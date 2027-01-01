@@ -5,6 +5,10 @@ import { audit } from "@/lib/audit";
 import { toCsv, csvResponse } from "@/lib/csv";
 import { periodFor, periodFunnel, periodMetrics, previousPeriod, rate } from "@/lib/dashboard";
 import { methodLabel, receivables, AGING_BUCKETS } from "@/lib/billing";
+import {
+  centavosPlain, expenseCategoryLabel, expenseCost, expenseMethodLabel, expensesIn, profitAndLoss, salesGroupLabel, vatClassLabel, withholdingByPayee,
+  EXPENSE_CATEGORIES,
+} from "@/lib/accounting";
 import { followUpKindLabel } from "@/lib/followup";
 import { appointmentStatusLabel, sourceLabel, stageLabel } from "@/lib/constants";
 import { addDays, manilaDateString, manilaTimeString, manilaToUtc, todayManila } from "@/lib/time";
@@ -18,6 +22,9 @@ const KINDS: Record<string, Permission> = {
   receivables: "data:export",
   followups: "data:export",
   audit: "audit:read",
+  "accounting-expenses": "accounting:read",
+  "accounting-withholding": "accounting:read",
+  "accounting-pl": "accounting:read",
 };
 
 const isDate = (v: string | null) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
@@ -112,6 +119,67 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
         rows.map((f) => [f.dueDate, followUpKindLabel(f.kind), f.status, f.patient.patientNo, f.patient.firstName, f.patient.lastName, f.patient.mobile, f.recallCount, f.lastRecallAt ? dt(f.lastRecallAt) : "", f.lastRecallChannel]),
       );
       name = `followups-${stamp}.csv`;
+      break;
+    }
+    case "accounting-expenses": {
+      const f = from ?? `${stamp.slice(0, 7)}-01`;
+      const t = to ?? stamp;
+      const rows = (await expensesIn(f, t)).reverse();
+      csv = toCsv(
+        ["Date", "Category", "Description", "Payee", "Payee TIN", "Invoice/OR no.", "VAT", "Gross PHP", "Input VAT PHP", "Net of VAT PHP", "EWT rate %", "EWT withheld PHP", "Cash paid PHP", "Method", "Reference", "Notes", "Voided", "Void reason"],
+        rows.map((e) => [
+          e.date, expenseCategoryLabel(e.category), e.description, e.payee, e.payeeTin, e.invoiceNo, vatClassLabel(e.vatClass),
+          centavosPlain(e.grossCentavos), centavosPlain(e.inputVatCentavos), centavosPlain(expenseCost(e)), e.ewtRate, centavosPlain(e.ewtCentavos),
+          centavosPlain(e.grossCentavos - e.ewtCentavos), expenseMethodLabel(e.method), e.reference, e.notes, e.voidedAt ? "yes" : "", e.voidReason,
+        ]),
+      );
+      name = `expenses-${f}-to-${t}.csv`;
+      break;
+    }
+    case "accounting-withholding": {
+      const f = from ?? `${stamp.slice(0, 7)}-01`;
+      const t = to ?? stamp;
+      const rows = await withholdingByPayee(f, t);
+      csv = toCsv(
+        ["Payee", "Payee TIN", "EWT rate %", "Income payment (net of VAT) PHP", "Tax withheld PHP", "Payments"],
+        rows.map((r) => [r.payee, r.payeeTin, r.rate, centavosPlain(r.base), centavosPlain(r.ewt), r.count]),
+      );
+      name = `withholding-${f}-to-${t}.csv`;
+      break;
+    }
+    case "accounting-pl": {
+      const f = from ?? `${stamp.slice(0, 7)}-01`;
+      const t = to ?? stamp;
+      const pl = await profitAndLoss(f, t);
+      const rows: (string | number | null)[][] = [
+        ...pl.sales.rows.map((r) => ["Revenue", salesGroupLabel(r.group), r.vatClass, centavosPlain(r.billed), centavosPlain(r.vat), centavosPlain(r.net)]),
+        ["Revenue", "Revenue (net of VAT)", "", centavosPlain(pl.sales.billed), centavosPlain(pl.sales.outputVat), centavosPlain(pl.sales.net)],
+        ["Cost of sales", "Beginning inventory", "", "", "", centavosPlain(pl.inventory.begin)],
+        ["Cost of sales", "Purchases", "", "", "", centavosPlain(pl.inventory.purchases)],
+        ["Cost of sales", "Ending inventory (FIFO)", "", "", "", centavosPlain(pl.inventory.end)],
+        ["Cost of sales", "Goods sold (FIFO)", "", "", "", centavosPlain(pl.inventory.sold)],
+        ["Cost of sales", "Inventory losses (expired, damaged, count)", "", "", "", centavosPlain(pl.inventory.losses)],
+        ["Cost of sales", "Cost of sales", "", "", "", centavosPlain(pl.costOfSales)],
+        ["Cost of service", "Supplies and medicines used in services (FIFO)", "", "", "", centavosPlain(pl.inventory.used)],
+        ...EXPENSE_CATEGORIES.filter((c) => pl.costOfServiceByCategory[c.key]).map((c) => ["Cost of service", c.label, "", "", "", centavosPlain(pl.costOfServiceByCategory[c.key])]),
+        ["Cost of service", "Cost of service", "", "", "", centavosPlain(pl.costOfService)],
+        ["Result", "Gross profit", "", "", "", centavosPlain(pl.grossProfit)],
+        ...[...EXPENSE_CATEGORIES.map((c) => c.key as string), "DEPRECIATION"].filter((k) => pl.adminByCategory[k]).map((k) => ["Administrative expenses", expenseCategoryLabel(k), "", "", "", centavosPlain(pl.adminByCategory[k])]),
+        ["Administrative expenses", "Total", "", "", "", centavosPlain(pl.adminExpenses)],
+        ["Result", "Profit (loss) before tax", "", "", "", centavosPlain(pl.profitBeforeTax)],
+        ["Income tax", `Estimate (${pl.incomeTax.basis}); RCIT ${centavosPlain(pl.incomeTax.rcit)}, MCIT ${centavosPlain(pl.incomeTax.mcit)}`, "", "", "", centavosPlain(pl.incomeTax.tax)],
+        ["Result", "Net income (loss)", "", "", "", centavosPlain(pl.netIncome)],
+        ["Property and equipment", "Bought in period (capitalized)", "", "", "", centavosPlain(pl.capitalBought)],
+        ["VAT", "Output VAT", "", "", "", centavosPlain(pl.vat.output)],
+        ["VAT", "Input VAT (expenses)", "", "", "", centavosPlain(pl.vat.input)],
+        ["VAT", "VAT payable (estimate)", "", "", "", centavosPlain(pl.vat.payable)],
+        ["Withholding", "EWT withheld from suppliers", "", "", "", centavosPlain(pl.ewtWithheld)],
+        ["Cash", "Collected", "", "", "", centavosPlain(pl.cash.collected)],
+        ["Cash", "Paid out by the clinic", "", "", "", centavosPlain(pl.cash.paidOut)],
+        ["Cash", "Paid by stockholders (advances)", "", "", "", centavosPlain(pl.cash.paidByStockholders)],
+      ];
+      csv = toCsv([`Section (${f} to ${t})`, "Line", "VAT treatment", "Billed PHP", "VAT PHP", "Amount PHP"], rows);
+      name = `profit-and-loss-${f}-to-${t}.csv`;
       break;
     }
     default: {

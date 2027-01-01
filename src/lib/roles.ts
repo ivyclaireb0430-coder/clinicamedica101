@@ -31,7 +31,10 @@ export type Permission =
   | "inventory:read" // see stock on hand, low-stock and expiring lists
   | "inventory:write" // record supplies used, products sold, items expired or damaged
   | "inventory:manage" // add/edit items, receive deliveries (costs, suppliers), stock count adjustments, void entries
-  | "chart:add"; // add a patient and upload files to the patient chart (Owner, Dec 21 2026: staff too). Seeing the chart needs clinical:read.
+  | "chart:add" // add a patient and upload files to the patient chart (Owner, Dec 21 2026: staff too). Seeing the chart needs clinical:read.
+  | "accounting:read" // profit and loss, expenses, VAT and withholding summaries
+  | "accounting:write" // record an expense
+  | "accounting:manage"; // void an expense, set which fees carry VAT. Owner only for now: company finances.
 
 const MATRIX: Record<Role, Permission[]> = {
   OWNER: [
@@ -39,6 +42,7 @@ const MATRIX: Record<Role, Permission[]> = {
     "booking:read", "booking:write", "scripts:write", "settings:manage", "users:manage", "audit:read",
     "billing:read", "billing:write", "billing:void", "reports:read", "feedback:read", "data:export",
     "consult:review", "consult:train", "chart:add", "inventory:read", "inventory:write", "inventory:manage",
+    "accounting:read", "accounting:write", "accounting:manage",
   ],
   DOCTOR: [
     "leads:read", "leads:write", "lead_concern:read", "clinical:read", "clinical:write",

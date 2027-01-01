@@ -13,6 +13,7 @@ export default async function SettingsPage() {
     { href: "/followups", title: "Follow-up", desc: "Due follow-ups, missed sessions, recall list, feedback", show: can(user.role, "booking:read") },
     { href: "/inventory", title: "Inventory", desc: "Gamot, supplies at products: stock, low-stock at expiry alerts, deliveries", show: can(user.role, "inventory:read") },
     { href: "/billing", title: "Billing", desc: "Daily collections, receivables, monthly report", show: can(user.role, "billing:read") },
+    { href: "/accounting", title: "Accounting", desc: "Profit and loss, gastos, VAT at withholding, CSV para sa accountant", show: can(user.role, "accounting:read") },
     { href: "/settings/exports", title: "Reports & exports", desc: "Monday summary email, CSV downloads", show: can(user.role, "reports:read") },
     { href: "/settings/privacy", title: "Privacy & data", desc: "Data requests, erasure, retention, breach steps", show: can(user.role, "data:export") },
     { href: "/settings/audit", title: "Audit log", desc: "Who viewed or changed patient records", show: can(user.role, "audit:read") },
