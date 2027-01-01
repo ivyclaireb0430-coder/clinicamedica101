@@ -11,6 +11,7 @@ export default async function SettingsPage() {
   const sections = [
     { href: "/card", title: "Business card & flyer", desc: "Card ni Doc at trifold flyer (Taglish, English), para sa clinic lang: tingnan, i-download, i-print", show: true },
     { href: "/followups", title: "Follow-up", desc: "Due follow-ups, missed sessions, recall list, feedback", show: can(user.role, "booking:read") },
+    { href: "/inventory", title: "Inventory", desc: "Gamot, supplies at products: stock, low-stock at expiry alerts, deliveries", show: can(user.role, "inventory:read") },
     { href: "/billing", title: "Billing", desc: "Daily collections, receivables, monthly report", show: can(user.role, "billing:read") },
     { href: "/accounting", title: "Accounting", desc: "Profit and loss, gastos, VAT at withholding, CSV para sa accountant", show: can(user.role, "accounting:read") },
     { href: "/settings/exports", title: "Reports & exports", desc: "Monday summary email, CSV downloads", show: can(user.role, "reports:read") },

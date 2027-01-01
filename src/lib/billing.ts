@@ -15,6 +15,7 @@ export const CHARGE_CATEGORIES = [
   { key: "CONSULTATION", label: "Consultation" },
   { key: "SESSION", label: "Treatment session" },
   { key: "PACKAGE", label: "Package" },
+  { key: "PRODUCT", label: "Product / medicine" }, // sold from inventory (Inventory → Sell, or the patient's Billing tab)
   { key: "OTHER", label: "Other" },
 ] as const;
 export const CHARGE_CATEGORY_KEYS = CHARGE_CATEGORIES.map((c) => c.key) as [string, ...string[]];

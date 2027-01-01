@@ -28,6 +28,9 @@ export type Permission =
   | "data:export" // download lists with personal data as CSV
   | "consult:review" // online konsulta: read chats, approve replies and write e-reseta
   | "consult:train" // teach the doctor's AI assistant ("Turuan si Doc AI")
+  | "inventory:read" // see stock on hand, low-stock and expiring lists
+  | "inventory:write" // record supplies used, products sold, items expired or damaged
+  | "inventory:manage" // add/edit items, receive deliveries (costs, suppliers), stock count adjustments, void entries
   | "chart:add" // add a patient and upload files to the patient chart (Owner, Dec 21 2026: staff too). Seeing the chart needs clinical:read.
   | "accounting:read" // profit and loss, expenses, VAT and withholding summaries
   | "accounting:write" // record an expense
@@ -38,21 +41,22 @@ const MATRIX: Record<Role, Permission[]> = {
     "leads:read", "leads:write", "lead_concern:read", "clinical:read", "clinical:write",
     "booking:read", "booking:write", "scripts:write", "settings:manage", "users:manage", "audit:read",
     "billing:read", "billing:write", "billing:void", "reports:read", "feedback:read", "data:export",
-    "consult:review", "consult:train", "chart:add",
+    "consult:review", "consult:train", "chart:add", "inventory:read", "inventory:write", "inventory:manage",
     "accounting:read", "accounting:write", "accounting:manage",
   ],
   DOCTOR: [
     "leads:read", "leads:write", "lead_concern:read", "clinical:read", "clinical:write",
     "booking:read", "booking:write", "scripts:write",
     "billing:read", "billing:write", "reports:read", "feedback:read",
-    "consult:review", "consult:train", "chart:add",
+    "consult:review", "consult:train", "chart:add", "inventory:read", "inventory:write", "inventory:manage",
   ],
   // Front desk handles scheduling and inquiries but never sees health information. They can add a patient and upload
   // chart files (Owner, Dec 21 2026), but can't open the chart afterwards.
-  FRONT_DESK: ["leads:read", "leads:write", "booking:read", "booking:write", "billing:read", "billing:write", "chart:add"],
+  FRONT_DESK: ["leads:read", "leads:write", "booking:read", "booking:write", "billing:read", "billing:write", "chart:add",
+    "inventory:read", "inventory:write"], // inventory (Jan 1 2027): sells products and records supplies used; no costs or stock counts
   // Owner, Dec 22 2026: the nurse uploads patient charts. She finds the patient, adds a new one if needed, and uploads
   // SOAP / lab results / treatment files. No billing, inquiries editing, or reading the chart.
-  NURSE: ["leads:read", "booking:read", "chart:add"],
+  NURSE: ["leads:read", "booking:read", "chart:add", "inventory:read", "inventory:write"], // records supplies used
 };
 
 export function isRole(value: unknown): value is Role {

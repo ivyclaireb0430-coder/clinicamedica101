@@ -97,6 +97,8 @@ export async function voidCharge(chargeId: string, fd: FormData) {
   if (!reason) fail(c.patientId, "Give a reason for voiding");
   await db.charge.update({ where: { id: chargeId }, data: { voidedAt: new Date(), voidReason: reason } });
   if (c.packageId) await db.patientPackage.update({ where: { id: c.packageId }, data: { cancelledAt: new Date() } });
+  // A product sold from inventory goes back into stock when its charge is voided.
+  await db.stockMovement.updateMany({ where: { chargeId, voidedAt: null }, data: { voidedAt: new Date(), voidReason: `Charge voided: ${reason}` } });
   await audit({ userId: user.id, action: "VOID", entity: "Charge", entityId: chargeId });
   redirect(billingTab(c.patientId, "&saved=void"));
 }

@@ -207,7 +207,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
       {tab === "progress" && <ProgressTab patientId={id} canWrite={can(user.role, "clinical:write")} />}
       {tab === "followup" && <FollowUpTab patientId={id} canWrite={can(user.role, "booking:write")} />}
       {tab === "billing" && (
-        <BillingTab patientId={id} canWrite={can(user.role, "billing:write")} canVoid={can(user.role, "billing:void")} sp={sp} />
+        <BillingTab patientId={id} canWrite={can(user.role, "billing:write")} canVoid={can(user.role, "billing:void")} canSell={can(user.role, "inventory:write")} sp={sp} />
       )}
 
       {tab === "plans" && (
