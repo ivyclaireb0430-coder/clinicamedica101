@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/calendar", color: "amber", label: "Calendar", icon: "M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" },
   { href: "/followups", color: "teal", label: "Follow-up", phone: false, icon: "M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" },
   { href: "/billing", color: "orange", label: "Billing", phone: false, icon: "M3 7h18v10H3zM3 10h18M7 15h3" },
+  { href: "/accounting", color: "emerald", label: "Accounting", phone: false, icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { href: "/scripts", color: "indigo", label: "Scripts", phone: false, icon: "M8 10h8M8 14h5m-9 6l3-3h10a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" },
   { href: "/card", color: "sky", label: "Card & flyer", phone: false, icon: "M3 6h18v12H3zM7 10h4M7 14h6M15 10h2v4h-2z" },
   { href: "/settings", color: "slate", label: "More", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1.3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 00-2.2-1.3L14.3 3h-4l-.4 2.4a7.5 7.5 0 00-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.6l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 002.2 1.3l.4 2.4h4l.4-2.4a7.5 7.5 0 002.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z" },
@@ -40,11 +41,12 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-export function Nav({ userName, inboxCount, consultCount = null }: { userName: string; inboxCount: number | null; consultCount?: number | null }) {
+export function Nav({ userName, inboxCount, consultCount = null, accounting = false }: { userName: string; inboxCount: number | null; consultCount?: number | null; accounting?: boolean }) {
   const path = usePathname();
   // inboxCount null = no access to Messenger conversations (front desk).
   // consultCount null = no access to online konsulta (front desk).
-  const items = ITEMS.filter((i) => (i.href !== "/inbox" || inboxCount !== null) && (!["/consults", "/rx"].includes(i.href) || consultCount !== null));
+  // accounting = owner only (company finances).
+  const items = ITEMS.filter((i) => (i.href !== "/inbox" || inboxCount !== null) && (!["/consults", "/rx"].includes(i.href) || consultCount !== null) && (i.href !== "/accounting" || accounting));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <>

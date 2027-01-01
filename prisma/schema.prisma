@@ -786,3 +786,34 @@ model ConsultLesson {
   text      String
   createdAt DateTime @default(now())
 }
+
+// ─────────────────────────── Accounting ───────────────────────────
+// Stock purchases (medicines, supplies, products) live in Inventory (StockMovement) and are read, never copied, here.
+// Expense amounts are in centavos because supplier invoices show centavos and input VAT / withholding need them.
+
+/// A non-stock cost of running the clinic: rent, salaries, utilities, professional fees, ads and the like.
+model Expense {
+  id             String    @id @default(cuid())
+  date           String // "YYYY-MM-DD", the invoice or payment date
+  category       String // see EXPENSE_CATEGORIES in src/lib/accounting.ts
+  description    String
+  payee          String // supplier or person paid
+  payeeTin       String? // supplier TIN, for the input VAT list and BIR 2307
+  invoiceNo      String? // supplier's sales invoice / OR number
+  grossCentavos  Int // what the invoice says, VAT included
+  vatClass       String    @default("NONE") // VATABLE | EXEMPT | ZERO | NONE (no VAT invoice / non-VAT supplier)
+  inputVatCentavos Int     @default(0) // VAT shown on a VAT invoice; only when vatClass = VATABLE
+  ewtCentavos    Int       @default(0) // expanded withholding tax the clinic kept and remits (BIR 1601-EQ / 2307)
+  ewtRate        Int? // withholding rate in percent, e.g. 5 for rent, 10 or 15 for professional fees
+  method         String // CASH | GCASH | MAYA | BANK | CHEQUE | CARD
+  reference      String?
+  notes          String?
+  voidedAt       DateTime?
+  voidReason     String?
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([date])
+  @@index([category, date])
+}

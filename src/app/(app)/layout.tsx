@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (user.role === "OWNER" && !user.totpEnabled) redirect("/setup-2fa");
   return (
     <div className="app-shell min-h-screen">
-      <Nav userName={user.name} inboxCount={can(user.role, "lead_concern:read") ? await db.conversation.count({ where: { needsDoctor: true } }) : null}
+      <Nav userName={user.name} accounting={can(user.role, "accounting:read")} inboxCount={can(user.role, "lead_concern:read") ? await db.conversation.count({ where: { needsDoctor: true } }) : null}
         consultCount={can(user.role, "consult:review") ? await db.consultSession.count({ where: { OR: [await reviewWhere(), { status: "EMERGENCY", closedAt: null }, FOLLOW_UP_WHERE] } }) : null}
       />
       {/* Phone top bar with the clinic logo (desktop shows it in the sidebar). */}
