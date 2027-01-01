@@ -8,7 +8,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/PrintButton";
 import {
   EXPENSE_CATEGORIES, EXPENSE_METHODS, SALES_GROUPS, SALES_VAT_CLASSES, VAT_CLASSES,
-  expenseCategoryLabel, expenseCost, expenseMethodLabel, expensesIn, formatCentavos, monthlyTrend, periodFor, profitAndLoss,
+  MCIT_RATE, RCIT_RATE, expenseCategoryLabel, expenseCost, expenseFunction, expenseMethodLabel, expensesIn, formatCentavos, monthlyTrend, periodFor, profitAndLoss, propertyAndEquipment,
   quarterOf, quarterRange, salesGroupLabel, salesVatClasses, shiftPeriod, vatClassLabel, withholdingByPayee, type Period,
 } from "@/lib/accounting";
 import { addExpense, saveSalesVat, voidExpense } from "./actions";
@@ -82,16 +82,17 @@ function PeriodPicker({ p }: { p: Period }) {
 }
 
 async function Summary({ period }: { period: Period }) {
-  const pl = await profitAndLoss(period.start, period.end);
+  const [pl, ppe] = await Promise.all([profitAndLoss(period.start, period.end), propertyAndEquipment(period.end)]);
   const unset = pl.sales.unsetGroups;
+  const H = ({ children }: { children: React.ReactNode }) => <tr><td colSpan={2} className="pt-3 text-xs font-semibold uppercase text-slate-500">{children}</td></tr>;
   return (
     <div className="space-y-4">
       <PeriodPicker p={period} />
-      <p className="muted hidden print:block">Clinica Medica 101 Inc. · Profit and loss · {period.label} ({period.start} to {period.end})</p>
+      <p className="muted hidden print:block">Clinica Medica 101 Inc. · Statement of income · {period.label} ({period.start} to {period.end})</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Net sales (bawas VAT)" value={pl.sales.net} />
-        <Tile label="Gastos + stock purchases" value={pl.operatingExpenses + pl.purchases.total} />
-        <Tile label="Net income (bago income tax)" value={pl.netIncome} tone={pl.netIncome < 0 ? "red" : "green"} />
+        <Tile label="Revenue (bawas VAT)" value={pl.sales.net} />
+        <Tile label="Gross profit" value={pl.grossProfit} tone={pl.grossProfit < 0 ? "red" : undefined} />
+        <Tile label="Profit (loss) bago income tax" value={pl.profitBeforeTax} tone={pl.profitBeforeTax < 0 ? "red" : "green"} />
         <Tile label="Cash na pumasok" value={pl.cash.collected} />
       </div>
       {unset.length > 0 && (
@@ -102,33 +103,40 @@ async function Summary({ period }: { period: Period }) {
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card text-sm">
-          <h2 className="mb-2">Profit and loss</h2>
+          <h2 className="mb-2">Statement of income</h2>
           <table className="w-full">
             <tbody>
-              <tr><td colSpan={2} className="pt-1 text-xs font-semibold uppercase text-slate-500">Sales</td></tr>
+              <H>Revenue (sales and service income)</H>
               {pl.sales.rows.map((r) => (
                 <Row key={r.group} indent label={<>{salesGroupLabel(r.group)} <span className="muted text-xs">billed {formatCentavos(r.billed)}</span></>} value={r.net} />
               ))}
               {pl.sales.rows.length === 0 && <Row indent muted label="Walang sales" value={0} />}
-              <Row strong label="Net sales" value={pl.sales.net} />
-              <tr><td colSpan={2} className="pt-3 text-xs font-semibold uppercase text-slate-500">Stock purchases (mula sa Inventory)</td></tr>
-              {pl.purchases.connected ? (
-                Object.entries(pl.purchases.byKind).map(([k, v]) => <Row key={k} indent minus label={k.charAt(0) + k.slice(1).toLowerCase()} value={v} />)
-              ) : (
-                <tr><td colSpan={2} className="muted py-1 pl-4 text-xs">Lalabas dito kapag nasa app na ang Inventory.</td></tr>
-              )}
-              <tr><td colSpan={2} className="pt-3 text-xs font-semibold uppercase text-slate-500">Operating expenses (bawas input VAT)</td></tr>
-              {EXPENSE_CATEGORIES.filter((c) => pl.expenseByCategory[c.key]).map((c) => (
-                <Row key={c.key} indent minus label={c.label} value={pl.expenseByCategory[c.key]} />
+              <Row strong label="Revenue" value={pl.sales.net} />
+              <H>Cost of sales and service</H>
+              <Row indent label="Beginning inventory" value={pl.inventory.begin} />
+              <Row indent label="Add: Purchases (mula sa Inventory)" value={pl.inventory.purchases} />
+              <Row indent label="Less: Ending inventory (FIFO)" value={pl.inventory.end} minus />
+              <Row indent label="Cost of sales" value={pl.costOfSales} />
+              {EXPENSE_CATEGORIES.filter((c) => pl.costOfServiceByCategory[c.key]).map((c) => (
+                <Row key={c.key} indent label={c.label.replace(" (cost of service)", "")} value={pl.costOfServiceByCategory[c.key]} />
               ))}
-              {pl.expenseCount === 0 && <Row indent muted label="Walang naitalang gastos" value={0} />}
-              <Row strong minus label="Total expenses" value={pl.operatingExpenses + pl.purchases.total} />
-              <Row strong label="Net income bago income tax" value={pl.netIncome} />
+              <Row indent label="Cost of service" value={pl.costOfService} />
+              <Row strong minus label="Total cost of sales and service" value={pl.costOfSales + pl.costOfService} />
+              <Row strong label="Gross profit" value={pl.grossProfit} />
+              <H>Administrative expenses (bawas input VAT)</H>
+              {[...EXPENSE_CATEGORIES.map((c) => c.key as string), "DEPRECIATION"].filter((k) => pl.adminByCategory[k]).map((k) => (
+                <Row key={k} indent label={expenseCategoryLabel(k)} value={pl.adminByCategory[k]} />
+              ))}
+              {pl.adminExpenses === 0 && <Row indent muted label="Walang naitalang gastos" value={0} />}
+              <Row strong minus label="Total administrative expenses" value={pl.adminExpenses} />
+              <Row strong label="Profit (loss) before tax" value={pl.profitBeforeTax} />
+              <Row minus label={<>Income tax (estimate, {pl.incomeTax.basis === "MCIT" ? `MCIT ${MCIT_RATE}% ng gross profit` : `RCIT ${RCIT_RATE}%`})</>} value={pl.incomeTax.tax} />
+              <Row strong label="Net income (loss)" value={pl.netIncome} />
             </tbody>
           </table>
           <p className="muted mt-2 text-xs">
-            Batay ang sales sa Billing (charges) at sa kumpirmadong online konsulta na walang patient record. Stock purchases ang binili sa
-            period, hindi pa ang nagamit. Working numbers ito para sa clinic at accountant, hindi BIR return.
+            Ayon sa accounting policies ng audited FS: accrual, revenue bawas VAT, inventory sa FIFO, equipment na 5 taon ang depreciation,
+            at income tax na mas mataas sa RCIT {RCIT_RATE}% o MCIT {MCIT_RATE}%. Working numbers ito para sa clinic at accountant, hindi ang audited FS o BIR return.
           </p>
         </section>
         <div className="space-y-4">
@@ -142,7 +150,7 @@ async function Summary({ period }: { period: Period }) {
                 <Row label="Withholding na kinaltas sa suppliers (ire-remit)" value={pl.ewtWithheld} />
               </tbody>
             </table>
-            {!pl.purchases.connected && <p className="muted mt-2 text-xs">Wala pa rito ang input VAT ng stock purchases.</p>}
+            <p className="muted mt-2 text-xs">Wala pa rito ang input VAT ng stock purchases sa Inventory.</p>
           </section>
           <section className="card text-sm">
             <h2 className="mb-2">Cash</h2>
@@ -151,11 +159,29 @@ async function Summary({ period }: { period: Period }) {
                 {PAYMENT_METHODS.map((m) => <Row key={m.key} indent label={`Natanggap: ${m.label}`} value={pl.cash.collectedByMethod[m.key] ?? 0} />)}
                 {pl.konsultaWithoutRecord > 0 && <Row indent label="Online konsulta GCash (walang patient record)" value={pl.konsultaWithoutRecord} />}
                 <Row strong label="Total na pumasok" value={pl.cash.collected} />
-                <Row minus label="Binayad sa gastos at stock (bawas withholding)" value={pl.cash.paidOut} />
+                <Row minus label="Binayad sa gastos, equipment at stock (bawas withholding)" value={pl.cash.paidOut} />
                 <Row strong label="Net cash" value={pl.cash.net} />
+                {pl.cash.paidByStockholders > 0 && <Row muted label="Binayaran ng stockholders (advances, hindi galing sa clinic)" value={pl.cash.paidByStockholders} />}
               </tbody>
             </table>
           </section>
+          {ppe.length > 0 && (
+            <section className="card text-sm">
+              <h2 className="mb-2">Property and equipment <span className="muted font-normal">(hanggang {period.end})</span></h2>
+              <table className="w-full">
+                <thead className="text-left text-slate-500"><tr><th className="py-1">Item</th><th className="text-right">Cost</th><th className="text-right">Carrying</th></tr></thead>
+                <tbody>
+                  {ppe.map((a) => (
+                    <tr key={a.id} className="border-t border-slate-100">
+                      <td className="py-1 pr-2">{a.description}<div className="muted text-xs">{a.date}</div></td>
+                      <td className="text-right tabular-nums">{formatCentavos(a.cost)}</td>
+                      <td className="text-right tabular-nums">{formatCentavos(a.carrying)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </div>
       </div>
     </div>
@@ -204,7 +230,11 @@ async function Expenses({ month, today, canWrite, canVoid }: { month: string; to
               <label className="label" htmlFor="category">Category</label>
               <select id="category" className="input" name="category" required defaultValue="">
                 <option value="" disabled>Pumili…</option>
-                {EXPENSE_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                {([["COST_OF_SERVICE", "Cost of service"], ["ADMIN", "Administrative expenses"], ["CAPITAL", "Property and equipment"], ["NONE", "Hindi gastos"]] as const).map(([fn, label]) => (
+                  <optgroup key={fn} label={label}>
+                    {EXPENSE_CATEGORIES.filter((c) => c.fn === fn).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </div>
             <div><label className="label" htmlFor="description">Para saan</label><input id="description" className="input" name="description" maxLength={160} placeholder="hal. Renta ng Unit 1101, Enero" required /></div>
@@ -263,7 +293,7 @@ async function Expenses({ month, today, canWrite, canVoid }: { month: string; to
               {rows.map((e) => (
                 <tr key={e.id} className={`border-t border-slate-100 align-top ${e.voidedAt ? "text-slate-400 line-through" : ""}`}>
                   <td className="py-1 pr-2 whitespace-nowrap">{e.date}</td>
-                  <td className="pr-2">{expenseCategoryLabel(e.category).split(" (")[0]}</td>
+                  <td className="pr-2">{expenseCategoryLabel(e.category).split(" (")[0].split(":")[0]}{expenseFunction(e.category) === "CAPITAL" && <div className="muted text-xs">Equipment, may depreciation</div>}</td>
                   <td className="pr-2">
                     {e.description}
                     <div className="muted text-xs">{[e.payee, e.payeeTin && `TIN ${e.payeeTin}`, e.invoiceNo && `Inv ${e.invoiceNo}`, expenseMethodLabel(e.method), e.reference].filter(Boolean).join(" · ")}</div>
@@ -327,7 +357,7 @@ async function Tax({ quarter, canManage }: { quarter: string; canManage: boolean
           </table>
           <p className="muted mt-2 text-xs">
             Estimate mula sa Billing at sa naitalang gastos. Ang accountant pa rin ang magtutugma sa mga sales invoice at sa 2550Q.
-            {!pl.purchases.connected && " Wala pa rito ang input VAT ng stock purchases (Inventory)."}
+            {" Wala pa rito ang input VAT ng stock purchases (Inventory)."}
           </p>
         </section>
         <section className="card text-sm">
@@ -389,6 +419,14 @@ async function Tax({ quarter, canManage }: { quarter: string; canManage: boolean
 async function Year({ year }: { year: string }) {
   const months = await monthlyTrend(year);
   const sum = (f: (m: (typeof months)[number]) => number) => months.reduce((s, m) => s + f(m), 0);
+  const cols: { label: string; f: (m: (typeof months)[number]) => number }[] = [
+    { label: "Revenue", f: (m) => m.revenue },
+    { label: "Cost of sales at service", f: (m) => m.costOfSalesAndService },
+    { label: "Gross profit", f: (m) => m.grossProfit },
+    { label: "Admin expenses", f: (m) => m.admin },
+    { label: "Profit bago tax", f: (m) => m.profitBeforeTax },
+    { label: "Cash na pumasok", f: (m) => m.collected },
+  ];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -400,29 +438,22 @@ async function Year({ year }: { year: string }) {
       <section className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-slate-500">
-            <tr><th className="py-1">Buwan</th><th className="text-right">Net sales</th><th className="text-right">Stock purchases</th><th className="text-right">Gastos</th><th className="text-right">Net income</th><th className="text-right">Cash na pumasok</th></tr>
+            <tr><th className="py-1">Buwan</th>{cols.map((c) => <th key={c.label} className="text-right">{c.label}</th>)}</tr>
           </thead>
           <tbody>
             {months.map((m) => (
               <tr key={m.month} className="border-t border-slate-100">
                 <td className="py-1 pr-2"><Link className="text-brand-700 hover:underline" href={`/accounting?tab=summary&period=month&key=${m.month}`}>{monthLabel(m.month)}</Link></td>
-                <td className="text-right tabular-nums">{formatCentavos(m.netSales)}</td>
-                <td className="text-right tabular-nums">{formatCentavos(m.purchases)}</td>
-                <td className="text-right tabular-nums">{formatCentavos(m.expenses)}</td>
-                <td className={`text-right tabular-nums ${m.netIncome < 0 ? "text-red-700" : ""}`}>{formatCentavos(m.netIncome)}</td>
-                <td className="text-right tabular-nums">{formatCentavos(m.collected)}</td>
+                {cols.map((c) => <td key={c.label} className={`text-right tabular-nums ${c.f(m) < 0 ? "text-red-700" : ""}`}>{formatCentavos(c.f(m))}</td>)}
               </tr>
             ))}
             <tr className="border-t-2 border-slate-300 font-semibold">
               <td className="py-1">Total</td>
-              <td className="text-right tabular-nums">{formatCentavos(sum((m) => m.netSales))}</td>
-              <td className="text-right tabular-nums">{formatCentavos(sum((m) => m.purchases))}</td>
-              <td className="text-right tabular-nums">{formatCentavos(sum((m) => m.expenses))}</td>
-              <td className="text-right tabular-nums">{formatCentavos(sum((m) => m.netIncome))}</td>
-              <td className="text-right tabular-nums">{formatCentavos(sum((m) => m.collected))}</td>
+              {cols.map((c) => <td key={c.label} className="text-right tabular-nums">{formatCentavos(sum(c.f))}</td>)}
             </tr>
           </tbody>
         </table>
+        <p className="muted mt-2 text-xs">Ang income tax ay kinukuwenta sa buong taon; tingnan ang Profit and loss → Taon.</p>
       </section>
     </div>
   );

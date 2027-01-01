@@ -152,20 +152,29 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
       const t = to ?? stamp;
       const pl = await profitAndLoss(f, t);
       const rows: (string | number | null)[][] = [
-        ...pl.sales.rows.map((r) => ["Sales", salesGroupLabel(r.group), r.vatClass, centavosPlain(r.billed), centavosPlain(r.vat), centavosPlain(r.net)]),
-        ["Sales", "Net sales", "", centavosPlain(pl.sales.billed), centavosPlain(pl.sales.outputVat), centavosPlain(pl.sales.net)],
-        ...Object.entries(pl.purchases.byKind).map(([k, v]) => ["Stock purchases", k, "", "", "", centavosPlain(v)]),
-        ...EXPENSE_CATEGORIES.filter((c) => pl.expenseByCategory[c.key]).map((c) => ["Operating expenses", c.label, "", "", "", centavosPlain(pl.expenseByCategory[c.key])]),
-        ["Operating expenses", "Total (incl. stock purchases)", "", "", "", centavosPlain(pl.operatingExpenses + pl.purchases.total)],
-        ["Result", "Net income before income tax", "", "", "", centavosPlain(pl.netIncome)],
+        ...pl.sales.rows.map((r) => ["Revenue", salesGroupLabel(r.group), r.vatClass, centavosPlain(r.billed), centavosPlain(r.vat), centavosPlain(r.net)]),
+        ["Revenue", "Revenue (net of VAT)", "", centavosPlain(pl.sales.billed), centavosPlain(pl.sales.outputVat), centavosPlain(pl.sales.net)],
+        ["Cost of sales", "Beginning inventory", "", "", "", centavosPlain(pl.inventory.begin)],
+        ["Cost of sales", "Purchases", "", "", "", centavosPlain(pl.inventory.purchases)],
+        ["Cost of sales", "Ending inventory (FIFO)", "", "", "", centavosPlain(pl.inventory.end)],
+        ["Cost of sales", "Cost of sales", "", "", "", centavosPlain(pl.costOfSales)],
+        ...EXPENSE_CATEGORIES.filter((c) => pl.costOfServiceByCategory[c.key]).map((c) => ["Cost of service", c.label, "", "", "", centavosPlain(pl.costOfServiceByCategory[c.key])]),
+        ["Cost of service", "Cost of service", "", "", "", centavosPlain(pl.costOfService)],
+        ["Result", "Gross profit", "", "", "", centavosPlain(pl.grossProfit)],
+        ...[...EXPENSE_CATEGORIES.map((c) => c.key as string), "DEPRECIATION"].filter((k) => pl.adminByCategory[k]).map((k) => ["Administrative expenses", expenseCategoryLabel(k), "", "", "", centavosPlain(pl.adminByCategory[k])]),
+        ["Administrative expenses", "Total", "", "", "", centavosPlain(pl.adminExpenses)],
+        ["Result", "Profit (loss) before tax", "", "", "", centavosPlain(pl.profitBeforeTax)],
+        ["Income tax", `Estimate (${pl.incomeTax.basis}); RCIT ${centavosPlain(pl.incomeTax.rcit)}, MCIT ${centavosPlain(pl.incomeTax.mcit)}`, "", "", "", centavosPlain(pl.incomeTax.tax)],
+        ["Result", "Net income (loss)", "", "", "", centavosPlain(pl.netIncome)],
+        ["Property and equipment", "Bought in period (capitalized)", "", "", "", centavosPlain(pl.capitalBought)],
         ["VAT", "Output VAT", "", "", "", centavosPlain(pl.vat.output)],
         ["VAT", "Input VAT (expenses)", "", "", "", centavosPlain(pl.vat.input)],
         ["VAT", "VAT payable (estimate)", "", "", "", centavosPlain(pl.vat.payable)],
         ["Withholding", "EWT withheld from suppliers", "", "", "", centavosPlain(pl.ewtWithheld)],
         ["Cash", "Collected", "", "", "", centavosPlain(pl.cash.collected)],
-        ["Cash", "Paid out", "", "", "", centavosPlain(pl.cash.paidOut)],
+        ["Cash", "Paid out by the clinic", "", "", "", centavosPlain(pl.cash.paidOut)],
+        ["Cash", "Paid by stockholders (advances)", "", "", "", centavosPlain(pl.cash.paidByStockholders)],
       ];
-      if (!pl.purchases.connected) rows.push(["Note", "Stock purchases not yet connected (Inventory)", "", "", "", ""]);
       csv = toCsv([`Section (${f} to ${t})`, "Line", "VAT treatment", "Billed PHP", "VAT PHP", "Amount PHP"], rows);
       name = `profit-and-loss-${f}-to-${t}.csv`;
       break;

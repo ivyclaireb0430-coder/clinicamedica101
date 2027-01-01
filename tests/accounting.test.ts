@@ -55,14 +55,14 @@ describe("sales VAT per fee group", () => {
     expect(c.ONLINE_KONSULTA).toBe("INCLUSIVE");
     expect(c.CONSULTATION).toBe("INCLUSIVE");
     expect(c.SENIOR_PWD).toBe("EXEMPT");
-    expect(c.SESSION).toBe("UNSET");
+    expect(c.SESSION).toBe("INCLUSIVE");
     expect(readSalesVat('{"CONSULTATION":"EXCLUSIVE","PRODUCT":"EXEMPT"}')).toMatchObject({ CONSULTATION: "EXCLUSIVE", PRODUCT: "EXEMPT" });
     expect(readSalesVat("not json").CONSULTATION).toBe("INCLUSIVE");
   });
   it("splits inclusive, adds exclusive, skips exempt, flags unset", () => {
     const r = splitSalesVat(
       [{ group: "ONLINE_KONSULTA", billedPhp: 1120 }, { group: "CONSULTATION", billedPhp: 1000 }, { group: "SENIOR_PWD", billedPhp: 800 }, { group: "SESSION", billedPhp: 5000 }],
-      { ...readSalesVat(null), CONSULTATION: "EXCLUSIVE" },
+      { ...readSalesVat(null), CONSULTATION: "EXCLUSIVE", SESSION: "UNSET" },
     );
     expect(r.rows.map((x) => [x.group, x.vat, x.net])).toEqual([
       ["ONLINE_KONSULTA", 12000, 100000],
@@ -102,5 +102,44 @@ describe("who sees accounting", () => {
     expect(can("OWNER", "accounting:read")).toBe(true);
     expect(can("OWNER", "accounting:manage")).toBe(true);
     for (const r of ["DOCTOR", "FRONT_DESK", "NURSE"]) expect(can(r, "accounting:read")).toBe(false);
+  });
+});
+
+import { carryingAmount, depreciationIn, expenseFunction, incomeTaxEstimate } from "@/lib/accounting";
+import { fifoValue } from "@/lib/accounting-cogs";
+
+describe("accounting policies", () => {
+  it("depreciates equipment straight-line over 5 years from the month bought", () => {
+    const cost = 6000000; // ₱60,000
+    expect(depreciationIn(cost, "2027-01-15", "2027-01-01", "2027-01-31")).toBe(100000); // ₱1,000 a month
+    expect(depreciationIn(cost, "2027-01-15", "2027-01-01", "2027-12-31")).toBe(1200000);
+    expect(depreciationIn(cost, "2027-01-15", "2026-12-01", "2026-12-31")).toBe(0);
+    expect(depreciationIn(cost, "2027-01-15", "2031-12-01", "2032-06-30")).toBe(100000); // last month, then nothing
+    expect(carryingAmount(cost, "2027-01-15", "2031-12-31")).toBe(0);
+    expect(carryingAmount(cost, "2027-01-15", "2027-06-30")).toBe(cost - 600000);
+  });
+  it("sorts categories into cost of service, admin, equipment and non-expenses", () => {
+    expect(expenseFunction("MEDICAL_FEES")).toBe("COST_OF_SERVICE");
+    expect(expenseFunction("ASSOCIATION_DUES")).toBe("ADMIN");
+    expect(expenseFunction("EQUIPMENT")).toBe("CAPITAL");
+    expect(expenseFunction("BIR_REMITTANCE")).toBe("NONE");
+  });
+  it("takes the higher of 20% RCIT and 2% MCIT on gross profit", () => {
+    expect(incomeTaxEstimate(-10000000, 50000000)).toMatchObject({ tax: 1000000, basis: "MCIT" }); // loss year: MCIT
+    expect(incomeTaxEstimate(50000000, 100000000)).toMatchObject({ tax: 10000000, basis: "RCIT" });
+  });
+  it("does not count stockholder-paid bills as clinic cash out", () => {
+    expect(expensePaidOut({ grossCentavos: 10000, inputVatCentavos: 0, ewtCentavos: 0, vatClass: "NONE", method: "STOCKHOLDER" })).toBe(0);
+  });
+  it("values stock at FIFO cost", () => {
+    const at = (d: string) => new Date(`${d}T00:00:00Z`);
+    const m = [
+      { type: "PURCHASE", qty: 10, date: "2027-01-02", unitCostPhp: 10, totalCostPhp: 100, createdAt: at("2027-01-02") },
+      { type: "PURCHASE", qty: 10, date: "2027-01-10", unitCostPhp: 12, totalCostPhp: 125, createdAt: at("2027-01-10") }, // ₱12.50 each
+      { type: "USE", qty: -15, date: "2027-01-20", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-20") },
+    ];
+    expect(fifoValue(m, 12, "2027-01-15")).toBe(22500); // all 20 on hand
+    expect(fifoValue(m, 12, "2027-01-31")).toBe(6250); // 5 left from the ₱12.50 lot
+    expect(fifoValue([{ type: "ADJUST", qty: 4, date: "2027-01-01", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-01") }], 30, "2027-01-31")).toBe(12000);
   });
 });

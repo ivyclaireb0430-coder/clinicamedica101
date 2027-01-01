@@ -2,30 +2,57 @@ import { db } from "./db";
 import { addDays, manilaToUtc } from "./time";
 import { CHARGE_CATEGORIES, monthRange, sumBy } from "./billing";
 import { inventoryPurchases } from "./accounting-inventory";
+import { inventoryValueAt } from "./accounting-cogs";
 
 // Clinica Medica 101 Inc. is a VAT-registered domestic corporation (BIR COR, RDO 049).
-// Patient fees are VAT inclusive (Owner, Jan 1 2027: "Yung singil sa konsulta vat inclusive na yun").
-// Which fee categories carry VAT is a setting (see VAT_CLASS_DEFAULTS), because it is not settled for every service yet.
-// These reports are working numbers for the clinic and its accountant, not BIR returns.
+// The books follow the clinic's audited financial statements (PFRS for Small Entities, Dec 31 year end):
+// - accrual basis, historical cost, revenue shown net of VAT and discounts
+// - income statement by function: revenue, cost of sales and service, gross profit, administrative expenses,
+//   profit before tax, income tax (the higher of regular corporate income tax and MCIT)
+// - inventories at FIFO cost; cost of sales = beginning inventory + purchases - ending inventory
+// - property and equipment at cost, straight-line depreciation (computer and office equipment: 5 years)
+// - input VAT is an asset (other current assets), not an expense
+// - advances from stockholders are a liability, not income
+// These reports are working numbers for the clinic and its accountant, not the audited statements or BIR returns.
+
+/** Where an expense goes in the income statement. CAPITAL = property and equipment (depreciated); NONE = not an expense. */
+export type ExpenseFunction = "COST_OF_SERVICE" | "ADMIN" | "CAPITAL" | "NONE";
 
 export const EXPENSE_CATEGORIES = [
-  { key: "RENT", label: "Renta (rent)", ewt: 5 },
-  { key: "SALARIES", label: "Sweldo at benefits (salaries, SSS, PhilHealth, Pag-IBIG)", ewt: null },
-  { key: "PROFESSIONAL_FEES", label: "Professional fees (doctors, accountant, lawyer)", ewt: 10 },
-  { key: "UTILITIES", label: "Kuryente at tubig (utilities)", ewt: null },
-  { key: "COMMUNICATION", label: "Internet at phone", ewt: null },
-  { key: "MARKETING", label: "Marketing at ads (Facebook ads, printing)", ewt: null },
-  { key: "OFFICE_SUPPLIES", label: "Office supplies (hindi stock ng clinic)", ewt: null },
-  { key: "REPAIRS", label: "Repairs at maintenance", ewt: null },
-  { key: "EQUIPMENT", label: "Equipment at gamit", ewt: null },
-  { key: "TAXES_LICENSES", label: "Taxes, permits at licenses", ewt: null },
-  { key: "TRANSPORT", label: "Transportation at delivery", ewt: null },
-  { key: "BANK_FEES", label: "Bank at GCash fees", ewt: null },
-  { key: "SOFTWARE", label: "Software at subscriptions", ewt: null },
-  { key: "OTHER", label: "Iba pa (other)", ewt: null },
-] as const;
+  // Cost of service
+  { key: "MEDICAL_FEES", label: "Doctor at medical staff fees (cost of service)", fn: "COST_OF_SERVICE", ewt: 10 },
+  { key: "MEDICAL_SUPPLIES", label: "Medical supplies at lab na hindi stock (cost of service)", fn: "COST_OF_SERVICE", ewt: null },
+  { key: "OTHER_COST_OF_SERVICE", label: "Iba pang cost of service", fn: "COST_OF_SERVICE", ewt: null },
+  // Administrative expenses (same lines as the audited statements, Note 14)
+  { key: "SALARIES", label: "Salaries and wages", fn: "ADMIN", ewt: null },
+  { key: "GOVT_CONTRIBUTIONS", label: "SSS, PhilHealth at HDMF (Pag-IBIG) contribution", fn: "ADMIN", ewt: null },
+  { key: "ASSOCIATION_DUES", label: "Association dues", fn: "ADMIN", ewt: null },
+  { key: "UTILITIES", label: "Light and water (kuryente at tubig)", fn: "ADMIN", ewt: null },
+  { key: "TAXES_LICENSES", label: "Taxes and licenses (mayor's permit, real property tax)", fn: "ADMIN", ewt: null },
+  { key: "PROFESSIONAL_FEES", label: "Professional fee (accountant, auditor, lawyer)", fn: "ADMIN", ewt: 10 },
+  { key: "COMMUNICATION", label: "Telephone at internet", fn: "ADMIN", ewt: null },
+  { key: "PARKING", label: "Parking dues", fn: "ADMIN", ewt: null },
+  { key: "INSURANCE", label: "Insurance", fn: "ADMIN", ewt: null },
+  { key: "MARKETING", label: "Marketing at ads (Facebook ads, printing)", fn: "ADMIN", ewt: null },
+  { key: "OFFICE_SUPPLIES", label: "Office supplies", fn: "ADMIN", ewt: null },
+  { key: "REPAIRS", label: "Repairs at maintenance", fn: "ADMIN", ewt: 2 },
+  { key: "RENT", label: "Renta (rent)", fn: "ADMIN", ewt: 5 },
+  { key: "TRANSPORT", label: "Transportation at delivery", fn: "ADMIN", ewt: null },
+  { key: "BANK_FEES", label: "Bank at GCash fees", fn: "ADMIN", ewt: null },
+  { key: "SOFTWARE", label: "Software at subscriptions", fn: "ADMIN", ewt: null },
+  { key: "OTHER", label: "Iba pang administrative expense", fn: "ADMIN", ewt: null },
+  // Property and equipment: not an expense when bought; depreciated monthly
+  { key: "EQUIPMENT", label: "Computer at office equipment (5 taon na depreciation)", fn: "CAPITAL", ewt: null },
+  { key: "FURNITURE", label: "Furniture at fixtures (5 taon na depreciation)", fn: "CAPITAL", ewt: null },
+  // Cash out that is not an expense
+  { key: "BIR_REMITTANCE", label: "Bayad sa BIR (VAT, withholding, income tax): hindi gastos", fn: "NONE", ewt: null },
+] as const satisfies readonly { key: string; label: string; fn: ExpenseFunction; ewt: number | null }[];
 export const EXPENSE_CATEGORY_KEYS = EXPENSE_CATEGORIES.map((c) => c.key) as [string, ...string[]];
-export const expenseCategoryLabel = (k: string) => EXPENSE_CATEGORIES.find((c) => c.key === k)?.label ?? k;
+export const expenseCategoryLabel = (k: string) => (k === "DEPRECIATION" ? "Depreciation" : EXPENSE_CATEGORIES.find((c) => c.key === k)?.label ?? k);
+export const expenseFunction = (k: string): ExpenseFunction => EXPENSE_CATEGORIES.find((c) => c.key === k)?.fn ?? "ADMIN";
+
+/** Computer and office equipment (audited statements, Note 2.7). Furniture uses the same until the accountant says otherwise. */
+export const USEFUL_LIFE_MONTHS = 60;
 
 export const EXPENSE_METHODS = [
   { key: "CASH", label: "Cash" },
@@ -34,9 +61,15 @@ export const EXPENSE_METHODS = [
   { key: "BANK", label: "Bank transfer" },
   { key: "CHEQUE", label: "Cheque" },
   { key: "CARD", label: "Card" },
+  // The clinic's books carry these as "Advances from stockholders" (a liability), so no clinic cash went out.
+  { key: "STOCKHOLDER", label: "Binayaran ng stockholder (advance)" },
 ] as const;
 export const EXPENSE_METHOD_KEYS = EXPENSE_METHODS.map((m) => m.key) as [string, ...string[]];
 export const expenseMethodLabel = (k: string) => EXPENSE_METHODS.find((m) => m.key === k)?.label ?? k;
+
+/** Regular corporate income tax for a small corporation (net taxable income ≤ ₱5M, assets ≤ ₱100M): 20%. MCIT: 2% of gross income. */
+export const RCIT_RATE = 20;
+export const MCIT_RATE = 2;
 
 export const VAT_CLASSES = [
   { key: "VATABLE", label: "May VAT (VAT invoice)" },
@@ -73,8 +106,12 @@ export const salesGroupLabel = (k: string) => SALES_GROUPS.find((g) => g.key ===
 
 // Owner, Jan 1 2027: online konsulta ₱1,000 and ₱500 are VAT inclusive. A regular face to face patient pays ₱1,000
 // ("kapag non senior 1k ang binabayaran"), so VAT is inside that ₱1,000 too. Senior and PWD pay ₱800 and are
-// VAT-exempt by law (RA 9994, RA 10754).
-export const VAT_CLASS_DEFAULTS: Record<string, SalesVatClass> = { ONLINE_KONSULTA: "INCLUSIVE", CONSULTATION: "INCLUSIVE", SENIOR_PWD: "EXEMPT" };
+// VAT-exempt by law (RA 9994, RA 10754). The 2025 audited statements (Note 20) declare output VAT of 12% on all
+// revenue, so the other fee groups default to VAT inclusive as well.
+export const VAT_CLASS_DEFAULTS: Record<string, SalesVatClass> = {
+  ONLINE_KONSULTA: "INCLUSIVE", CONSULTATION: "INCLUSIVE", SENIOR_PWD: "EXEMPT",
+  SESSION: "INCLUSIVE", PACKAGE: "INCLUSIVE", PRODUCT: "INCLUSIVE", OTHER: "INCLUSIVE",
+};
 export const VAT_SETTING_KEY = "accountingSalesVat";
 
 /** Which VAT group a charge falls in. Senior/PWD is read from the charge description ("Senior" or "PWD"). */
@@ -119,8 +156,36 @@ type ExpenseLike = { grossCentavos: number; inputVatCentavos: number; ewtCentavo
 
 /** Cost that goes to profit and loss: gross less input VAT, which the clinic claims against output VAT. */
 export const expenseCost = (e: ExpenseLike) => e.grossCentavos - (e.vatClass === "VATABLE" ? e.inputVatCentavos : 0);
-/** What actually left the clinic's cash: gross less the tax it withheld (and remits to BIR itself). */
-export const expensePaidOut = (e: ExpenseLike) => e.grossCentavos - e.ewtCentavos;
+/** What actually left the clinic's cash: gross less the tax it withheld (and remits to BIR itself). Zero when a stockholder paid. */
+export const expensePaidOut = (e: ExpenseLike & { method?: string }) => (e.method === "STOCKHOLDER" ? 0 : e.grossCentavos - e.ewtCentavos);
+
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+
+/**
+ * Straight-line depreciation of one asset within [start, end], by whole months, from the month it was bought
+ * (available for use), no residual value. Cents are spread so the full cost is reached in the last month.
+ */
+export function depreciationIn(cost: number, acquired: string, start: string, end: string, lifeMonths = USEFUL_LIFE_MONTHS): number {
+  const first = monthIndex(acquired);
+  const upTo = (m: number) => {
+    const n = Math.max(0, Math.min(lifeMonths, m - first + 1));
+    return Math.round((cost * n) / lifeMonths);
+  };
+  return upTo(monthIndex(end)) - upTo(monthIndex(start) - 1);
+}
+
+/** Cost still on the books at the end of a date (cost less depreciation to date). */
+export function carryingAmount(cost: number, acquired: string, asOf: string, lifeMonths = USEFUL_LIFE_MONTHS): number {
+  if (asOf < acquired) return 0;
+  return cost - depreciationIn(cost, acquired, acquired, asOf, lifeMonths);
+}
+
+/** Income tax estimate: 20% of profit before tax, or 2% MCIT of gross income, whichever is higher. */
+export function incomeTaxEstimate(profitBeforeTax: number, grossProfit: number) {
+  const rcit = Math.max(0, Math.round((profitBeforeTax * RCIT_RATE) / 100));
+  const mcit = Math.max(0, Math.round((grossProfit * MCIT_RATE) / 100));
+  return { rcit, mcit, tax: Math.max(rcit, mcit), basis: mcit > rcit ? ("MCIT" as const) : ("RCIT" as const) };
+}
 
 /** Checks for an expense entry. Returns an error message in Taglish, or null. */
 export function checkExpense(e: ExpenseLike & { ewtRate?: number | null }): string | null {
@@ -236,20 +301,24 @@ export function expensesIn(start: string, end: string) {
 }
 
 /**
- * Profit and loss for a period.
- * Sales side follows the billing (charges), like a sales invoice, plus confirmed online konsulta GCash payments that
- * have no patient record (those never become charges). Cash side follows money actually received and paid.
+ * Income statement for a period, laid out like the audited statements (by function).
+ * Revenue follows the billing (charges), like a sales invoice, plus confirmed online konsulta GCash payments that have no
+ * patient record (those never become charges). Cash side follows money actually received and paid.
  */
 export async function profitAndLoss(start: string, end: string) {
   const from = manilaToUtc(start, "00:00");
   const to = manilaToUtc(addDays(end, 1), "00:00");
-  const [charges, payments, konsulta, expenses, classes, purchases] = await Promise.all([
+  const [charges, payments, konsulta, expenses, assets, classes, purchases, beginInv, endInv] = await Promise.all([
     db.charge.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { category: true, description: true, amountPhp: true } }),
     db.payment.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { amountPhp: true, method: true } }),
     db.consultPayment.findMany({ where: { status: "CONFIRMED", billingPaymentId: null, reviewedAt: { gte: from, lt: to } }, select: { amountPhp: true } }),
     db.expense.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } } }),
+    // Property and equipment bought up to the end of the period, for depreciation.
+    db.expense.findMany({ where: { voidedAt: null, date: { lte: end }, category: { in: CAPITAL_KEYS } } }),
     salesVatClasses(),
     inventoryPurchases(start, end),
+    inventoryValueAt(addDays(start, -1)),
+    inventoryValueAt(end),
   ]);
 
   const byGroup = sumBy(charges, salesGroupOf, (c) => c.amountPhp);
@@ -258,34 +327,60 @@ export async function profitAndLoss(start: string, end: string) {
   if (konsultaPhp) byGroup.ONLINE_KONSULTA = (byGroup.ONLINE_KONSULTA ?? 0) + konsultaPhp;
   const sales = splitSalesVat(Object.entries(byGroup).map(([group, billedPhp]) => ({ group, billedPhp })), classes);
 
-  const expenseByCategory = sumBy(expenses, (e) => e.category, expenseCost);
-  const operatingExpenses = expenses.reduce((s, e) => s + expenseCost(e), 0);
+  // Cost of sales (FIFO): beginning inventory + purchases - ending inventory.
+  const purchasesCost = purchases.total * 100;
+  const costOfSales = beginInv + purchasesCost - endInv;
+
+  const of = (fn: ExpenseFunction) => expenses.filter((e) => expenseFunction(e.category) === fn);
+  const costOfServiceByCategory = sumBy(of("COST_OF_SERVICE"), (e) => e.category, expenseCost);
+  const costOfService = of("COST_OF_SERVICE").reduce((s, e) => s + expenseCost(e), 0);
+  const adminByCategory = sumBy(of("ADMIN"), (e) => e.category, expenseCost);
+  const depreciation = assets.reduce((s, e) => s + depreciationIn(expenseCost(e), e.date, start, end), 0);
+  if (depreciation) adminByCategory.DEPRECIATION = depreciation;
+  const adminExpenses = of("ADMIN").reduce((s, e) => s + expenseCost(e), 0) + depreciation;
+
+  const grossProfit = sales.net - costOfSales - costOfService;
+  const profitBeforeTax = grossProfit - adminExpenses;
+  const incomeTax = incomeTaxEstimate(profitBeforeTax, grossProfit);
+
   const inputVat = expenses.reduce((s, e) => s + (e.vatClass === "VATABLE" ? e.inputVatCentavos : 0), 0);
   const ewtWithheld = expenses.reduce((s, e) => s + e.ewtCentavos, 0);
-  const purchasesCost = purchases.total * 100;
+  const capitalBought = of("CAPITAL").reduce((s, e) => s + expenseCost(e), 0);
 
   const collectedCentavos = payments.reduce((s, p) => s + p.amountPhp, 0) * 100 + konsultaPhp * 100;
   const paidOut = expenses.reduce((s, e) => s + expensePaidOut(e), 0) + purchasesCost;
+  const paidByStockholders = expenses.filter((e) => e.method === "STOCKHOLDER").reduce((s, e) => s + e.grossCentavos - e.ewtCentavos, 0);
 
   return {
     start, end,
     sales,
     konsultaWithoutRecord: konsultaPhp * 100,
-    purchases: { connected: purchases.connected, total: purchasesCost, byKind: Object.fromEntries(Object.entries(purchases.byKind).map(([k, v]) => [k, v * 100])) },
-    expenseByCategory,
-    operatingExpenses,
-    netIncome: sales.net - purchasesCost - operatingExpenses,
+    inventory: { connected: purchases.connected, begin: beginInv, purchases: purchasesCost, end: endInv, purchasesByKind: Object.fromEntries(Object.entries(purchases.byKind).map(([k, v]) => [k, v * 100])) },
+    costOfSales,
+    costOfServiceByCategory,
+    costOfService,
+    grossProfit,
+    adminByCategory,
+    adminExpenses,
+    depreciation,
+    profitBeforeTax,
+    incomeTax,
+    netIncome: profitBeforeTax - incomeTax.tax,
+    capitalBought,
     vat: { output: sales.outputVat, input: inputVat, payable: sales.outputVat - inputVat },
     ewtWithheld,
     cash: {
       collected: collectedCentavos,
       collectedByMethod: Object.fromEntries(Object.entries(sumBy(payments, (p) => p.method, (p) => p.amountPhp)).map(([k, v]) => [k, v * 100])),
       paidOut,
+      paidByStockholders,
       net: collectedCentavos - paidOut,
     },
     expenseCount: expenses.length,
   };
 }
+
+const CAPITAL_KEYS = EXPENSE_CATEGORIES.filter((c) => c.fn === "CAPITAL").map((c) => c.key as string);
 
 /** Month-by-month figures for a year view. */
 export async function monthlyTrend(year: string) {
@@ -294,9 +389,22 @@ export async function monthlyTrend(year: string) {
     months.map(async (m) => {
       const { start, end } = monthRange(m);
       const pl = await profitAndLoss(start, end);
-      return { month: m, netSales: pl.sales.net, purchases: pl.purchases.total, expenses: pl.operatingExpenses, netIncome: pl.netIncome, collected: pl.cash.collected };
+      return {
+        month: m, revenue: pl.sales.net, costOfSalesAndService: pl.costOfSales + pl.costOfService, grossProfit: pl.grossProfit,
+        admin: pl.adminExpenses, profitBeforeTax: pl.profitBeforeTax, collected: pl.cash.collected,
+      };
     }),
   );
+}
+
+/** Property and equipment bought through Accounting, with depreciation to date. */
+export async function propertyAndEquipment(asOf: string) {
+  const rows = await db.expense.findMany({ where: { voidedAt: null, date: { lte: asOf }, category: { in: CAPITAL_KEYS } }, orderBy: { date: "asc" } });
+  return rows.map((e) => {
+    const cost = expenseCost(e);
+    const carrying = carryingAmount(cost, e.date, asOf);
+    return { id: e.id, date: e.date, category: e.category, description: e.description, cost, accumulated: cost - carrying, carrying };
+  });
 }
 
 /** Withholding per payee for a quarter: what goes on each BIR 2307 and the quarterly alphalist (QAP). */
