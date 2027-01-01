@@ -2,7 +2,7 @@ import { db } from "./db";
 import { addDays, manilaToUtc } from "./time";
 import { CHARGE_CATEGORIES, monthRange, sumBy } from "./billing";
 import { inventoryPurchases } from "./accounting-inventory";
-import { inventoryValueAt } from "./accounting-cogs";
+import { inventoryForPeriod } from "./accounting-cogs";
 
 // Clinica Medica 101 Inc. is a VAT-registered domestic corporation (BIR COR, RDO 049).
 // The books follow the clinic's audited financial statements (PFRS for Small Entities, Dec 31 year end):
@@ -308,7 +308,7 @@ export function expensesIn(start: string, end: string) {
 export async function profitAndLoss(start: string, end: string) {
   const from = manilaToUtc(start, "00:00");
   const to = manilaToUtc(addDays(end, 1), "00:00");
-  const [charges, payments, konsulta, expenses, assets, classes, purchases, beginInv, endInv] = await Promise.all([
+  const [charges, payments, konsulta, expenses, assets, classes, purchases, stock] = await Promise.all([
     db.charge.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { category: true, description: true, amountPhp: true } }),
     db.payment.findMany({ where: { voidedAt: null, date: { gte: start, lte: end } }, select: { amountPhp: true, method: true } }),
     db.consultPayment.findMany({ where: { status: "CONFIRMED", billingPaymentId: null, reviewedAt: { gte: from, lt: to } }, select: { amountPhp: true } }),
@@ -317,8 +317,7 @@ export async function profitAndLoss(start: string, end: string) {
     db.expense.findMany({ where: { voidedAt: null, date: { lte: end }, category: { in: CAPITAL_KEYS } } }),
     salesVatClasses(),
     inventoryPurchases(start, end),
-    inventoryValueAt(addDays(start, -1)),
-    inventoryValueAt(end),
+    inventoryForPeriod(start, end),
   ]);
 
   const byGroup = sumBy(charges, salesGroupOf, (c) => c.amountPhp);
@@ -327,13 +326,14 @@ export async function profitAndLoss(start: string, end: string) {
   if (konsultaPhp) byGroup.ONLINE_KONSULTA = (byGroup.ONLINE_KONSULTA ?? 0) + konsultaPhp;
   const sales = splitSalesVat(Object.entries(byGroup).map(([group, billedPhp]) => ({ group, billedPhp })), classes);
 
-  // Cost of sales (FIFO): beginning inventory + purchases - ending inventory.
+  // Inventory at FIFO. Beginning + purchases - ending = what was taken out: goods sold (cost of sales), supplies and
+  // medicines used in services (cost of service, Owner Jan 1 2027: "may mga direct cost ang services"), and losses.
   const purchasesCost = purchases.total * 100;
-  const costOfSales = beginInv + purchasesCost - endInv;
+  const costOfSales = stock.sold + stock.losses;
 
   const of = (fn: ExpenseFunction) => expenses.filter((e) => expenseFunction(e.category) === fn);
   const costOfServiceByCategory = sumBy(of("COST_OF_SERVICE"), (e) => e.category, expenseCost);
-  const costOfService = of("COST_OF_SERVICE").reduce((s, e) => s + expenseCost(e), 0);
+  const costOfService = stock.used + of("COST_OF_SERVICE").reduce((s, e) => s + expenseCost(e), 0);
   const adminByCategory = sumBy(of("ADMIN"), (e) => e.category, expenseCost);
   const depreciation = assets.reduce((s, e) => s + depreciationIn(expenseCost(e), e.date, start, end), 0);
   if (depreciation) adminByCategory.DEPRECIATION = depreciation;
@@ -355,7 +355,10 @@ export async function profitAndLoss(start: string, end: string) {
     start, end,
     sales,
     konsultaWithoutRecord: konsultaPhp * 100,
-    inventory: { connected: purchases.connected, begin: beginInv, purchases: purchasesCost, end: endInv, purchasesByKind: Object.fromEntries(Object.entries(purchases.byKind).map(([k, v]) => [k, v * 100])) },
+    inventory: {
+      connected: purchases.connected, begin: stock.begin, purchases: purchasesCost, end: stock.end, sold: stock.sold, used: stock.used, losses: stock.losses,
+      purchasesByKind: Object.fromEntries(Object.entries(purchases.byKind).map(([k, v]) => [k, v * 100])),
+    },
     costOfSales,
     costOfServiceByCategory,
     costOfService,

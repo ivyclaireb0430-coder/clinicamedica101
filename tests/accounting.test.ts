@@ -143,3 +143,24 @@ describe("accounting policies", () => {
     expect(fifoValue([{ type: "ADJUST", qty: 4, date: "2027-01-01", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-01") }], 30, "2027-01-31")).toBe(12000);
   });
 });
+
+import { fifoRun } from "@/lib/accounting-cogs";
+
+describe("stock taken out, split by use", () => {
+  it("costs sold, used and expired stock FIFO within the period", () => {
+    const at = (d: string) => new Date(`${d}T00:00:00Z`);
+    const m = [
+      { type: "PURCHASE", qty: 10, date: "2026-12-20", unitCostPhp: 10, totalCostPhp: 100, createdAt: at("2026-12-20") },
+      { type: "USE", qty: -2, date: "2026-12-28", unitCostPhp: null, totalCostPhp: null, createdAt: at("2026-12-28") },
+      { type: "PURCHASE", qty: 10, date: "2027-01-05", unitCostPhp: 20, totalCostPhp: 200, createdAt: at("2027-01-05") },
+      { type: "USE", qty: -5, date: "2027-01-10", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-10") },
+      { type: "SALE", qty: -5, date: "2027-01-12", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-12") },
+      { type: "EXPIRED", qty: -1, date: "2027-01-20", unitCostPhp: null, totalCostPhp: null, createdAt: at("2027-01-20") },
+    ];
+    const r = fifoRun(m, 20, "2027-01-31", "2027-01-01");
+    expect(r.outByType).toEqual({ USE: 5000, SALE: 7000, EXPIRED: 2000 }); // 5×₱10; 3×₱10 + 2×₱20; 1×₱20
+    expect(r.value).toBe(14000); // 7 left at ₱20
+    // beginning (8×₱10 = ₱80) + purchases ₱200 − ending ₱140 = ₱140 taken out
+    expect(8000 + 20000 - r.value).toBe(5000 + 7000 + 2000);
+  });
+});

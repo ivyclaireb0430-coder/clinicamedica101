@@ -113,15 +113,18 @@ async function Summary({ period }: { period: Period }) {
               {pl.sales.rows.length === 0 && <Row indent muted label="Walang sales" value={0} />}
               <Row strong label="Revenue" value={pl.sales.net} />
               <H>Cost of sales and service</H>
-              <Row indent label="Beginning inventory" value={pl.inventory.begin} />
-              <Row indent label="Add: Purchases (mula sa Inventory)" value={pl.inventory.purchases} />
-              <Row indent label="Less: Ending inventory (FIFO)" value={pl.inventory.end} minus />
+              <Row indent label="Gamot at products na nabenta (FIFO)" value={pl.inventory.sold} />
+              {pl.inventory.losses !== 0 && <Row indent label="Expired, sira at kulang sa bilang" value={pl.inventory.losses} />}
               <Row indent label="Cost of sales" value={pl.costOfSales} />
+              <Row indent label="Supplies at gamot na nagamit sa services (FIFO)" value={pl.inventory.used} />
               {EXPENSE_CATEGORIES.filter((c) => pl.costOfServiceByCategory[c.key]).map((c) => (
                 <Row key={c.key} indent label={c.label.replace(" (cost of service)", "")} value={pl.costOfServiceByCategory[c.key]} />
               ))}
               <Row indent label="Cost of service" value={pl.costOfService} />
               <Row strong minus label="Total cost of sales and service" value={pl.costOfSales + pl.costOfService} />
+              <tr><td colSpan={2} className="muted pb-1 pl-4 text-xs">
+                Inventory: simula {formatCentavos(pl.inventory.begin)} + binili {formatCentavos(pl.inventory.purchases)} − natira {formatCentavos(pl.inventory.end)}
+              </td></tr>
               <Row strong label="Gross profit" value={pl.grossProfit} />
               <H>Administrative expenses (bawas input VAT)</H>
               {[...EXPENSE_CATEGORIES.map((c) => c.key as string), "DEPRECIATION"].filter((k) => pl.adminByCategory[k]).map((k) => (
