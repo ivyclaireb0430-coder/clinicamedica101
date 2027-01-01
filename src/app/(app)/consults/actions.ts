@@ -8,12 +8,13 @@ import { audit } from "@/lib/audit";
 import { decryptOptional, encrypt, encryptJson } from "@/lib/crypto";
 import { requirePermission } from "@/lib/session";
 import { addConsultMessage, canMessengerCall, notifyPatientConsult, VIDEO_KINDS, VIDEO_LABELS, videoLinkFor } from "@/lib/consult/store";
-import { formatDateTime, manilaToUtc } from "@/lib/time";
+import { formatDateTime, manilaToUtc, todayManila } from "@/lib/time";
 import { videoCallMinutes, videoClash } from "@/lib/consult/schedule";
 import { dangerousDrug } from "@/lib/consult/ai";
 import { confirmConsultPayment, consultFees, isSettled, notifyDoctorIfNowReady, payFirst, requestConsultPayment } from "@/lib/consult/payment";
 import { can } from "@/lib/roles";
 import { saveEncryptedFile, validateUpload } from "@/lib/files";
+import { ensureConsultChart } from "@/lib/consult/chart";
 
 const rxSchema = z.array(
   z.object({
@@ -52,6 +53,8 @@ export async function approveConsult(id: string, input: { note: string; rx: unkn
     },
   });
   await audit({ userId: user.id, action: "APPROVE", entity: "ConsultSession", entityId: id, detail: `doctor reply sent${parsed.data.needsVisit ? ", in-clinic visit needed" : ""}${parsed.data.rx.length ? ` with e-reseta (${parsed.data.rx.length} item)` : ""}` });
+  // The answer goes in the patient's chart (Jan 1 2027); a failure here never blocks the reply.
+  await ensureConsultChart(id, user.id).catch(() => null);
   const sent = await notifyPatientConsult(id).catch((e: Error) => ({ ok: false, channel: "FAILED", error: e.message }));
   revalidatePath("/consults");
   revalidatePath(`/consults/${id}`);
@@ -291,6 +294,7 @@ export async function uploadReseta(id: string, formData: FormData) {
       },
     });
     await audit({ userId: user.id, action: "APPROVE", entity: "ConsultSession", entityId: id, detail: "doctor reply sent with an uploaded reseta" });
+    await ensureConsultChart(id, user.id).catch(() => null);
   } else {
     await addConsultMessage(id, "DOCTOR", note || "Nag-upload po ako ng inyong reseta. I-download lang po sa inyong konsulta page.");
     await db.consultSession.update({ where: { id }, data: { newInfoAt: null } });
@@ -298,4 +302,14 @@ export async function uploadReseta(id: string, formData: FormData) {
   const sent = await notifyPatientConsult(id).catch(() => ({ ok: false }));
   revalidatePath("/consults");
   back(sent.ok ? "sent" : "nonotice");
+}
+
+/** "Gumawa ng chart" on a konsulta (Jan 1 2027): makes the patient record from the konsulta and opens its chart. */
+export async function openConsultChart(id: string) {
+  const user = await requirePermission("consult:review");
+  const patientId = await ensureConsultChart(id, user.id);
+  if (!patientId) redirect(`/consults/${id}`);
+  const s = await db.consultSession.findUnique({ where: { id }, select: { sentAt: true, createdAt: true } });
+  const day = todayManila(s?.sentAt ?? s?.createdAt ?? new Date());
+  redirect(`/patients/${patientId}?tab=chart&day=${day}#day-${day}`);
 }

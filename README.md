@@ -38,6 +38,10 @@ Patients → a patient → **Chart** (Owner/Doctor only). After each consultatio
   visit, so Doc scrolls instead of opening files one by one.
 - **Never leaves the chart:** tapping a file opens it inside the app, over the chart; "← Bumalik sa chart" (or the phone's
   Back button) returns to the same date in the chart. No new tabs. Saving, editing and the day view also return to that date.
+- **Online konsulta:** a patient who only consulted online gets a chart too. The patient record is made from the
+  konsulta the first time Doc answers (or with "📁 Gumawa ng chart" on an older konsulta), and every answered konsulta
+  shows in the chart's **Online konsulta** section on the day Doc answered: Doc's answer, the e-reseta and the patient's
+  and Doc's files (`src/lib/consult/chart.ts`). Screenshots of a konsulta outside the app can be uploaded to that section.
 - **Camera:** each section has "📷 Kunan ng picture" (phone camera). Pictures are shrunk on the phone, shown as pages,
   and saved as one PDF per section (`src/lib/chart-pdf.ts`, pdf-lib).
 - **Add patient chart** (Patients → "+ Add patient chart", or "+ Add sa chart" on a patient): Doctor and staff can add a

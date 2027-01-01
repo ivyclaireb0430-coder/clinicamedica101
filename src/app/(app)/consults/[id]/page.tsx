@@ -11,7 +11,7 @@ import { getSetting } from "@/lib/settings";
 import { ageFromBirthDate } from "@/lib/consult/ai";
 import { canMessengerCall, CONSULT_STATUS_LABELS, consultDoctorName, defaultVideoKind, isMessengerCall, pageMessengerUrl, readPrescription, readSummary, VIDEO_KINDS, VIDEO_LABELS } from "@/lib/consult/store";
 import { BackLink, PageHeader } from "@/components/ui";
-import { markInfoSeen, sendFollowUp, askPatient, cancelVideoCall, closeConsult, proposeVideoCall, uploadReseta } from "../actions";
+import { markInfoSeen, sendFollowUp, askPatient, cancelVideoCall, closeConsult, proposeVideoCall, uploadReseta, openConsultChart } from "../actions";
 import { DoctorReplyForm } from "./DoctorReplyForm";
 import { CopyText } from "@/components/CopyText";
 
@@ -109,7 +109,15 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
         action={
           <div className="flex gap-2">
             {s.leadId && <Link className="btn-secondary" href={`/leads/${s.leadId}`}>Lead</Link>}
-            {s.patientId && <Link className="btn-secondary" href={`/patients/${s.patientId}`}>Patient record</Link>}
+            {s.patientId ? (
+              <Link className="btn-secondary" href={`/patients/${s.patientId}?tab=chart`}>📁 Chart</Link>
+            ) : (
+              s.leadId && (s.status === "SENT" || s.status === "CLOSED") && (
+                <form action={openConsultChart.bind(null, s.id)}>
+                  <button className="btn-secondary">📁 Gumawa ng chart</button>
+                </form>
+              )
+            )}
           </div>
         }
       />

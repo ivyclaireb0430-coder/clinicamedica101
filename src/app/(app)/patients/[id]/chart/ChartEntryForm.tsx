@@ -7,6 +7,7 @@ const HINTS: Record<ChartKind, string> = {
   LAB: "Lab, imaging at iba pang resulta.",
   TREATMENT: "Treatment o therapy na binigay.",
   PRESCRIPTION: "Reseta na binigay ni Doc.",
+  ONLINE: "Screenshot o PDF ng online konsulta sa labas ng app (hal. Messenger o Viber). Kusa nang nasa chart ang konsulta sa app.",
 };
 
 export function ChartEntryForm({

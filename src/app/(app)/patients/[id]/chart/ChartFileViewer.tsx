@@ -8,9 +8,9 @@ import { PdfPages } from "./PdfPages";
  * babalik lng dun sa menu ng chart"). Closing it, with ✕ or the phone's Back button, returns to the same spot in the
  * chart instead of leaving the app or opening a new tab.
  */
-export function ChartFileViewer({ id, name, mimeType, children }: { id: string; name: string; mimeType: string; children: React.ReactNode }) {
+export function ChartFileViewer({ id, name, mimeType, src: fileSrc, children }: { id: string; name: string; mimeType: string; src?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const src = `/api/files/${id}`;
+  const src = fileSrc ?? `/api/files/${id}`;
 
   const show = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // keep "open in new tab" on desktop
