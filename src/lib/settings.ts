@@ -197,6 +197,33 @@ export const SETTING_DEFAULTS = {
     "Follow-up and Progress Monitoring | Regular follow-ups to track your progress and adjust the plan when needed. | consultation",
     "Prevention and Wellness | For people who want to stay healthy and understand their own body better, even without a current illness. | consultation",
   ].join("\n"),
+  // Treatments: the clinic's therapies, one per line, "Name | Description | optional how-it-works points separated by ;". Shown under Services; every one starts with a consultation.
+  siteTreatments: [
+    "UBI + Ozone Therapy | Ultraviolet blood irradiation na may kasamang ozone. Tumutulong sa immune system, sa daloy ng dugo at oxygen sa katawan, at sa pag-manage ng pamamaga (inflammation). | Kumukuha ng kaunting dugo, inilalantad ito sa ultraviolet (UV) light, at ibinabalik sa katawan ; Ginamit ito nang malawakan noong 1940s hanggang 1950s bago dumami ang antibiotics. Inaalok pa rin ito ngayon ng ilang integrative at European clinics, pero pinag-uusapan pa rin ito sa mainstream na Western medicine ; Pinaniniwalaang kaya ng UV light na i-inactivate ang bacteria at virus sa dugong dinadaanan nito ; Maaaring palakasin nito ang trabaho ng white blood cells (gaya ng neutrophils at dendritic cells) at balansehin ang immune response at cytokines ; Ang kontroladong oxidation ng dugo ay maaaring makaapekto sa immune signaling at sa oxygen ng tissues ; Ang ozone ay dagdag na tulong para sa circulation at oxygen delivery",
+    "ILIB (Tricolor Laser) | Intravascular laser irradiation of blood gamit ang red, green at blue na laser. Ang red ay para sa cellular energy at circulation, ang green para sa balanseng immune response, at ang blue ay may antimicrobial at antioxidant na epekto.",
+    "High-Dose Vitamin C IV Drip | Vitamin C na binibigay sa IV para buo ang absorption, sa dose na mas mataas kaysa sa tablet. Malakas na antioxidant na tumutulong sa immunity, collagen, paghilom ng tissue at energy.",
+    "Alkaline IV Drip | IV drip na tumutulong sa hydration at sa natural na acid-base balance ng katawan. Madalas itong isinasabay sa ibang IV therapy.",
+    "PRP Therapy | Platelet-rich plasma na galing sa sarili ninyong dugo. Ang growth factors nito ay tumutulong sa paghilom ng tissue, skin rejuvenation, pagtubo ng buhok, at recovery sa injury ng joints, tendons at muscles.",
+    "Liver Support Protocol | Tumutulong sa detoxification ng atay, pinoprotektahan ang liver cells laban sa oxidative stress, at sumusuporta sa mga problema sa atay gaya ng fatty liver, kasabay ng tamang diet at lifestyle.",
+    "Kidney Support Protocol | Tumutulong sa filtration at detoxification ng kidneys, pinoprotektahan ang kidney cells laban sa oxidative stress at pamamaga, at pinapaganda ang daloy ng dugo sa kidneys. Para sa maagang kidney stress, gaya ng dahil sa diabetes o high blood.",
+    "Thrombo Clear Therapy | Tumutulong sa malusog na ugat (blood vessels) at maayos na circulation sa pagbawas ng oxidative stress at pamamaga sa arteries. Kasama ito sa plano, pero hindi kapalit ng emergency na gamutan para sa blood clot.",
+    "Collagen Therapy | Para sa elasticity at hydration ng balat, mas matibay na buhok at kuko, kalusugan ng joints at buto, at paghilom ng tissue.",
+    "Amino Acid Therapy | Ang amino acids ang building blocks ng protein. Tumutulong sa muscle repair, energy, recovery pagkatapos ng sakit o operasyon, at sa pangkalahatang nutrisyon.",
+    "Rife Frequency Therapy | Non-invasive at walang gamot na frequency therapy na pinipili ng ilang pasyente bilang complementary na opsyon para sa wellness at ginhawa.",
+  ].join("\n"),
+  siteTreatmentsEn: [
+    "UBI + Ozone Therapy | Ultraviolet blood irradiation combined with ozone. It supports the immune system, circulation and oxygen delivery, and helps the body manage inflammation. | A small amount of your blood is drawn, exposed to ultraviolet (UV) light, and returned to your body ; It was widely used in the 1940s to 1950s, before antibiotics became common. Some integrative and European clinics still offer it today, while mainstream Western medicine still debates it ; UV light is thought to inactivate bacteria and viruses in the treated blood ; It may boost the activity of white blood cells (such as neutrophils and dendritic cells) and help balance immune responses and cytokines ; Controlled oxidation of the blood may influence immune signaling and tissue oxygenation ; Ozone adds support for circulation and oxygen delivery",
+    "ILIB (Tricolor Laser) | Intravascular laser irradiation of blood using red, green and blue lasers. Red supports cellular energy and circulation, green supports a balanced immune response, and blue has antimicrobial and antioxidant effects.",
+    "High-Dose Vitamin C IV Drip | Vitamin C given by IV for full absorption, at doses much higher than tablets. A strong antioxidant that supports immunity, collagen production, tissue repair and energy.",
+    "Alkaline IV Drip | An IV drip that supports hydration and the body's natural acid-base balance. It is often given alongside other IV therapies.",
+    "PRP Therapy | Platelet-rich plasma prepared from your own blood. Its growth factors support tissue healing, skin rejuvenation, hair growth, and recovery from joint, tendon and muscle injuries.",
+    "Liver Support Protocol | Supports the liver's detoxification, protects liver cells from oxidative stress, and helps with liver concerns such as fatty liver, together with proper diet and lifestyle.",
+    "Kidney Support Protocol | Supports kidney filtration and detoxification, protects kidney cells from oxidative stress and inflammation, and improves blood flow in the kidneys. For early kidney stress, such as from diabetes or high blood pressure.",
+    "Thrombo Clear Therapy | Supports healthy blood vessels and smooth circulation by reducing oxidative stress and inflammation in the arteries. It complements, and does not replace, emergency treatment for blood clots.",
+    "Collagen Therapy | Supports skin elasticity and hydration, stronger hair and nails, joint and bone health, and tissue repair.",
+    "Amino Acid Therapy | Amino acids are the building blocks of protein. Supports muscle repair, energy, recovery after illness or surgery, and overall nutrition.",
+    "Rife Frequency Therapy | A non-invasive, drug-free frequency therapy that some patients choose as a complementary option for wellness and comfort.",
+  ].join("\n"),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

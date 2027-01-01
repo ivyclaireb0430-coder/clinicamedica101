@@ -7,7 +7,9 @@ import { formatPhp } from "@/lib/time";
 import { CONTACT_METHODS, PREFERRED_TIMES, campaignCodeFrom, telHref } from "@/lib/funnel";
 import { bookableDays, campaignByCode, publicTestimonials, recordLandingVisit, webBookingType } from "@/lib/funnel-db";
 import { SlotPicker } from "./SlotPicker";
-import { UI, pageLang, type FunnelCopy, type LandingPageId } from "@/lib/landing-content";
+import { InterestButton } from "./InterestButton";
+import { UI, pageLang, pagePath, type FunnelCopy, type LandingPageId } from "@/lib/landing-content";
+import { parseTreatments } from "@/lib/site-content";
 import { submitLandingInquiry } from "./actions";
 
 export type SP = Record<string, string | string[] | undefined>;
@@ -108,11 +110,18 @@ export async function LandingView({
   if (!error) await recordLandingVisit(campaign?.id ?? null, pageId).catch(() => undefined);
 
   const bookingType = await webBookingType();
-  const [types, testimonials, days] = await Promise.all([
+  const [types, testimonials, days, treatmentText] = await Promise.all([
     base.landingShowFees === "1" ? db.consultationType.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }) : [],
     base.landingShowTestimonials === "1" ? publicTestimonials() : [],
     bookingType ? bookableDays(bookingType.id) : [],
+    getSetting(en ? "siteTreatmentsEn" : "siteTreatments"),
   ]);
+  const treatments = parseTreatments(treatmentText);
+  // A treatment picked on the website (?interest=...) starts in the concern box.
+  const interestRaw = typeof sp.interest === "string" ? sp.interest.trim().slice(0, 80) : "";
+  const picked = treatments.find((tr) => tr.name === interestRaw)?.name ?? "";
+  // Vector Scan leads the treatment list on every page but its own, linking to its promo page (campaign code kept).
+  const vectorHref = pageId.startsWith("vector-scan") ? null : `${pagePath(en ? "vector-scan/en" : "vector-scan")}${code ? `?c=${encodeURIComponent(code)}` : ""}`;
   const messenger = messengerLink(code);
   const konsulta = (await consultOpen())
     ? await consultFees().then((f) => ({ chat: f.chat ? peso(f.chat) : "free", video: peso(f.video) }))
@@ -237,6 +246,44 @@ export async function LandingView({
 
         {!promoFirst && promoSection}
 
+        {treatments.length > 0 && (
+          <section className="bg-gradient-to-b from-white to-cm-sky/60">
+            <div className="mx-auto max-w-6xl px-4 py-12">
+              <p className="text-center text-sm font-semibold uppercase tracking-wider text-cm-blue">{t.treatmentsEyebrow}</p>
+              <h2 className="mt-1 text-center text-2xl font-bold text-cm-navy sm:text-3xl">{t.treatmentsTitle}</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-center text-slate-600">{t.treatmentsSub}</p>
+              <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {vectorHref && (
+                  <li className="flex flex-col rounded-2xl border-2 border-cm-red/30 bg-white p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-cm-navy">{base.landingPromoName || "Vector Scan"}</h3>
+                      {base.promo && <span className="shrink-0 rounded-full bg-cm-red px-2.5 py-0.5 text-xs font-bold text-white">{t.promoBadge}</span>}
+                    </div>
+                    <p className="mt-1 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600">{promoDesc}</p>
+                    <Link href={vectorHref} className="mt-3 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-cm-red hover:underline">
+                      {base.promo ? t.seePromo : t.interested} {Icon.arrow("h-4 w-4")}
+                    </Link>
+                  </li>
+                )}
+                {treatments.map((tr) => (
+                  <li key={tr.name} className="flex flex-col rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                    <h3 className="font-semibold text-cm-navy">{tr.name}</h3>
+                    {tr.description && <p className="mt-1 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600">{tr.description}</p>}
+                    <InterestButton
+                      text={t.interestText(tr.name)}
+                      label={`${t.interested} →`}
+                      className="mt-3 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-cm-blue hover:underline"
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 text-center">
+                <a href="#form" className={redBtn}>{copy.cta} {Icon.arrow()}</a>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="bg-cm-sky">
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-[auto_1fr]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -338,7 +385,7 @@ export async function LandingView({
                 </div>
                 <label className="block">
                   <span className="label">{t.concern}</span>
-                  <textarea className="input" name="concern" rows={3} maxLength={300} placeholder={t.concernPh} />
+                  <textarea className="input" id="concern" name="concern" rows={3} maxLength={300} placeholder={t.concernPh} defaultValue={picked ? t.interestText(picked) : undefined} />
                 </label>
                 <label className="block"><span className="label">{t.how}</span>
                   <select className="input" name="contactMethod" defaultValue="CALL">

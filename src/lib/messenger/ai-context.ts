@@ -52,7 +52,7 @@ export async function aiUsageToday(): Promise<number> {
 export async function loadClinicFacts(): Promise<string> {
   const keys = [
     "clinicName", "clinicAddress", "clinicPhone", "clinicHours", "clinicHoursEn", "landingDoctorName", "landingFeeNote",
-    "landingOffer", "landingPromoName", "landingPromoOldPrice", "landingPromoPrice", "landingPromoDescEn", "siteServicesEn", "landingFaq",
+    "landingOffer", "landingPromoName", "landingPromoOldPrice", "landingPromoPrice", "landingPromoDescEn", "siteServicesEn", "siteTreatmentsEn", "landingFaq",
   ] as const;
   const values = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await getSetting(k)] as const))) as Record<(typeof keys)[number], string>;
   const [types, scripts, lessons] = await Promise.all([
@@ -73,7 +73,7 @@ export async function loadClinicFacts(): Promise<string> {
     promo: values.landingPromoName
       ? { name: values.landingPromoName, oldPrice: values.landingPromoOldPrice, price: values.landingPromoPrice, desc: values.landingPromoDescEn }
       : null,
-    services: values.siteServicesEn,
+    services: [values.siteServicesEn, values.siteTreatmentsEn].filter((s) => s.trim()).join("\n"),
     faq: values.landingFaq,
     scripts: Object.fromEntries(scripts.map((s) => [s.key, s.body])),
     lessons,
