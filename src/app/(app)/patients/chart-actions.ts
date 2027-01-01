@@ -78,7 +78,7 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
   await audit({ userId: user.id, action: entryId ? "UPDATE" : "CREATE", entity: "ChartEntry", entityId: entry.id, detail: `${uploads.length} file(s)` });
   // Let the AI read the new files in the background (when turned on), so they are searchable soon. The cron catches up on any left.
   if (uploads.length) runChartReading(uploads.length).catch(() => undefined);
-  redirect(can(user.role, "clinical:read") ? `/patients/${patientId}?tab=chart&saved=1` : `/patients/${patientId}?chartAdded=${uploads.length}`);
+  redirect(can(user.role, "clinical:read") ? `/patients/${patientId}?tab=chart&saved=1&day=${day}#day-${day}` : `/patients/${patientId}?chartAdded=${uploads.length}`);
 }
 
 /** Remove one wrongly uploaded file from a chart entry. */

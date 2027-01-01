@@ -6,8 +6,8 @@ export const CHART_ACCEPT = CHART_TYPES.join(",");
  * Owner, Dec 21 2026: a chart has three sections. Dec 26 2026: Prescription (the reseta) and the Patient Info Sheet
  * (the paper form the patient fills in; its pictures are always saved as one PDF).
  */
-export const CHART_KINDS = { INFO_SHEET: "Patient Info Sheet", SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treatment", PRESCRIPTION: "Prescription" } as const;
-export const CHART_ICONS: Record<ChartKind, string> = { INFO_SHEET: "🪪", SOAP: "📋", LAB: "🧪", TREATMENT: "🩺", PRESCRIPTION: "℞" };
+export const CHART_KINDS = { INFO_SHEET: "Patient Info Sheet", SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treatment", PRESCRIPTION: "Prescription", ONLINE: "Online konsulta" } as const;
+export const CHART_ICONS: Record<ChartKind, string> = { INFO_SHEET: "🪪", SOAP: "📋", LAB: "🧪", TREATMENT: "🩺", PRESCRIPTION: "℞", ONLINE: "💻" };
 /** Sections whose uploaded pictures (not only camera pictures) are turned into one PDF. */
 export const PDF_ONLY_KINDS: readonly ChartKind[] = ["INFO_SHEET"];
 /** The form's file field for each section. */
