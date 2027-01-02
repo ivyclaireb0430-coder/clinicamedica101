@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/session";
 import { BackLink, PageHeader } from "@/components/ui";
 import { PlanForm } from "../../../PlanForm";
+import { priceList } from "@/lib/service-costs";
 import { savePlan } from "../../../actions";
 
 export default async function NewPlan({ params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +15,7 @@ export default async function NewPlan({ params }: { params: Promise<{ id: string
     <>
       <BackLink href={`/patients/${id}?tab=plans`} label={`${patient.firstName} ${patient.lastName ?? ""}`} />
       <PageHeader title="New treatment plan" subtitle={patient.patientNo} />
-      <PlanForm action={savePlan.bind(null, id, null)} />
+      <PlanForm action={savePlan.bind(null, id, null)} prices={await priceList()} />
     </>
   );
 }
