@@ -8,6 +8,7 @@ import { planStatusLabel, planTotal, totalSessions } from "@/lib/clinical";
 import { formatDate, formatPhp, todayManila } from "@/lib/time";
 import { BackLink, PageHeader } from "@/components/ui";
 import { PlanForm } from "../../../PlanForm";
+import { priceList } from "@/lib/service-costs";
 import { can } from "@/lib/roles";
 import { packageActive, packageRemaining } from "@/lib/billing";
 import { addSession, recordConsent, savePlan, setPlanStatus } from "../../../actions";
@@ -179,6 +180,7 @@ export default async function PlanPage({ params, searchParams }: {
           <h2 className="mb-2">Edit plan</h2>
           <PlanForm
             action={savePlan.bind(null, id, pid)}
+            prices={await priceList()}
             items={plan.items}
             values={{
               title: plan.title,

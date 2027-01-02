@@ -807,6 +807,7 @@ model InventoryItem {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   movements    StockMovement[]
+  serviceUses  ServiceSupply[]
 
   @@index([kind, name])
 }
@@ -865,4 +866,30 @@ model Expense {
 
   @@index([date])
   @@index([category, date])
+}
+
+/// Direct cost of one service: the supplies and medicines from Inventory that one session or consultation uses.
+/// Doctor and nurse are on a fixed daily rate (Owner, Jan 1 2027), so no per-service staff fee here.
+model ServiceCost {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  matchText String // charges and treatment sessions whose description / modality contain this are counted as this service
+  pricePhp       Int? // regular patient price, VAT inclusive as billed
+  seniorPricePhp Int? // senior citizen / PWD price as billed: VAT-exempt, discount already taken off (Owner, Jan 1 2027)
+  active    Boolean         @default(true)
+  notes     String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  supplies  ServiceSupply[]
+}
+
+model ServiceSupply {
+  id        String        @id @default(cuid())
+  serviceId String
+  service   ServiceCost   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  qty       Float // in the item's unit, e.g. 0.5 vial, 2 pcs, 10 ml
+
+  @@unique([serviceId, itemId])
 }

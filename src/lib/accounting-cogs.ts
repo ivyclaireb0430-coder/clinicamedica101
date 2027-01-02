@@ -84,3 +84,24 @@ export async function inventoryForPeriod(start: string, end: string) {
   }
   return { begin, end: endValue, sold, used, losses };
 }
+
+/** What the next unit taken out would cost under FIFO (the oldest stock left), centavos. Falls back to the item's last cost. */
+export function fifoNextUnitCost(movements: CostMovement[], fallbackUnitCostPhp: number, asOf: string): number {
+  const rows = movements.filter((m) => m.date <= asOf).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.getTime() - b.createdAt.getTime());
+  const layers: { qty: number; unit: number }[] = [];
+  for (const m of rows) {
+    if (m.qty > 0) {
+      const unit = m.type === "PURCHASE" && m.totalCostPhp != null ? (m.totalCostPhp * 100) / m.qty : m.unitCostPhp != null ? m.unitCostPhp * 100 : fallbackUnitCostPhp * 100;
+      layers.push({ qty: m.qty, unit });
+    } else {
+      let out = -m.qty;
+      while (out > 0 && layers.length) {
+        const take = Math.min(layers[0].qty, out);
+        layers[0].qty -= take;
+        out -= take;
+        if (layers[0].qty === 0) layers.shift();
+      }
+    }
+  }
+  return Math.round(layers.length ? layers[0].unit : fallbackUnitCostPhp * 100);
+}
