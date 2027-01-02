@@ -3,9 +3,9 @@ import { AuthError } from "next-auth";
 import { loginHint, signIn } from "@/auth";
 
 const MESSAGES: Record<string, string> = {
-  invalid: "Mali ang email, password, o 2FA code.",
-  "2fa_required": "Ilagay ang 6-digit code mula sa authenticator app.",
-  locked: "Masyadong maraming maling subok. Subukan ulit pagkalipas ng 15 minuto.",
+  invalid: "Wrong email, password, or 2FA code.",
+  "2fa_required": "Enter the 6-digit code from your authenticator app.",
+  locked: "Too many wrong attempts. Try again in 15 minutes.",
 };
 
 async function login(formData: FormData) {
@@ -38,8 +38,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1>Clinica Medica 101</h1>
           <p className="muted">Sign in to the clinic system</p>
         </div>
-        {enabled && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Naka-on na ang 2FA. Mag-login ulit gamit ang code.</p>}
-        {reset && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Napalitan na ang password. Mag-login gamit ang bago.</p>}
+        {enabled && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">2FA is now on. Sign in again with the code.</p>}
+        {reset && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Password changed. Sign in with the new one.</p>}
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{MESSAGES[error] ?? MESSAGES.invalid}</p>}
         <div>
           <label className="label" htmlFor="email">Email</label>
@@ -54,7 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input className="input" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="6 digits (if 2FA is on)" />
         </div>
         <button className="btn w-full" type="submit">Sign in</button>
-        <a href="/login/forgot" className="block text-center text-sm underline">Nakalimutan ang password?</a>
+        <a href="/login/forgot" className="block text-center text-sm underline">Forgot password?</a>
       </form>
     </main>
   );

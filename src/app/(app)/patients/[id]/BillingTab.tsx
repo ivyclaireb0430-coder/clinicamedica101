@@ -78,7 +78,7 @@ export async function BillingTab({ patientId, canWrite, canVoid, canSell = false
                   {CHARGE_CATEGORIES.filter((c) => c.key !== "PACKAGE" && c.key !== "PRODUCT").map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </select>
                 <input className="input" name="date" type="date" defaultValue={today} required />
-                <input className="input col-span-2" name="description" required maxLength={120} placeholder="Service (hal. Initial consultation). Walang diagnosis." />
+                <input className="input col-span-2" name="description" required maxLength={120} placeholder="Service (e.g. Initial consultation). No diagnosis." />
                 <input className="input" name="amountPhp" type="number" min={1} step={1} required placeholder="₱" />
                 <button className="btn">Add charge</button>
               </form>
@@ -86,12 +86,12 @@ export async function BillingTab({ patientId, canWrite, canVoid, canSell = false
             {canSell && (
               <section className="card text-sm">
                 <h2 className="mb-2">Sell product / medicine</h2>
-                {sellable.length === 0 ? <p className="muted">Walang product o gamot na may stock. I-add sa Inventory.</p> : (
+                {sellable.length === 0 ? <p className="muted">No products or medicines in stock. Add them in Inventory.</p> : (
                   <form action={sellProduct.bind(null, patientId)} className="grid grid-cols-2 gap-2">
                     <select className="input col-span-2" name="itemId" required defaultValue="">
-                      <option value="" disabled>Pumili ng item</option>
+                      <option value="" disabled>Choose an item</option>
                       {sellable.map((i) => (
-                        <option key={i.id} value={i.id}>{i.name} · {i.pricePhp ? `${formatPhp(i.pricePhp)}/${i.unit}` : "walang presyo"} · {i.qty} left ({kindLabel(i.kind)})</option>
+                        <option key={i.id} value={i.id}>{i.name} · {i.pricePhp ? `${formatPhp(i.pricePhp)}/${i.unit}` : "no price"} · {i.qty} left ({kindLabel(i.kind)})</option>
                       ))}
                     </select>
                     <label><span className="label">Quantity</span><input className="input" name="qty" type="number" min={1} step={1} required defaultValue={1} /></label>
@@ -105,7 +105,7 @@ export async function BillingTab({ patientId, canWrite, canVoid, canSell = false
             <section className="card text-sm">
               <h2 className="mb-2">Sell package (prepaid sessions)</h2>
               <form action={sellPackage.bind(null, patientId)} className="grid grid-cols-2 gap-2">
-                <input className="input col-span-2" name="name" required maxLength={80} placeholder="Package name, hal. 10-session package" />
+                <input className="input col-span-2" name="name" required maxLength={80} placeholder="Package name, e.g. 10-session package" />
                 <label><span className="label">Sessions</span><input className="input" name="sessionsTotal" type="number" min={1} max={100} required defaultValue={10} /></label>
                 <label><span className="label">Price (₱)</span><input className="input" name="pricePhp" type="number" min={1} step={1} required /></label>
                 <label><span className="label">Bought on</span><input className="input" name="purchasedOn" type="date" defaultValue={today} /></label>

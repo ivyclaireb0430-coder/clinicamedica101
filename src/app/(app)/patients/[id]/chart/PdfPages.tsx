@@ -53,10 +53,10 @@ export function PdfPages({ src, title }: { src: string; title: string }) {
   return (
     <div>
       <div ref={box} />
-      {state === "loading" && <p className="muted py-8 text-center text-sm">Binubuksan ang PDF…</p>}
+      {state === "loading" && <p className="muted py-8 text-center text-sm">Opening the PDF…</p>}
       {state === "failed" && (
         <p className="py-8 text-center text-sm">
-          Hindi maipakita dito ang PDF. <a href={src} download={title} className="text-brand-700 underline">I-download</a>
+          The PDF cannot be shown here. <a href={src} download={title} className="text-brand-700 underline">Download</a>
         </p>
       )}
     </div>

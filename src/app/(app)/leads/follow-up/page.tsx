@@ -25,7 +25,7 @@ export default async function FollowUpQueue() {
         subtitle={`Inquiries with no booking and no contact for ${days}+ days. Use the "Follow-up nudge" or "Price objection" script.`}
       />
       {due.length === 0 ? (
-        <EmptyState>Wala nang kailangang i-follow up ngayon. 🎉</EmptyState>
+        <EmptyState>Nothing to follow up right now. 🎉</EmptyState>
       ) : (
         <ul className="space-y-2">
           {due.map((l) => (

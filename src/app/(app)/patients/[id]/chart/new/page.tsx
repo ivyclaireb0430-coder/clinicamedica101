@@ -21,7 +21,7 @@ export default async function NewChartEntry({ params, searchParams }: { params: 
   return (
     <>
       <BackLink href={can(user.role, "clinical:read") ? `/patients/${id}?tab=chart` : `/patients/${id}`} label={`${patient.firstName} ${patient.lastName ?? ""}`} />
-      <PageHeader title="Mag-upload sa chart" subtitle={patient.patientNo} />
+      <PageHeader title="Upload to chart" subtitle={patient.patientNo} />
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
       <ChartEntryForm
         action={saveChartEntry.bind(null, id, null)}

@@ -19,8 +19,8 @@ export async function saveKonsultaSettings(formData: FormData) {
       consultPtrNo: z.string().trim().max(40),
       consultS2No: z.string().trim().max(40),
       consultFeeNote: z.string().trim().max(300),
-      consultMeetLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
-      consultZoomLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https link lang"),
+      consultMeetLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https links only"),
+      consultZoomLink: z.string().trim().max(500).refine((v) => !v || /^https:\/\/\S+$/.test(v), "https links only"),
       consultVideoDefault: z.enum(["MESSENGER", "MEET", "ZOOM", "JITSI"]),
       consultDailyLimit: z.coerce.number().int().min(0).max(5000),
     })

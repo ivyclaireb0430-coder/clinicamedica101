@@ -18,19 +18,19 @@ export function ConsultChartCard({ c, full = false, showFiles }: { c: ChartConsu
     <div className="space-y-2 rounded-lg border border-sky-100 bg-sky-50/50 p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-slate-500">
-          Sagot ni Doc · {CHANNEL[c.channel] ?? c.channel}
+          Doc&apos;s reply · {CHANNEL[c.channel] ?? c.channel}
           {c.videoAt && <> · 📹 video call {formatDateTime(c.videoAt)}</>}
-          {c.needsVisit && <> · 🏥 pinapunta sa clinic</>}
+          {c.needsVisit && <> · 🏥 asked to come to the clinic</>}
         </span>
         <span className="flex gap-3">
-          <Link href={`/consults/${c.id}`} className="text-brand-700 hover:underline">Buksan ang konsulta</Link>
+          <Link href={`/consults/${c.id}`} className="text-brand-700 hover:underline">Open consult</Link>
           {c.rx.length > 0 && <Link href={`/consults/${c.id}/reseta`} className="text-brand-700 hover:underline">℞ e-reseta</Link>}
         </span>
       </div>
       {short && <p className="whitespace-pre-line text-slate-800">{short}</p>}
       {c.rx.length > 0 && (
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">℞ E-reseta</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">℞ E-prescription</p>
           <ol className="list-decimal pl-5">
             {c.rx.map((l, i) => (
               <li key={i}>
@@ -53,8 +53,8 @@ export function ConsultChartCard({ c, full = false, showFiles }: { c: ChartConsu
                   <PdfPages src={`/api/consult-files/${f.id}`} title={f.name} />
                 ) : null}
                 <figcaption className="mt-1 flex justify-between gap-2 text-xs text-slate-500">
-                  <span className="truncate">{f.byDoctor ? "Mula kay Doc: " : "Mula sa pasyente: "}{f.name}</span>
-                  <a href={`/api/consult-files/${f.id}`} download={f.name} className="text-brand-700 hover:underline">I-download</a>
+                  <span className="truncate">{f.byDoctor ? "From Doc: " : "From patient: "}{f.name}</span>
+                  <a href={`/api/consult-files/${f.id}`} download={f.name} className="text-brand-700 hover:underline">Download</a>
                 </figcaption>
               </figure>
             ))}
@@ -74,7 +74,7 @@ export function ConsultChartCard({ c, full = false, showFiles }: { c: ChartConsu
                     </div>
                   )}
                 </ChartFileViewer>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">{f.byDoctor ? "Doc: " : "Pasyente: "}{f.name}</p>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">{f.byDoctor ? "Doc: " : "Patient: "}{f.name}</p>
               </div>
             ))}
           </div>

@@ -75,9 +75,9 @@ export function MicButton({ value, onChange, disabled }: { value: string; onChan
       onChange((base.current + finalText + interim).replace(/\s+/g, " ").trimStart());
     };
     r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") setError("Payagan ang mikropono sa browser (icon sa address bar).");
-      else if (e.error === "no-speech") setError("Walang narinig. Subukan ulit.");
-      else if (e.error !== "aborted") setError("Hindi gumana ang voice. Subukan ulit o i-type na lang.");
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") setError("Allow the microphone in the browser (icon in the address bar).");
+      else if (e.error === "no-speech") setError("Nothing heard. Try again.");
+      else if (e.error !== "aborted") setError("Voice did not work. Try again or just type.");
     };
     r.onend = () => setListening(false);
     rec.current = r;
@@ -97,10 +97,10 @@ export function MicButton({ value, onChange, disabled }: { value: string; onChan
         className={listening ? "btn-danger" : "btn-secondary"}
         onClick={listening ? stop : start}
         disabled={disabled}
-        title={listening ? "Itigil ang pakikinig" : "Magsalita sa halip na mag-type"}
-        aria-label={listening ? "Itigil ang voice" : "Voice"}
+        title={listening ? "Stop listening" : "Speak instead of typing"}
+        aria-label={listening ? "Stop voice" : "Voice"}
       >
-        {listening ? (<><span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden="true" /> Nakikinig… pindutin para tumigil</>) : "🎤 Magsalita"}
+        {listening ? (<><span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden="true" /> Listening… tap to stop</>) : "🎤 Speak"}
       </button>
       <select
         className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"
@@ -112,7 +112,7 @@ export function MicButton({ value, onChange, disabled }: { value: string; onChan
             localStorage.setItem("micLang", e.target.value);
           } catch {}
         }}
-        aria-label="Wika ng voice"
+        aria-label="Voice language"
       >
         {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
       </select>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 const LANGS = [
-  { key: "tl", label: "Taglish", outside: "Labas", inside: "Loob" },
+  { key: "tl", label: "Taglish", outside: "Outside", inside: "Inside" },
   { key: "en", label: "English", outside: "Outside", inside: "Inside" },
 ] as const;
 
@@ -32,7 +32,7 @@ export function FlyerViewer() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={`Trifold flyer, ${l.label}, ${l[side].toLowerCase()}`} className="w-full rounded-xl shadow-lg" />
       </a>
-      <p className="muted text-center">Pindutin ang flyer para makita nang malaki.</p>
+      <p className="muted text-center">Tap the flyer to see it bigger.</p>
     </div>
   );
 }

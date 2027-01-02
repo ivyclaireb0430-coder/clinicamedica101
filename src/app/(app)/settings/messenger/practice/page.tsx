@@ -19,26 +19,26 @@ export default async function PracticeChatPage() {
       <PageHeader title="Practice chat (Messenger bot at AI)" />
       {blanks.length > 0 && (
         <section className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-semibold">May mga script na may hindi pa napupunang bahagi. Makikita ito ng pasyente kapag hindi inayos:</p>
+          <p className="font-semibold">Some scripts have blanks that are not filled in yet. Patients will see them unless fixed:</p>
           <ul className="mt-1 list-disc pl-5">
             {blanks.map((b) => (
               <li key={b.title}>{b.title}: {b.blanks.join(", ")}</li>
             ))}
           </ul>
-          <a className="underline" href="/scripts">Ayusin sa Scripts →</a>
+          <a className="underline" href="/scripts">Fix in Scripts →</a>
         </section>
       )}
       <section className="card mb-4 space-y-1 text-sm">
         <p>
-          Kausapin ang bot na parang pasyente, kasama ang mga button at booking. Ganito mismo ang isasagot nito sa Messenger, gamit ang
-          kasalukuyang scripts, presyo, schedule at mga halimbawang reply.
+          Chat with the bot as if you were a patient, including the buttons and booking. It answers exactly as it would on Messenger, using
+          the current scripts, prices, schedule and example replies.
         </p>
         <p className="muted">
-          Practice lang ito: walang ipinapadala sa Facebook at walang nase-save na appointment o lead. Ang mga kulay-dilaw na linya ay
-          nagsasabi kung ano sana ang gagawin ng app (hal. aabisuhan ang doktor).
+          This is practice only: nothing is sent to Facebook and no appointment or lead is saved. The yellow lines
+          say what the app would have done (e.g. notify the doctor).
         </p>
         <p>
-          May gusto kayong baguhin sa sagot? <a className="underline" href="/settings/messenger/train">Turuan ang AI →</a>
+          Want to change a reply? <a className="underline" href="/settings/messenger/train">Train the AI →</a>
         </p>
       </section>
       <section className="card">

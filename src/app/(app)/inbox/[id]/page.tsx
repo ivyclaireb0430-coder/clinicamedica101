@@ -11,8 +11,8 @@ import { ReplyBox } from "@/components/ReplyBox";
 import { markHandled, sendReply, setPaused } from "../actions";
 
 const ERRORS: Record<string, string> = {
-  window: "Lampas na sa 7 araw mula sa huling message ng pasyente, kaya hindi na puwedeng mag-reply sa Messenger (Meta rule). Tawagan o i-email na lang.",
-  send: "Hindi naipadala ang message. Tingnan kung naka-connect ang Facebook Page.",
+  window: "It has been over 7 days since the patient's last message, so replies on Messenger are no longer allowed (Meta rule). Call or email instead.",
+  send: "The message was not sent. Check that the Facebook Page is connected.",
 };
 
 export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -58,7 +58,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           </form>}
         </div>
       </div>
-      {convo.needsDoctor && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Naghihintay ng sagot ng doktor.</p>}
+      {convo.needsDoctor && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Waiting for the doctor&apos;s reply.</p>}
       {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? error}</p>}
 
       {/* Newest at the bottom; column-reverse keeps the scroll pinned to the latest message. */}
@@ -79,13 +79,13 @@ export default async function ConversationPage({ params, searchParams }: { param
       {convo.viaBotcake ? (
         <section className="card text-sm">
           <p>
-            Galing sa <b>Botcake</b> ang usapang ito (ang tunay na Page). Habang hinihintay ang approval ng Meta, hindi pa makakapag-send ang app dito.
-            Sumagot po muna sa <b>Botcake</b> o sa <b>Meta Business Suite inbox</b> ng Page.
+            This conversation came through <b>Botcake</b> (the live Page). Until Meta approves the app, it cannot send here.
+            Reply in <b>Botcake</b> or the Page&apos;s <b>Meta Business Suite inbox</b> for now.
           </p>
         </section>
       ) : (
       <section className="card">
-        {!inWindow && inAgentWindow && <p className="muted mb-2">Lampas 24 oras na: ipapadala ito bilang “human agent” reply (puwede hanggang 7 araw).</p>}
+        {!inWindow && inAgentWindow && <p className="muted mb-2">Over 24 hours: this is sent as a “human agent” reply (allowed up to 7 days).</p>}
         <ReplyBox action={sendReply.bind(null, id)} scripts={scripts} values={values} disabled={!inAgentWindow} />
       </section>
       )}

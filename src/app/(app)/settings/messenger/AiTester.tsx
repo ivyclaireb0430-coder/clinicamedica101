@@ -21,9 +21,9 @@ const SAMPLES = [
 ];
 
 const ACTION_LABEL: Record<string, string> = {
-  answer: "Sasagot ang AI",
-  book: "Sasagot + ipapakita ang booking buttons",
-  handoff: "Ipapasa sa doktor / staff",
+  answer: "AI answers",
+  book: "Answers + shows booking buttons",
+  handoff: "Passed to doctor / staff",
 };
 
 /** Owner, Dec 20 2026: only the model picked in Settings is ticked, so a test doesn't also pay for Opus every time. */
@@ -33,7 +33,7 @@ export function AiTester({ savedModel }: { savedModel: string }) {
   return (
     <div className="space-y-2">
       <form action={action} className="space-y-2">
-        <textarea name="text" className="input min-h-20" value={text} onChange={(e) => setText(e.target.value)} placeholder="Mag-type ng sample na tanong ng pasyente" maxLength={600} />
+        <textarea name="text" className="input min-h-20" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a sample patient question" maxLength={600} />
         <div className="flex flex-wrap gap-1">
           {SAMPLES.map((s) => (
             <button key={s} type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => setText(s)}>
@@ -48,7 +48,7 @@ export function AiTester({ savedModel }: { savedModel: string }) {
             </label>
           ))}
         </div>
-        <button className="btn-secondary" disabled={pending}>{pending ? "Sumusulat…" : "Subukan"}</button>
+        <button className="btn-secondary" disabled={pending}>{pending ? "Writing…" : "Try it"}</button>
       </form>
       {state.error && <p className="rounded bg-red-50 p-2 text-red-700">{state.error}</p>}
       {state.results && (
@@ -60,12 +60,12 @@ export function AiTester({ savedModel }: { savedModel: string }) {
               {r.action && <p className="muted mt-1 text-xs">{ACTION_LABEL[r.action] ?? r.action}</p>}
               {r.reply && <p className="mt-1 whitespace-pre-wrap">{r.reply}</p>}
               {r.note && <p className="muted mt-1">{r.note}</p>}
-              {r.costPhp != null && <p className="muted mt-1 text-xs">Gastos ng reply na ito: mga ₱{r.costPhp < 0.1 ? r.costPhp.toFixed(3) : r.costPhp.toFixed(2)}</p>}
+              {r.costPhp != null && <p className="muted mt-1 text-xs">Cost of this reply: about ₱{r.costPhp < 0.1 ? r.costPhp.toFixed(3) : r.costPhp.toFixed(2)}</p>}
             </div>
           ))}
         </div>
       )}
-      <p className="muted text-xs">Preview lang ito. Walang ipinapadala sa pasyente.</p>
+      <p className="muted text-xs">This is only a preview. Nothing is sent to patients.</p>
     </div>
   );
 }

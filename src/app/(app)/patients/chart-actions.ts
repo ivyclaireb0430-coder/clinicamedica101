@@ -43,14 +43,14 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
       if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
     }
     if (!photos.length) continue;
-    if (photos.length > MAX_CAMERA_PAGES) redirect(`${back}?error=${encodeURIComponent(`Hanggang ${MAX_CAMERA_PAGES} pahina lang bawat section.`)}`);
+    if (photos.length > MAX_CAMERA_PAGES) redirect(`${back}?error=${encodeURIComponent(`Up to ${MAX_CAMERA_PAGES} pages per section only.`)}`);
     let pdf: Buffer | null = null;
     try {
       pdf = await photosToPdf(await Promise.all(photos.map(async (f) => ({ bytes: new Uint8Array(await f.arrayBuffer()), mimeType: f.type }))), `${CHART_KINDS[k]} ${day}`);
     } catch {
       pdf = null;
     }
-    if (!pdf) redirect(`${back}?error=${encodeURIComponent("Hindi magawang PDF ang picture. Subukan ulit.")}`);
+    if (!pdf) redirect(`${back}?error=${encodeURIComponent("Could not turn the picture into a PDF. Try again.")}`);
     uploads.push([k, new File([new Uint8Array(pdf)], `${CHART_KINDS[k].replace(/\s+/g, "-")}-${day}-camera.pdf`, { type: "application/pdf" })]);
   }
   // Check every file before saving anything, so a wrong file doesn't leave half an entry.
@@ -58,7 +58,7 @@ export async function saveChartEntry(patientId: string, entryId: string | null, 
     const err = validateChartUpload(f);
     if (err) redirect(`${back}?error=${encodeURIComponent(`${f.name}: ${err}`)}`);
   }
-  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Mag-upload ng kahit isang file (info sheet, SOAP, lab results, treatment o prescription).")}`);
+  if (!entryId && uploads.length === 0) redirect(`${back}?error=${encodeURIComponent("Upload at least one file (info sheet, SOAP, lab results, treatment or prescription).")}`);
 
   const data = {
     date: day,
@@ -93,11 +93,11 @@ export async function deleteChartFile(patientId: string, entryId: string, attach
   redirect(`/patients/${patientId}/chart/${entryId}?saved=1`);
 }
 
-/** Delete a whole chart entry and its files (e.g. uploaded to the wrong patient). Needs the typed word "BURAHIN". */
+/** Delete a whole chart entry and its files (e.g. uploaded to the wrong patient). Needs the typed word "DELETE". */
 export async function deleteChartEntry(patientId: string, entryId: string, fd: FormData) {
   const user = await requirePermission("clinical:write");
-  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
-    redirect(`/patients/${patientId}/chart/${entryId}?error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong entry.')}`);
+  if (text(fd, "confirm")?.toUpperCase() !== "DELETE") {
+    redirect(`/patients/${patientId}/chart/${entryId}?error=${encodeURIComponent('Type "DELETE" to delete the whole entry.')}`);
   }
   const entry = await db.chartEntry.findFirst({ where: { id: entryId, patientId }, include: { attachments: true } });
   if (entry) {
@@ -110,12 +110,12 @@ export async function deleteChartEntry(patientId: string, entryId: string, fd: F
 
 /**
  * Owner, Dec 21 2026: erase a patient's whole chart (all entries and files), e.g. a patient who never came back.
- * Needs the typed word "BURAHIN". The patient record, billing and other tabs stay.
+ * Needs the typed word "DELETE". The patient record, billing and other tabs stay.
  */
 export async function deleteWholeChart(patientId: string, fd: FormData) {
   const user = await requirePermission("clinical:write");
-  if (text(fd, "confirm")?.toUpperCase() !== "BURAHIN") {
-    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent('I-type ang "BURAHIN" para burahin ang buong chart.')}`);
+  if (text(fd, "confirm")?.toUpperCase() !== "DELETE") {
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent('Type "DELETE" to delete the whole chart.')}`);
   }
   const files = await db.attachment.findMany({ where: { patientId, chartEntryId: { not: null } }, select: { storageKey: true } });
   const [, entries] = await db.$transaction([
@@ -144,7 +144,7 @@ export async function setChartAiRead(patientId: string, fd: FormData) {
   const user = await requirePermission("settings:manage");
   const on = fd.get("on") === "1";
   if (on && fd.get("consent") !== "on") {
-    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent("I-check muna ang kahon tungkol sa privacy bago i-on ang AI.")}`);
+    redirect(`/patients/${patientId}?tab=chart&error=${encodeURIComponent("Check the privacy box before turning on the AI.")}`);
   }
   await setSetting("chartAiRead", on ? "1" : "0");
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", entityId: "chartAiRead", detail: on ? "AI reads chart files: ON (privacy confirmed)" : "AI reads chart files: OFF" });
@@ -169,7 +169,7 @@ export async function createPatientForChart(fd: FormData) {
     })
     .safeParse(Object.fromEntries(["firstName", "lastName", "birthDate", "sex", "mobile", "address"].map((k) => [k, text(fd, k)])));
   const back = (q: string) => redirect(`/patients/new?${q}`);
-  if (!parsed.success) back(`error=${encodeURIComponent("Ilagay ang pangalan ng pasyente.")}`);
+  if (!parsed.success) back(`error=${encodeURIComponent("Enter the patient's name.")}`);
   const d = parsed.data!;
   if (fd.get("force") !== "1") {
     const same = await db.patient.findFirst({

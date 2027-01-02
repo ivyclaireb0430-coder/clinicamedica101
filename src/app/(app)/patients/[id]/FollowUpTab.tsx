@@ -16,7 +16,7 @@ export async function FollowUpTab({ patientId, canWrite }: { patientId: string; 
     <div className="grid gap-4 md:grid-cols-2">
       <section className="card space-y-3 text-sm">
         <h2>Follow-up schedule</h2>
-        {open.length === 0 && <p className="muted">Walang naka-schedule na follow-up.</p>}
+        {open.length === 0 && <p className="muted">No follow-ups scheduled.</p>}
         <ul className="space-y-2">
           {open.map((f) => (
             <li key={f.id} className="rounded border border-slate-100 p-2">
@@ -59,11 +59,11 @@ export async function FollowUpTab({ patientId, canWrite }: { patientId: string; 
                 {FOLLOW_UP_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
               </select>
             </div>
-            <input className="input" name="note" maxLength={200} placeholder="Scheduling note (walang clinical details)" />
+            <input className="input" name="note" maxLength={200} placeholder="Scheduling note (no clinical details)" />
             <button className="btn">Add follow-up</button>
           </form>
           <p className="muted text-xs">
-            Automatic reminder: 1 araw bago ang due date (kung wala pang booking), tapos bawat linggo kapag lampas na, hanggang 3 beses.
+            Automatic reminder: 1 day before the due date (if not booked yet), then weekly once overdue, up to 3 times.
           </p>
           <hr className="border-slate-100" />
           <h2>Feedback</h2>
@@ -73,7 +73,7 @@ export async function FollowUpTab({ patientId, canWrite }: { patientId: string; 
                 Requested {formatDateTime(f.createdAt)} · {f.submittedAt ? `answered (${f.rating}★)` : "not answered yet"}
               </li>
             ))}
-            {feedback.length === 0 && <li className="muted">Wala pang feedback request.</li>}
+            {feedback.length === 0 && <li className="muted">No feedback requests yet.</li>}
           </ul>
           <form action={sendFeedbackRequest.bind(null, patientId, back)}>
             <button className="btn-secondary">Send feedback request</button>

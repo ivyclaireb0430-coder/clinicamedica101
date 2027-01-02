@@ -101,7 +101,7 @@ export default async function LeadsPage({
           })}
         </div>
       ) : leads.length === 0 ? (
-        <EmptyState>Walang leads dito.</EmptyState>
+        <EmptyState>No leads here.</EmptyState>
       ) : (
         <ul className="space-y-2">
           {leads.map((l) => (

@@ -20,7 +20,7 @@ export default async function ScriptsPage() {
     <>
       <PageHeader
         title="Saved scripts"
-        subtitle="Taglish replies for Messenger. Placeholders: {first_name}, {date}, {time}. Walang medical claims o pangakong resulta."
+        subtitle="Taglish replies for Messenger. Placeholders: {first_name}, {date}, {time}. No medical claims or promised results."
       />
       {categories.map((cat) => (
         <section key={cat} className="mb-6">

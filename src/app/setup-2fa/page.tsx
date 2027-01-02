@@ -33,22 +33,22 @@ export default async function Setup2fa({ searchParams }: { searchParams: Promise
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <form action={enable} className="card w-full max-w-md space-y-4">
-        <h1>I-on ang 2-factor login</h1>
+        <h1>Turn on 2-factor sign-in</h1>
         <p className="text-sm text-slate-700">
-          Para protektado ang patient records, kailangan ng 6-digit code tuwing mag-login. Gamitin ang Google
-          Authenticator o Microsoft Authenticator sa phone ninyo.
+          To protect patient records, a 6-digit code is needed each time you sign in. Use Google
+          Authenticator or Microsoft Authenticator on your phone.
         </p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
-          <li>Buksan ang authenticator app at piliin ang “Add account / Scan QR code”.</li>
-          <li>I-scan ang QR code sa ibaba.</li>
-          <li>Ilagay ang 6-digit code na lalabas.</li>
+          <li>Open the authenticator app and choose “Add account / Scan QR code”.</li>
+          <li>Scan the QR code below.</li>
+          <li>Enter the 6-digit code it shows.</li>
         </ol>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qr} alt="2FA QR code" className="mx-auto h-48 w-48" />
-        <p className="break-all text-center text-xs text-slate-500">Hindi ma-scan? Manual key: {secret}</p>
-        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Mali ang code. Subukan ulit.</p>}
+        <p className="break-all text-center text-xs text-slate-500">Can&apos;t scan? Manual key: {secret}</p>
+        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Wrong code. Try again.</p>}
         <input className="input text-center tracking-widest" name="code" inputMode="numeric" placeholder="123456" required />
-        <button className="btn w-full">I-verify at i-on</button>
+        <button className="btn w-full">Verify and turn on</button>
       </form>
     </main>
   );

@@ -9,18 +9,18 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export default async function SettingsPage() {
   const user = await requireUser();
   const sections = [
-    { href: "/card", title: "Business card & flyer", desc: "Card ni Doc at trifold flyer (Taglish, English), para sa clinic lang: tingnan, i-download, i-print", show: true },
+    { href: "/card", title: "Business card & flyer", desc: "Doc's card and trifold flyer (Taglish, English), for the clinic only: view, download, print", show: true },
     { href: "/followups", title: "Follow-up", desc: "Due follow-ups, missed sessions, recall list, feedback", show: can(user.role, "booking:read") },
-    { href: "/inventory", title: "Inventory", desc: "Gamot, supplies at products: stock, low-stock at expiry alerts, deliveries", show: can(user.role, "inventory:read") },
+    { href: "/inventory", title: "Inventory", desc: "Medicines, supplies and products: stock, low-stock and expiry alerts, deliveries", show: can(user.role, "inventory:read") },
     { href: "/billing", title: "Billing", desc: "Daily collections, receivables, monthly report", show: can(user.role, "billing:read") },
-    { href: "/accounting", title: "Accounting", desc: "Profit and loss, gastos, VAT at withholding, CSV para sa accountant", show: can(user.role, "accounting:read") },
+    { href: "/accounting", title: "Accounting", desc: "Profit and loss, expenses, VAT and withholding, CSV for the accountant", show: can(user.role, "accounting:read") },
     { href: "/settings/exports", title: "Reports & exports", desc: "Monday summary email, CSV downloads", show: can(user.role, "reports:read") },
     { href: "/settings/privacy", title: "Privacy & data", desc: "Data requests, erasure, retention, breach steps", show: can(user.role, "data:export") },
     { href: "/settings/audit", title: "Audit log", desc: "Who viewed or changed patient records", show: can(user.role, "audit:read") },
     { href: "/settings/followup", title: "Follow-up & billing settings", desc: "Recall timing, feedback requests, receipt header", show: can(user.role, "settings:manage") },
     { href: "/settings/schedule", title: "Schedule, fees & closed dates", desc: "Clinic hours, consultation types, blocked dates", show: can(user.role, "booking:write") },
-    { href: "/consults", title: "Online konsulta", desc: "AI assistant ni Doc: Para kay Doc, e-reseta", show: can(user.role, "consult:review") },
-    { href: "/settings/konsulta", title: "Online konsulta settings", desc: "Buksan sa pasyente, PRC license, PTR, Turuan si Doc AI", show: can(user.role, "settings:manage") },
+    { href: "/consults", title: "Online consults", desc: "Doc's AI assistant: For Doc, e-prescriptions", show: can(user.role, "consult:review") },
+    { href: "/settings/konsulta", title: "Online consults settings", desc: "Open to patients, PRC license, PTR, Train Doc AI", show: can(user.role, "settings:manage") },
     { href: "/settings/messenger", title: "Messenger & reminders", desc: "Auto-replies, AI, reminders, takeover", show: can(user.role, "settings:manage") },
     { href: "/scripts", title: "Saved scripts", desc: "Taglish replies used by the bot and inbox", show: true },
     { href: "/settings/website", title: "Website", desc: "Public clinic website: services, intro, contact", show: can(user.role, "settings:manage") },

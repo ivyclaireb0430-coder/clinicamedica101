@@ -17,15 +17,15 @@ const text = (fd: FormData, k: string) => {
 const back = (qs: string) => redirect(`/accounting?${qs}`);
 
 const schema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pumili ng petsa."),
-  category: z.enum(EXPENSE_CATEGORY_KEYS, { message: "Pumili ng category." }),
-  description: z.string().trim().min(1, "Ilagay kung para saan.").max(160),
-  payee: z.string().trim().min(1, "Ilagay kung kanino binayaran.").max(120),
-  payeeTin: z.string().trim().regex(/^[\d-]{9,17}$/, "Ang TIN ay 9 hanggang 14 na numero, hal. 123-456-789-00000.").nullable(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date."),
+  category: z.enum(EXPENSE_CATEGORY_KEYS, { message: "Choose a category." }),
+  description: z.string().trim().min(1, "Enter what it was for.").max(160),
+  payee: z.string().trim().min(1, "Enter who was paid.").max(120),
+  payeeTin: z.string().trim().regex(/^[\d-]{9,17}$/, "A TIN has 9 to 14 digits, e.g. 123-456-789-00000.").nullable(),
   invoiceNo: z.string().trim().max(40).nullable(),
   vatClass: z.enum(VAT_CLASS_KEYS),
   ewtRate: z.coerce.number().int().min(1).max(32).nullable(),
-  method: z.enum(EXPENSE_METHOD_KEYS, { message: "Pumili kung paano binayaran." }),
+  method: z.enum(EXPENSE_METHOD_KEYS, { message: "Choose how it was paid." }),
   reference: z.string().trim().max(60).nullable(),
   notes: z.string().trim().max(300).nullable(),
 });
@@ -44,12 +44,12 @@ export async function addExpense(fd: FormData) {
   const d = parsed.data;
 
   const gross = parsePesos(text(fd, "gross"));
-  if (gross === null) return fail("Ilagay ang halaga, hal. 1500 o 1,500.50.");
+  if (gross === null) return fail("Enter the amount, e.g. 1500 or 1,500.50.");
   const inputVat = d.vatClass === "VATABLE" ? parsePesos(text(fd, "inputVat") ?? "0") : 0;
-  if (inputVat === null) return fail("Mali ang input VAT. Numero lang, hal. 160.71.");
+  if (inputVat === null) return fail("Input VAT is not valid. Numbers only, e.g. 160.71.");
   const ewt = parsePesos(text(fd, "ewt") ?? "0");
-  if (ewt === null) return fail("Mali ang withholding tax. Numero lang, hal. 250.00.");
-  if (ewt > 0 && !d.payeeTin) return fail("Kailangan ang TIN ng binayaran kapag may withholding (para sa BIR 2307).");
+  if (ewt === null) return fail("Withholding tax is not valid. Numbers only, e.g. 250.00.");
+  if (ewt > 0 && !d.payeeTin) return fail("The payee TIN is required when there is withholding (for BIR 2307).");
 
   const e = { grossCentavos: gross, inputVatCentavos: inputVat, ewtCentavos: ewt, vatClass: d.vatClass, ewtRate: ewt > 0 ? d.ewtRate : null };
   const problem = checkExpense(e);
@@ -65,7 +65,7 @@ export async function voidExpense(id: string, fd: FormData) {
   const reason = text(fd, "reason");
   const row = await db.expense.findUniqueOrThrow({ where: { id } });
   const month = row.date.slice(0, 7);
-  if (!reason) back(`tab=expenses&month=${month}&error=${encodeURIComponent("Ilagay kung bakit ivo-void.")}`);
+  if (!reason) back(`tab=expenses&month=${month}&error=${encodeURIComponent("Enter why it is being voided.")}`);
   if (!row.voidedAt) {
     await db.expense.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason!.slice(0, 200) } });
     await audit({ userId: user.id, action: "VOID", entity: "Expense", entityId: id, detail: reason!.slice(0, 200) });

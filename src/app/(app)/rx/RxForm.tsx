@@ -27,24 +27,24 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
       <div className="card space-y-3 text-sm print:hidden">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-bold">℞ Reseta</h1>
-          <button type="button" onClick={() => window.print()} className="btn">🖨️ I-print</button>
+          <h1 className="text-lg font-bold">℞ Prescription</h1>
+          <button type="button" onClick={() => window.print()} className="btn">🖨️ Print</button>
         </div>
         {head.signatureSrc ? (
           <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2 text-emerald-900">
-            <input type="checkbox" checked={eSign} onChange={(e) => setESign(e.target.checked)} /> Ilagay ang e-pirma ni Doc
+            <input type="checkbox" checked={eSign} onChange={(e) => setESign(e.target.checked)} /> Add Doc&apos;s e-signature
           </label>
         ) : (
-          <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Wala pang e-pirma. Ilagay ito sa Settings → Online konsulta → Pirma ni Doc.</p>
+          <p className="rounded-lg bg-amber-50 p-2 text-amber-900">No e-signature yet. Add it in Settings → Online consults → Doc&apos;s signature.</p>
         )}
-        <p className="muted">Pang-clinic: walang e-pirma, pipirmahan ni Doc sa baba. Punan, i-print, at pirmahan. Puwede ring i-print nang blangko para sulat-kamay. Hindi ito sine-save.</p>
+        <p className="muted">Clinic copy: no e-signature, Doc signs at the bottom. Fill in, print and sign. You can also print it blank to handwrite. This is not saved.</p>
         <div className="grid grid-cols-2 gap-2">
           <label className="col-span-2">
-            <span className="label">Pangalan ng pasyente</span>
+            <span className="label">Patient name</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
-            <span className="label">Edad</span>
+            <span className="label">Age</span>
             <input className="input" value={age} onChange={(e) => setAge(e.target.value)} inputMode="numeric" />
           </label>
           <label>
@@ -65,35 +65,35 @@ export function RxForm({ head, start, today }: { head: Head; start: RxPatient; t
           </label>
         </div>
         <div className="space-y-2">
-          <p className="font-semibold">Mga gamot</p>
+          <p className="font-semibold">Medicines</p>
           {lines.map((l, i) => (
             <div key={i} className="space-y-1 rounded-lg border border-slate-200 p-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-500">#{i + 1}</span>
                 {lines.length > 1 && (
-                  <button type="button" className="text-xs text-red-600 underline" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Alisin</button>
+                  <button type="button" className="text-xs text-red-600 underline" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>
                 )}
               </div>
               <div className="grid grid-cols-[1fr_9rem] gap-2">
-                <input className="input" placeholder="Generic, hal. Paracetamol" value={l.drug} onChange={(e) => set(i, "drug", e.target.value)} />
-                <input className="input" placeholder="Form/strength, hal. 500 mg tab" value={l.form} onChange={(e) => set(i, "form", e.target.value)} />
+                <input className="input" placeholder="Generic, e.g. Paracetamol" value={l.drug} onChange={(e) => set(i, "drug", e.target.value)} />
+                <input className="input" placeholder="Form/strength, e.g. 500 mg tab" value={l.form} onChange={(e) => set(i, "form", e.target.value)} />
               </div>
               <div className="grid grid-cols-[1fr_9rem] gap-2">
-                <input className="input" placeholder="Brand name, hal. Biogesic" value={l.brand ?? ""} onChange={(e) => set(i, "brand", e.target.value)} />
-                <input className="input" placeholder="Qty, hal. 20" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} />
+                <input className="input" placeholder="Brand name, e.g. Biogesic" value={l.brand ?? ""} onChange={(e) => set(i, "brand", e.target.value)} />
+                <input className="input" placeholder="Qty, e.g. 20" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} />
               </div>
               <input className="input" placeholder="Sig:" value={l.sig} onChange={(e) => set(i, "sig", e.target.value)} />
             </div>
           ))}
-          <button type="button" className="btn-secondary w-full" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}>+ Dagdag na gamot</button>
+          <button type="button" className="btn-secondary w-full" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}>+ Add medicine</button>
         </div>
         <label className="block">
-          <span className="label">Bilin / notes (optional)</span>
-          <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Hal. Balik after 2 weeks" />
+          <span className="label">Instructions / notes (optional)</span>
+          <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="E.g. Balik after 2 weeks" />
         </label>
       </div>
       <div>
-        <p className="muted mb-2 text-xs print:hidden">Preview ng ipi-print:</p>
+        <p className="muted mb-2 text-xs print:hidden">Print preview:</p>
         <EReseta {...head} signatureSrc={eSign ? head.signatureSrc : undefined} online={false} reference="" patientName={name} age={age || null} sex={sex || null} address={address} date={date} lines={filled} notes={notes} />
       </div>
     </div>

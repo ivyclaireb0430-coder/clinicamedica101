@@ -18,9 +18,9 @@ async function setPassword(formData: FormData) {
 }
 
 const ERRORS: Record<string, string> = {
-  short: "Dapat 12 characters o higit pa.",
-  mismatch: "Hindi magkapareho ang dalawang password.",
-  same: "Pumili ng bago, hindi ang temporary password.",
+  short: "Must be 12 characters or more.",
+  mismatch: "The two passwords do not match.",
+  same: "Choose a new one, not the temporary password.",
 };
 
 export default async function ChangePassword({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -30,15 +30,15 @@ export default async function ChangePassword({ searchParams }: { searchParams: P
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <form action={setPassword} className="card w-full max-w-sm space-y-4">
-        <h1>Gumawa ng bagong password</h1>
+        <h1>Create a new password</h1>
         <p className="text-sm text-slate-700">
-          Temporary password ang ginamit mo. Pumili ng sarili mong password (12+ characters) bago magpatuloy. Itago ito sa
+          You signed in with a temporary password. Choose your own password (12+ characters) before continuing. Keep it in a
           password manager.
         </p>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? ERRORS.short}</p>}
-        <input name="next" type="password" className="input" placeholder="Bagong password (12+ characters)" minLength={12} autoComplete="new-password" required />
-        <input name="confirm" type="password" className="input" placeholder="Ulitin ang bagong password" minLength={12} autoComplete="new-password" required />
-        <button className="btn w-full">I-save ang password</button>
+        <input name="next" type="password" className="input" placeholder="New password (12+ characters)" minLength={12} autoComplete="new-password" required />
+        <input name="confirm" type="password" className="input" placeholder="Repeat the new password" minLength={12} autoComplete="new-password" required />
+        <button className="btn w-full">Save password</button>
       </form>
     </main>
   );

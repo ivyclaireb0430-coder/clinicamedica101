@@ -38,7 +38,7 @@ export default async function InventoryPage({ searchParams }: {
     <>
       <PageHeader
         title="Inventory"
-        subtitle="Gamot, supplies sa treatment, at products na binebenta"
+        subtitle="Medicines, treatment supplies, and products for sale"
         action={manage ? <Link href="/inventory?new=1" className="btn">+ Add item</Link> : undefined}
       />
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
@@ -69,15 +69,15 @@ function Stock({ items, kind, q, manage, archived }: { items: Overview; kind?: s
         <input type="hidden" name="tab" value="stock" />
         <input className="input max-w-xs" name="q" defaultValue={q} placeholder="Hanapin ang item" />
         <select className="input max-w-[12rem]" name="kind" defaultValue={kind ?? ""}>
-          <option value="">Lahat</option>
+          <option value="">All</option>
           {ITEM_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
         </select>
         <button className="btn-secondary">Search</button>
         <Link href={archived ? "/inventory" : "/inventory?archived=1"} className="btn-secondary">{archived ? "Hide archived" : "Show archived"}</Link>
       </form>
-      {manage && <p className="muted text-sm">Halaga ng stock (sa huling presyo ng bili): <span className="font-medium text-slate-900">{formatPhp(totalValue)}</span></p>}
+      {manage && <p className="muted text-sm">Stock value (at the latest purchase price): <span className="font-medium text-slate-900">{formatPhp(totalValue)}</span></p>}
       {shown.length === 0 ? (
-        <EmptyState>{items.length === 0 ? "Wala pang item. I-add ang mga gamot, supplies at products." : "Walang tugma."}</EmptyState>
+        <EmptyState>{items.length === 0 ? "No items yet. Add your medicines, supplies and products." : "No matches."}</EmptyState>
       ) : (
         <section className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -89,7 +89,7 @@ function Stock({ items, kind, q, manage, archived }: { items: Overview; kind?: s
                 <tr key={i.id} className={`border-t border-slate-100 ${i.active ? "" : "opacity-50"}`}>
                   <td className="py-1.5 pr-2">
                     <Link href={`/inventory/${i.id}`} className="font-medium text-brand-700 hover:underline">{i.name}</Link>
-                    {i.expiring.length > 0 && <span className="ml-2 badge bg-orange-100 text-orange-800">{i.expiring.some((l) => l.expired) ? "May expired" : "Malapit mag-expire"}</span>}
+                    {i.expiring.length > 0 && <span className="ml-2 badge bg-orange-100 text-orange-800">{i.expiring.some((l) => l.expired) ? "Has expired stock" : "Expiring soon"}</span>}
                     {!i.active && <span className="muted ml-2 text-xs">archived</span>}
                     <div className="muted text-xs sm:hidden">{kindLabel(i.kind)}{i.pricePhp ? ` · ${formatPhp(i.pricePhp)}` : ""}</div>
                   </td>
@@ -114,8 +114,8 @@ function Alerts({ items }: { items: Overview }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <section className="card text-sm">
-        <h2 className="mb-2">Kailangan nang umorder</h2>
-        {low.length === 0 ? <p className="muted">Sapat ang lahat ng stock. 🎉</p> : (
+        <h2 className="mb-2">Needs reordering</h2>
+        {low.length === 0 ? <p className="muted">All stock is sufficient. 🎉</p> : (
           <ul className="divide-y divide-slate-100">
             {low.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-2 py-2">
@@ -127,8 +127,8 @@ function Alerts({ items }: { items: Overview }) {
         )}
       </section>
       <section className="card text-sm">
-        <h2 className="mb-2">Expired o malapit mag-expire (60 araw)</h2>
-        {expiring.length === 0 ? <p className="muted">Walang malapit mag-expire.</p> : (
+        <h2 className="mb-2">Expired or expiring soon (60 days)</h2>
+        {expiring.length === 0 ? <p className="muted">Nothing expiring soon.</p> : (
           <ul className="divide-y divide-slate-100">
             {expiring.map(({ item, lot }) => (
               <li key={`${item.id}-${lot.movementId}`} className="flex items-center justify-between gap-2 py-2">
@@ -166,7 +166,7 @@ async function Purchases({ month }: { month: string }) {
         <div><div className="muted">Total purchases</div><div className="text-2xl font-semibold">{formatPhp(sum.total)}</div></div>
         {ITEM_KINDS.map((k) => <div key={k.key}><div className="muted">{k.label}</div><div className="font-medium">{formatPhp(sum.byKind[k.key])}</div></div>)}
       </section>
-      {rows.length === 0 ? <EmptyState>Walang delivery na na-record ngayong buwan.</EmptyState> : (
+      {rows.length === 0 ? <EmptyState>No deliveries recorded this month.</EmptyState> : (
         <section className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500"><tr><th className="py-1">Date</th><th>Item</th><th className="text-right">Qty</th><th>Supplier</th><th>Invoice / OR</th><th className="text-right">Total</th></tr></thead>
@@ -194,7 +194,7 @@ function NewItemForm() {
     <section className="card mb-4 text-sm">
       <h2 className="mb-2">New item</h2>
       <form action={createItem} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <label className="col-span-2"><span className="label">Name</span><input className="input" name="name" required maxLength={100} placeholder="hal. Vitamin C 500mg, Syringe 3ml" /></label>
+        <label className="col-span-2"><span className="label">Name</span><input className="input" name="name" required maxLength={100} placeholder="e.g. Vitamin C 500mg, Syringe 3ml" /></label>
         <label><span className="label">Type</span>
           <select className="input" name="kind" defaultValue="MEDICINE">{ITEM_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select>
         </label>

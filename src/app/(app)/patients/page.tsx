@@ -34,7 +34,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
         <button className="btn-secondary">Search</button>
       </form>
       {patients.length === 0 ? (
-        <EmptyState>Wala pang patients{search ? " na tugma" : ""}.</EmptyState>
+        <EmptyState>No {search ? "matching " : ""}patients yet.</EmptyState>
       ) : (
         <ul className="space-y-2">
           {patients.map((p) => (

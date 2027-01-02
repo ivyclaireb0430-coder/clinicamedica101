@@ -7,7 +7,7 @@ import { formatDate, todayManila } from "@/lib/time";
 import { BackLink } from "@/components/ui";
 import { RxForm, type RxPatient } from "./RxForm";
 
-export const metadata = { title: "Reseta · Clinica Medica 101" };
+export const metadata = { title: "Prescription · Clinica Medica 101" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -43,7 +43,7 @@ export default async function RxPage({ searchParams }: { searchParams: Promise<{
         address: "",
         lines: readPrescription(s),
       };
-      back = { href: `/consults/${s.id}`, label: "Konsulta" };
+      back = { href: `/consults/${s.id}`, label: "Consult" };
       await audit({ userId: user.id, action: "EXPORT", entity: "ConsultSession", entityId: s.id, detail: "reseta form" });
     }
   }

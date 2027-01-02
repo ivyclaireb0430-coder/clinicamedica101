@@ -426,15 +426,15 @@ export async function practiceChatTurn(input: { session: unknown; text?: string;
   await requirePermission("settings:manage");
   const { simulateTurn } = await import("@/lib/messenger/simulator");
   const session = simSession.safeParse(input.session);
-  if (!session.success) return { error: "Nag-reset ang practice chat. Subukan ulit." };
+  if (!session.success) return { error: "The practice chat was reset. Try again." };
   const text = input.text?.trim().slice(0, 600) || undefined;
   const payload = input.payload?.slice(0, 200) || undefined;
-  if (!text && !payload) return { error: "Mag-type ng message." };
+  if (!text && !payload) return { error: "Type a message." };
   try {
     return await simulateTurn(session.data, { text, payload }, { useAi: input.useAi });
   } catch (err) {
     console.error("Practice chat failed:", (err as Error).message);
-    return { error: "May error sa practice chat. Subukan ulit." };
+    return { error: "Something went wrong in the practice chat. Try again." };
   }
 }
 
@@ -449,13 +449,13 @@ export async function saveSmtpSettings(formData: FormData) {
   const existing = await loadSmtp();
   const preset = SMTP_PRESETS[String(formData.get("preset") ?? "")];
   const email = z.string().trim().toLowerCase().email().max(120).safeParse(formData.get("user"));
-  if (!email.success) redirect("/settings/email?error=" + encodeURIComponent("Mukhang mali ang email address."));
+  if (!email.success) redirect("/settings/email?error=" + encodeURIComponent("The email address looks wrong."));
   const pass = String(formData.get("pass") ?? "").trim() || existing?.pass || "";
-  if (!pass) redirect("/settings/email?error=" + encodeURIComponent("Ilagay ang password ng email."));
+  if (!pass) redirect("/settings/email?error=" + encodeURIComponent("Enter the email password."));
   let host = preset?.host ?? String(formData.get("host") ?? "").trim();
   let port = preset?.port ?? Number(formData.get("port"));
   if (!/^[a-z0-9.-]{3,100}$/i.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
-    redirect("/settings/email?error=" + encodeURIComponent("Ilagay ang tamang server at port."));
+    redirect("/settings/email?error=" + encodeURIComponent("Enter the correct server and port."));
   }
   host = host.toLowerCase();
   port = Number(port);
@@ -481,9 +481,9 @@ export async function saveBrevoSettings(formData: FormData) {
   }
   const existing = await loadBrevo();
   const from = z.string().trim().toLowerCase().email().max(120).safeParse(formData.get("from"));
-  if (!from.success) redirect("/settings/email?error=" + encodeURIComponent("Mukhang mali ang sender email."));
+  if (!from.success) redirect("/settings/email?error=" + encodeURIComponent("The sender email looks wrong."));
   const apiKey = String(formData.get("apiKey") ?? "").trim() || existing?.apiKey || "";
-  if (!/^xkeysib-[\w-]{20,}$/.test(apiKey)) redirect("/settings/email?error=" + encodeURIComponent("Mukhang hindi buo ang Brevo API key (nagsisimula sa xkeysib-)."));
+  if (!/^xkeysib-[\w-]{20,}$/.test(apiKey)) redirect("/settings/email?error=" + encodeURIComponent("The Brevo API key looks incomplete (it starts with xkeysib-)."));
   await saveBrevo({ apiKey, from: from.data, fromName: String(formData.get("fromName") ?? "").trim().slice(0, 60) || "Clinica Medica 101" });
   await audit({ userId: user.id, action: "UPDATE", entity: "Setting", detail: `Brevo email set: ${from.data}` });
   redirect("/settings/email?saved=1");
@@ -493,10 +493,10 @@ export async function sendTestEmail(formData: FormData) {
   await requirePermission("settings:manage");
   const { loadBrevo, loadSmtp, sendEmail } = await import("@/lib/email");
   const to = z.string().trim().email().safeParse(formData.get("to"));
-  if (!to.success) redirect("/settings/email?error=" + encodeURIComponent("Mukhang mali ang email address."));
-  if (!(await loadBrevo()) && !(await loadSmtp())) redirect("/settings/email?error=" + encodeURIComponent("I-save muna ang email settings."));
-  const r = await sendEmail(to.data, "Test mula sa Clinica Medica 101 app", "Gumagana ang email ng clinic app. Dito manggagaling ang mga paalala sa pasyente.");
-  redirect(r.ok ? "/settings/email?test=ok" : "/settings/email?error=" + encodeURIComponent(r.error ?? "Hindi naipadala."));
+  if (!to.success) redirect("/settings/email?error=" + encodeURIComponent("The email address looks wrong."));
+  if (!(await loadBrevo()) && !(await loadSmtp())) redirect("/settings/email?error=" + encodeURIComponent("Save the email settings first."));
+  const r = await sendEmail(to.data, "Test from the Clinica Medica 101 app", "The clinic app's email works. Patient reminders will be sent from here.");
+  redirect(r.ok ? "/settings/email?test=ok" : "/settings/email?error=" + encodeURIComponent(r.error ?? "Not sent."));
 }
 
 export type AiTestReply = { model: string; label: string; action?: string; reply?: string; note?: string; error?: string; costPhp?: number | null };
@@ -513,12 +513,12 @@ export async function testAiReply(_prev: AiTestResult, formData: FormData): Prom
   const { BOTCAKE_CHANNEL_NOTE, DOC_VOICE_NOTE } = await import("@/lib/messenger/botcake-reply");
   const { getSetting } = await import("@/lib/settings");
   const text = z.string().trim().min(1).max(600).safeParse(formData.get("text"));
-  if (!text.success) return { error: "Mag-type ng sample message." };
+  if (!text.success) return { error: "Type a sample message." };
   const apiKey = await aiApiKey();
-  if (!apiKey) return { error: "Wala pang API key. Ilagay muna ito sa itaas." };
+  if (!apiKey) return { error: "No API key yet. Add it above first." };
   const compare = formData.getAll("models").map(String);
   const models = MESSENGER_AI_MODELS.filter((m) => compare.includes(m.id));
-  if (!models.length) return { error: "Pumili ng kahit isang model." };
+  if (!models.length) return { error: "Choose at least one model." };
   const [baseFacts, examples, health, docVoice] = await Promise.all([loadClinicFacts(), loadStyleExamples(), getSetting("aiHealthInquiries"), getSetting("guideDocGreeting")]);
   const facts = `${baseFacts}\n\n${BOTCAKE_CHANNEL_NOTE}${docVoice === "1" ? `\n\n${DOC_VOICE_NOTE}` : ""}`;
   const results = await Promise.all(
@@ -528,11 +528,11 @@ export async function testAiReply(_prev: AiTestResult, formData: FormData): Prom
         generateAiDecision({ ...args, apiKey, model: m.id, onUsage: (model, usage) => (costPhp = replyCostPhp(model, usage)) }),
       );
       const base = { model: m.id, label: m.label, costPhp };
-      if (!decision) return { ...base, error: "Hindi sumagot ang AI (error o timeout). Sa live, ipapasa ito sa staff." };
+      if (!decision) return { ...base, error: "The AI did not answer (error or timeout). In live chats, this is passed to staff." };
       if (!decision.reply) {
-        return { ...base, action: "handoff", note: "Emergency, health (kapag naka-off ang health inquiries), o hindi ligtas na sagot: ang matatanggap ng pasyente ay ang 'Ipapasa sa doktor' na script, at aabisuhan ang doktor." };
+        return { ...base, action: "handoff", note: "Emergency, health (when health inquiries are off), or an unsafe reply: the patient gets the 'Ipapasa sa doktor' (handoff) script, and the doctor is notified." };
       }
-      return { ...base, action: decision.action, reply: decision.reply, note: decision.notifyDoctor ? "Health inquiry: aabisuhan din ang doktor." : undefined };
+      return { ...base, action: decision.action, reply: decision.reply, note: decision.notifyDoctor ? "Health inquiry: the doctor is also notified." : undefined };
     }),
   );
   return { results };
@@ -610,17 +610,17 @@ export type TrainerTurnResult = {
 export async function trainAiTurn(input: { history: unknown }): Promise<TrainerTurnResult> {
   await requirePermission("settings:manage");
   const history = z.array(trainerLine).min(1).max(60).safeParse(input.history);
-  if (!history.success || history.data.at(-1)?.from !== "owner") return { error: "Mag-type ng message." };
+  if (!history.success || history.data.at(-1)?.from !== "owner") return { error: "Type a message." };
   const { aiApiKey, loadClinicFacts, loadStyleExamples } = await import("@/lib/messenger/ai-context");
   const { trainerTurn } = await import("@/lib/messenger/trainer");
   const apiKey = await aiApiKey();
-  if (!apiKey) return { error: "Wala pang AI API key. Ilagay muna ito sa Messenger settings." };
+  if (!apiKey) return { error: "No AI API key yet. Add it first in Messenger settings." };
   const facts = await loadClinicFacts();
   // Dec 20 2026: the training chat follows the model picked in Settings too, so Opus isn't billed behind the owner's back.
   const { messengerModel } = await import("@/lib/messenger/ai");
   const { getSetting } = await import("@/lib/settings");
   const turn = await trainerTurn({ knowledge: facts, history: history.data, apiKey, model: messengerModel(await getSetting("aiModel")) });
-  if (!turn) return { error: "Hindi sumagot ang AI (error o timeout). Subukan ulit." };
+  if (!turn) return { error: "The AI did not answer (error or timeout). Try again." };
   let preview: TrainerTurnResult["preview"];
   if (turn.tryMessage) {
     const { decideAiReply, generateAiDecision } = await import("@/lib/messenger/ai");
@@ -631,10 +631,10 @@ export async function trainAiTurn(input: { history: unknown }): Promise<TrainerT
       (args) => generateAiDecision({ ...args, apiKey }),
     );
     preview = !d
-      ? { patientMessage: turn.tryMessage, note: "Hindi sumagot ang AI (error o timeout). Sa live, ipapasa ito sa staff." }
+      ? { patientMessage: turn.tryMessage, note: "The AI did not answer (error or timeout). In live chats, this is passed to staff." }
       : !d.reply
-        ? { patientMessage: turn.tryMessage, note: "Health/emergency o hindi ligtas na sagot: ang matatanggap ng pasyente ay ang 'Ipapasa sa doktor' na script, at aabisuhan ang doktor." }
-        : { patientMessage: turn.tryMessage, reply: d.reply, note: d.action === "book" ? "Lalabas din ang booking buttons." : d.action === "handoff" ? "Ipapasa rin sa staff." : undefined };
+        ? { patientMessage: turn.tryMessage, note: "Health/emergency or an unsafe reply: the patient gets the 'Ipapasa sa doktor' (handoff) script, and the doctor is notified." }
+        : { patientMessage: turn.tryMessage, reply: d.reply, note: d.action === "book" ? "The booking buttons also show." : d.action === "handoff" ? "Also passed to staff." : undefined };
   }
   return { reply: turn.reply, lessons: turn.lessons, preview };
 }
@@ -643,7 +643,7 @@ export async function trainAiTurn(input: { history: unknown }): Promise<TrainerT
 export async function saveAiLesson(input: { kind: string; text: string }) {
   const user = await requirePermission("settings:manage");
   const parsed = z.object({ kind: z.enum(["RULE", "FACT"]), text: z.string().trim().min(3).max(400) }).safeParse(input);
-  if (!parsed.success) return { error: "Hindi ma-save ang aral." };
+  if (!parsed.success) return { error: "Could not save the lesson." };
   const { redact } = await import("@/lib/messenger/ai");
   const lesson = await db.aiLesson.create({ data: { kind: parsed.data.kind, text: redact(parsed.data.text) } });
   await audit({ userId: user.id, action: "CREATE", entity: "AiLesson", entityId: lesson.id });

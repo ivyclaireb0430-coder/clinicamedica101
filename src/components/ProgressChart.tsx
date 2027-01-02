@@ -9,7 +9,7 @@ const shortDate = (d: string) =>
 
 /** Single-series 0–10 trend of the main complaint. The entries list below it is the table view. */
 export function ProgressChart({ points }: { points: Point[] }) {
-  if (points.length < 2) return <p className="muted text-sm">Kailangan ng hindi bababa sa 2 rating para makita ang trend.</p>;
+  if (points.length < 2) return <p className="muted text-sm">At least 2 ratings are needed to show the trend.</p>;
   return (
     <div className="h-56 w-full" role="img" aria-label={`Progress scores from ${points[0].score} to ${points[points.length - 1].score} out of 10`}>
       <ResponsiveContainer width="100%" height="100%">

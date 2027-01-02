@@ -6,9 +6,9 @@ import { BackLink, PageHeader } from "@/components/ui";
 import { syncGoogleNow } from "../actions";
 
 const ERRORS: Record<string, string> = {
-  config: "Wala pang GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET sa server settings. Sundan ang Google setup steps sa Phase 0 plan.",
-  denied: "Hindi natuloy ang pag-connect. Subukan ulit.",
-  failed: "May error sa Google. Subukan ulit mamaya.",
+  config: "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not in the server settings yet. Follow the Google setup steps in the Phase 0 plan.",
+  denied: "The connection did not go through. Try again.",
+  failed: "Google returned an error. Try again later.",
 };
 
 export default async function GooglePage({ searchParams }: { searchParams: Promise<{ error?: string; connected?: string; synced?: string }> }) {

@@ -50,10 +50,10 @@ export function explainSmtpError(err: unknown): string {
   const e = err as { code?: string; responseCode?: number; response?: string; message?: string };
   const text = `${e.response ?? ""} ${e.message ?? ""}`;
   if (/SmtpClientAuthentication is disabled|5\.7\.139/i.test(text)) {
-    return "Naka-off ang SMTP sa Microsoft 365 account na ito. Kailangang i-on ang 'Authenticated SMTP' para sa mailbox (sa GoDaddy/Microsoft 365 admin).";
+    return "SMTP is turned off for this Microsoft 365 account. Turn on 'Authenticated SMTP' for the mailbox (in the GoDaddy/Microsoft 365 admin).";
   }
-  if (e.code === "EAUTH" || e.responseCode === 535) return "Mali ang email o password (o kailangan ng app password).";
-  if (e.code === "ETIMEDOUT" || e.code === "ECONNECTION" || e.code === "ESOCKET") return "Hindi maabot ang mail server. I-check ang server at port.";
+  if (e.code === "EAUTH" || e.responseCode === 535) return "Wrong email or password (or an app password is needed).";
+  if (e.code === "ETIMEDOUT" || e.code === "ECONNECTION" || e.code === "ESOCKET") return "Cannot reach the mail server. Check the server and port.";
   return (e.message ?? "SMTP error").slice(0, 200);
 }
 
@@ -89,12 +89,12 @@ export async function sendBrevo(cfg: BrevoConfig, to: string, subject: string, t
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    return { ok: false, error: "Hindi maabot ang Brevo." };
+    return { ok: false, error: "Cannot reach Brevo." };
   }
   if (res.ok) return { ok: true };
   const body = (await res.json().catch(() => ({}))) as { message?: string };
-  if (res.status === 401) return { ok: false, error: "Mali ang Brevo API key." };
-  if (/sender/i.test(body.message ?? "")) return { ok: false, error: "Hindi pa verified sa Brevo ang sender o domain. Tapusin ang DNS records sa GoDaddy." };
+  if (res.status === 401) return { ok: false, error: "Wrong Brevo API key." };
+  if (/sender/i.test(body.message ?? "")) return { ok: false, error: "The sender or domain is not verified in Brevo yet. Finish the DNS records in GoDaddy." };
   return { ok: false, error: `Brevo ${res.status}: ${(body.message ?? "error").slice(0, 160)}` };
 }
 

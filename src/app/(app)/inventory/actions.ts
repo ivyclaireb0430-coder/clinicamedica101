@@ -23,7 +23,7 @@ const pesos = z.coerce.number().int("Whole pesos only").min(0).max(10_000_000);
 const itemFields = z.object({
   name: z.string().trim().min(1, "Enter the item name").max(100),
   kind: z.enum(ITEM_KIND_KEYS),
-  unit: z.string().trim().min(1, "Enter the unit (hal. pc, box, vial)").max(20),
+  unit: z.string().trim().min(1, "Enter the unit (e.g. pc, box, vial)").max(20),
   sku: z.string().max(40).nullable(),
   reorderLevel: z.coerce.number().int().min(0).max(1_000_000),
   costPhp: pesos,
@@ -99,7 +99,7 @@ export async function takeOutStock(itemId: string, fd: FormData) {
   if (!parsed.success) fail(itemId, parsed.error.issues[0].message);
   const d = parsed.data!;
   const available = await itemOnHand(itemId);
-  if (d.qty > available) fail(itemId, `Kulang ang stock: ${available} lang ang natitira. Kung mali ang bilang, i-adjust muna ang stock count.`);
+  if (d.qty > available) fail(itemId, `Not enough stock: only ${available} left. If the count is wrong, adjust the stock count first.`);
   const m = await db.stockMovement.create({ data: { itemId, type: d.type, qty: -d.qty, date: d.date, note: d.note, createdById: user.id } });
   await audit({ userId: user.id, action: "CREATE", entity: "StockMovement", entityId: m.id, detail: `${d.type} -${d.qty}` });
   redirect(itemPage(itemId, `saved=${d.type === "USE" ? "used" : "expired"}`));
@@ -145,12 +145,12 @@ export async function sellProduct(patientId: string, fd: FormData) {
   const item = await db.inventoryItem.findUnique({ where: { id: d.itemId } });
   if (!item || !item.active) redirect(back(`error=${encodeURIComponent("Item not found")}`));
   const amountPhp = d.amountPhp ?? (item!.pricePhp ?? 0) * d.qty;
-  if (amountPhp <= 0) redirect(back(`error=${encodeURIComponent(`Walang presyo ang ${item!.name}. Ilagay ang amount.`)}`));
+  if (amountPhp <= 0) redirect(back(`error=${encodeURIComponent(`${item!.name} has no price. Enter the amount.`)}`));
 
   const result = await db.$transaction(async (tx) => {
     const stock = await tx.stockMovement.aggregate({ where: { itemId: item!.id, voidedAt: null }, _sum: { qty: true } });
     const available = stock._sum.qty ?? 0;
-    if (d.qty > available) return { error: `Kulang ang stock ng ${item!.name}: ${available} ${item!.unit} lang ang natitira.` };
+    if (d.qty > available) return { error: `Not enough ${item!.name} in stock: only ${available} ${item!.unit} left.` };
     const charge = await tx.charge.create({
       data: {
         patientId, date: d.date, category: "PRODUCT", amountPhp, createdById: user.id,

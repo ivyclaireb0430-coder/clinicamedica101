@@ -6,7 +6,7 @@ export const CHART_ACCEPT = CHART_TYPES.join(",");
  * Owner, Dec 21 2026: a chart has three sections. Dec 26 2026: Prescription (the reseta) and the Patient Info Sheet
  * (the paper form the patient fills in; its pictures are always saved as one PDF).
  */
-export const CHART_KINDS = { INFO_SHEET: "Patient Info Sheet", SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treatment", PRESCRIPTION: "Prescription", ONLINE: "Online konsulta" } as const;
+export const CHART_KINDS = { INFO_SHEET: "Patient Info Sheet", SOAP: "SOAP", LAB: "Lab results", TREATMENT: "Treatment", PRESCRIPTION: "Prescription", ONLINE: "Online consult" } as const;
 export const CHART_ICONS: Record<ChartKind, string> = { INFO_SHEET: "🪪", SOAP: "📋", LAB: "🧪", TREATMENT: "🩺", PRESCRIPTION: "℞", ONLINE: "💻" };
 /** Sections whose uploaded pictures (not only camera pictures) are turned into one PDF. */
 export const PDF_ONLY_KINDS: readonly ChartKind[] = ["INFO_SHEET"];
@@ -18,9 +18,9 @@ export type ChartKind = keyof typeof CHART_KINDS;
 
 /** Only JPG, PNG or PDF, up to 10 MB each (same limit as other patient files). */
 export function validateChartUpload(file: { size: number; type: string; name?: string }): string | null {
-  if (file.size === 0) return "Walang laman ang file";
-  if (file.size > 10 * 1024 * 1024) return "Lampas 10 MB ang file";
-  if (!(CHART_TYPES as readonly string[]).includes(file.type)) return "JPG, PNG o PDF lang ang puwede";
+  if (file.size === 0) return "The file is empty";
+  if (file.size > 10 * 1024 * 1024) return "The file is over 10 MB";
+  if (!(CHART_TYPES as readonly string[]).includes(file.type)) return "Only JPG, PNG or PDF is allowed";
   return null;
 }
 

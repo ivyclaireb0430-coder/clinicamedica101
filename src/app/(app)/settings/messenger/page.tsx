@@ -13,11 +13,11 @@ import { botcakeKey, fallbackTemplate } from "@/lib/messenger/botcake-reply";
 import { META_FIELDS, SECRET_FIELDS, fieldsFromServer, loadStoredMetaCreds, type MetaField } from "@/lib/messenger/meta-creds";
 
 const FB_ERRORS: Record<string, string> = {
-  appid: "App ID (numero lang)",
-  pageid: "Page ID (numero lang)",
-  secret: "App Secret (32 na letra at numero)",
-  token: "Page access token (nagsisimula sa EAA)",
-  username: "Page username (walang @ o space)",
+  appid: "App ID (numbers only)",
+  pageid: "Page ID (numbers only)",
+  secret: "App Secret (32 letters and numbers)",
+  token: "Page access token (starts with EAA)",
+  username: "Page username (no @ or spaces)",
 };
 
 export default async function MessengerSettings({ searchParams }: { searchParams: Promise<{ comment_error?: string; saved?: string; template?: string; template_error?: string; key_error?: string; fb_error?: string; webhook?: string; webhook_error?: string; botcake?: string }> }) {
@@ -54,11 +54,11 @@ export default async function MessengerSettings({ searchParams }: { searchParams
       <PageHeader title="Messenger & reminders" />
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
       {sp.template && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Reminder template created on Meta.</p>}
-      {sp.webhook && <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Naka-subscribe na ulit ang Page sa Messenger webhook. ✅</p>}
-      {sp.webhook_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi na-subscribe ang webhook: {sp.webhook_error}</p>}
-      {sp.fb_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Mukhang mali ang {FB_ERRORS[sp.fb_error] ?? "Facebook key"}. Baka na-autofill ng browser ang email o password; burahin at ilagay ang tamang value.</p>}
-      {sp.comment_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Kulang o masyadong mahaba ang message para sa mga nag-comment.</p>}
-      {sp.key_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Mukhang hindi buo ang API key. Dapat nagsisimula ito sa sk-ant- at walang ibang kasama.</p>}
+      {sp.webhook && <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">The Page is subscribed to the Messenger webhook again. ✅</p>}
+      {sp.webhook_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Webhook not subscribed: {sp.webhook_error}</p>}
+      {sp.fb_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">The {FB_ERRORS[sp.fb_error] ?? "Facebook key"} looks wrong. The browser may have autofilled an email or password; clear it and enter the right value.</p>}
+      {sp.comment_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">The message for commenters is missing or too long.</p>}
+      {sp.key_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">The API key looks incomplete. It must start with sk-ant- and contain nothing else.</p>}
       {sp.template_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Meta error: {sp.template_error}</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -88,10 +88,10 @@ export default async function MessengerSettings({ searchParams }: { searchParams
 
         <section className="card space-y-3 text-sm md:col-span-2">
           <h2>Facebook Page connection</h2>
-          <p>Kopyahin ang dalawang ito papunta sa Meta app → Messenger API Settings → Configure webhooks:</p>
+          <p>Copy these two into the Meta app → Messenger API Settings → Configure webhooks:</p>
           <div className="space-y-1 rounded bg-slate-50 p-2">
             <div className="break-all">Callback URL: <b className="select-all">{appUrl}/api/webhooks/messenger</b></div>
-            <div className="break-all">Verify token: <b className="select-all">{verifyToken || "wala (META_VERIFY_TOKEN)"}</b></div>
+            <div className="break-all">Verify token: <b className="select-all">{verifyToken || "none (META_VERIFY_TOKEN)"}</b></div>
           </div>
           <WebhookStatus />
           <form action={saveFacebookKeys} className="grid gap-2 md:grid-cols-2">
@@ -102,7 +102,7 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               return (
                 <div key={k}>
                   <label className="label" htmlFor={k}>
-                    {META_FIELDS[k]} {onServer ? "· set sa server" : saved ? "· naka-save ✓" : ""}
+                    {META_FIELDS[k]} {onServer ? "· set on server" : saved ? "· saved ✓" : ""}
                   </label>
                   <input
                     id={k}
@@ -117,55 +117,55 @@ export default async function MessengerSettings({ searchParams }: { searchParams
                     data-lpignore="true"
                     className="input"
                     disabled={onServer}
-                    placeholder={saved ? (secret ? "naka-save (iwanang blangko para hindi palitan)" : fbStored[k]) : ""}
+                    placeholder={saved ? (secret ? "saved (leave blank to keep)" : fbStored[k]) : ""}
                   />
                 </div>
               );
             })}
             <div className="flex items-end gap-2">
-              <button className="btn">I-save ang Facebook keys</button>
-              {Object.keys(fbStored).length > 0 && <button className="btn-secondary" name="clear" value="1">Alisin lahat</button>}
+              <button className="btn">Save Facebook keys</button>
+              {Object.keys(fbStored).length > 0 && <button className="btn-secondary" name="clear" value="1">Remove all</button>}
             </div>
           </form>
-          <p className="muted text-xs">Naka-encrypt ang mga key at hindi na ipinapakita ulit. Iwanang blangko ang field para hindi palitan.</p>
+          <p className="muted text-xs">Keys are encrypted and never shown again. Leave a field blank to keep its value.</p>
         </section>
 
         <section className="card space-y-3 text-sm md:col-span-2">
           <h2>AI replies (Messenger inquiries)</h2>
           <p>
-            Kapag hindi tugma sa mga button o keyword ang message (hal. galing sa ad: &quot;interested po&quot;, &quot;may HMO ba?&quot;), ang AI ang
-            sasagot gamit lang ang clinic info: fees, promo, oras, location, services, at hihikayatin silang mag-book. Hindi ito
-            nagbibigay ng medical advice. Ang mukhang emergency ay agad na ipinapasa sa doktor at staff.
+            When a message does not match the buttons or keywords (e.g. from an ad: &quot;interested po&quot;, &quot;may HMO ba?&quot;), the AI
+            answers using only clinic info: fees, promo, hours, location, services, and encourages them to book. It never
+            gives medical advice. Anything that looks like an emergency is passed to the doctor and staff right away.
           </p>
-          <div>AI provider key: <b>{aiFromServer ? "Set (sa server)" : aiReady ? "Set" : "Not set yet"}</b> · Nagamit ngayong araw: <b>{aiUsed}</b> / {aiLimit}</div>
+          <div>AI provider key: <b>{aiFromServer ? "Set (on server)" : aiReady ? "Set" : "Not set yet"}</b> · Used today: <b>{aiUsed}</b> / {aiLimit}</div>
           {aiLastError && (
             <div className="rounded bg-amber-50 p-2 text-amber-900">
-              Huling error ng AI: <b>{formatDateTime(new Date(aiLastError.at))}</b>: {aiErrorLabel(aiLastError.reason)}
+              Last AI error: <b>{formatDateTime(new Date(aiLastError.at))}</b>: {aiErrorLabel(aiLastError.reason)}
             </div>
           )}
           {!aiFromServer && (
             <form action={saveAiApiKey} className="flex flex-wrap items-end gap-2">
               <div className="min-w-64 flex-1">
-                <label className="label" htmlFor="apiKey">{aiReady ? "Palitan ang Anthropic API key" : "I-paste ang Anthropic API key (nagsisimula sa sk-ant-)"}</label>
+                <label className="label" htmlFor="apiKey">{aiReady ? "Replace the Anthropic API key" : "Paste the Anthropic API key (starts with sk-ant-)"}</label>
                 <input id="apiKey" name="apiKey" type="text" autoComplete="off" spellCheck={false} style={{ WebkitTextSecurity: "disc" } as React.CSSProperties} data-1p-ignore data-lpignore="true" className="input" placeholder="sk-ant-..." required />
               </div>
-              <button className="btn">I-save ang key</button>
+              <button className="btn">Save key</button>
               {aiReady && (
-                <button className="btn-secondary" name="clear" value="1" formNoValidate>Alisin</button>
+                <button className="btn-secondary" name="clear" value="1" formNoValidate>Remove</button>
               )}
             </form>
           )}
-          {!aiFromServer && <p className="muted text-xs">Naka-encrypt ang key sa database at hindi na ito ipinapakita ulit.</p>}
+          {!aiFromServer && <p className="muted text-xs">The key is encrypted in the database and never shown again.</p>}
           <form action={saveAiSettings} className="flex flex-wrap items-end gap-3">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="aiRepliesEnabled" defaultChecked={aiOn === "1"} disabled={!aiReady} /> I-on ang AI replies
+              <input type="checkbox" name="aiRepliesEnabled" defaultChecked={aiOn === "1"} disabled={!aiReady} /> Turn on AI replies
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="aiHealthInquiries" defaultChecked={aiHealth === "1"} /> Sagutin din ang mga tanong tungkol sa sakit
-              (walang medical advice, iimbitahang mag-book; aabisuhan pa rin ang doktor)
+              <input type="checkbox" name="aiHealthInquiries" defaultChecked={aiHealth === "1"} /> Also answer questions about illnesses
+              (no medical advice, invites them to book; the doctor is still notified)
             </label>
             <div>
-              <label className="label" htmlFor="aiDailyLimit">Max AI replies bawat araw</label>
+              <label className="label" htmlFor="aiDailyLimit">Max AI replies per day</label>
               <input id="aiDailyLimit" name="aiDailyLimit" type="number" min={0} max={5000} className="input w-28" defaultValue={aiLimit} />
             </div>
             <div>
@@ -177,52 +177,52 @@ export default async function MessengerSettings({ searchParams }: { searchParams
               </select>
             </div>
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="aiKeywordFirst" defaultChecked={aiKeywordFirst !== "0"} /> Libreng sagot (walang AI) kapag MAKATI o ONLINE
-              lang ang reply ng lead: diretso nang ipapadala ang link
+              <input type="checkbox" name="aiKeywordFirst" defaultChecked={aiKeywordFirst !== "0"} /> Free reply (no AI) when the lead only replies MAKATI or
+              ONLINE: the link is sent right away
             </label>
             <button className="btn">Save</button>
           </form>
           <p>
-            <a className="underline" href="/settings/messenger/examples">Halimbawang reply para sa AI →</a> Pumili ng mga dating reply ng
-            staff para gayahin ng AI ang tono ninyo.
+            <a className="underline" href="/settings/messenger/examples">Example replies for the AI →</a> Pick past staff replies
+            so the AI copies your tone.
           </p>
-          <p className="muted">Kapag naka-on, idinadagdag sa Privacy Notice na ang mga general na message ay pinoproseso ng AI provider.</p>
+          <p className="muted">When on, the Privacy Notice says that general messages are processed by an AI provider.</p>
           <p>
-            <a className="btn inline-block" href="/settings/messenger/train">Turuan ang AI →</a>{" "}
-            <span className="muted">Kausapin ang AI para turuan ito ng impormasyon at ng paraan ng pagsagot, gaya ng sa Meta AI.</span>
+            <a className="btn inline-block" href="/settings/messenger/train">Train the AI →</a>{" "}
+            <span className="muted">Chat with the AI to teach it information and how to answer, like with Meta AI.</span>
           </p>
           <p>
             <a className="btn-secondary inline-block" href="/settings/messenger/practice">Practice chat →</a>{" "}
-            <span className="muted">Kausapin ang buong bot (AI, buttons at booking) na parang pasyente. Walang ipinapadala.</span>
+            <span className="muted">Chat with the whole bot (AI, buttons and booking) as if you were a patient. Nothing is sent.</span>
           </p>
           {aiReady && (
             <div className="border-t border-slate-100 pt-3">
-              <h3 className="mb-2 font-semibold">Subukan muna at ikumpara ang mga model</h3>
+              <h3 className="mb-2 font-semibold">Test and compare the models first</h3>
               <AiTester savedModel={messengerModel(aiModel)} />
             </div>
           )}
         </section>
 
         <section className="card space-y-3 text-sm md:col-span-2">
-          <h2>Auto-message sa mga nag-comment (posts at ads)</h2>
+          <h2>Auto-message to commenters (posts and ads)</h2>
           <p>
-            Kapag may nag-comment sa post o ad ng Page, padadalhan sila ng isang private message sa Messenger. Kapag sumagot sila, ang bot at
-            AI na ang bahala, at lalabas ang usapan sa Inbox. Isang message lang bawat tao bawat post sa loob ng 7 araw.
+            When someone comments on a Page post or ad, they get one private message on Messenger. If they reply, the bot and
+            AI take over, and the conversation shows in the Inbox. Only one message per person per post within 7 days.
           </p>
           <p className="muted">
-            Kailangan: sa Meta app, i-subscribe ang Page sa <b>feed</b> (bukod sa messages), at ang permission na pages_read_engagement
-            (at pages_manage_engagement para sa public reply). Huwag itong i-on habang naka-on pa ang Botcake, para hindi doble ang message.
+            Needs: in the Meta app, subscribe the Page to <b>feed</b> (besides messages), and the pages_read_engagement permission
+            (and pages_manage_engagement for public replies). Do not turn this on while Botcake is on, so messages are not doubled.
           </p>
           <form action={saveCommentSettings} className="space-y-2">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="commentRepliesEnabled" defaultChecked={commentOn === "1"} /> I-on ang auto-message sa mga nag-comment
+              <input type="checkbox" name="commentRepliesEnabled" defaultChecked={commentOn === "1"} /> Turn on auto-message to commenters
             </label>
             <div>
-              <label className="label" htmlFor="commentPrivateText">Private message sa Messenger ({"{name}"} = pangalan ng nag-comment)</label>
+              <label className="label" htmlFor="commentPrivateText">Private message on Messenger ({"{name}"} = commenter's name)</label>
               <textarea id="commentPrivateText" name="commentPrivateText" rows={3} maxLength={1000} className="input" defaultValue={commentPrivate} required />
             </div>
             <div>
-              <label className="label" htmlFor="commentPublicText">Public reply sa comment (iwanang blangko kung ayaw)</label>
+              <label className="label" htmlFor="commentPublicText">Public reply to the comment (leave blank for none)</label>
               <input id="commentPublicText" name="commentPublicText" maxLength={500} className="input" defaultValue={commentPublic} />
             </div>
             <button className="btn">Save</button>
@@ -230,98 +230,98 @@ export default async function MessengerSettings({ searchParams }: { searchParams
         </section>
 
         <section id="botcake" className="card space-y-2 text-sm md:col-span-2">
-          <h2>Botcake → AI na sagot</h2>
+          <h2>Botcake → AI replies</h2>
           <p>
-            Habang hinihintay ang Meta, puwedeng tawagin ng Botcake ang link na ito para sa sagot ng AI sa mga tanong na hindi alam ng
-            Botcake. Nasa Inbox dito ang mga usapan. Walang AI label sa sagot. Kailangang naka-on ang AI replies sa itaas.
+            While waiting for Meta, Botcake can call this link to get an AI reply for questions Botcake does not know.
+            The conversations are in the Inbox here. Replies have no AI label. AI replies above must be on.
           </p>
-          {sp.botcake && <p className="rounded bg-green-50 p-2 text-green-800">Na-save. ✅</p>}
+          {sp.botcake && <p className="rounded bg-green-50 p-2 text-green-800">Saved. ✅</p>}
           {bcUrl ? (
             <>
-              <p>Link para sa Botcake (lihim ito: sa Botcake lang ilagay, huwag i-send sa chat):</p>
+              <p>Link for Botcake (keep it secret: put it only in Botcake, never send it in a chat):</p>
               <input readOnly className="input w-full font-mono text-xs" value={bcUrl} />
               <p className="muted">
-                Sa Botcake: &quot;Add a request for dynamic content&quot;, GET, ang link na ito, at Params <code>psid</code> = PSID at <code>text</code> = Last text input
-                (piliin gamit ang {"{ }"}). Ipapakita ng Botcake ang sagot bilang message.
+                In Botcake: &quot;Add a request for dynamic content&quot;, GET, this link, and Params <code>psid</code> = PSID and <code>text</code> = Last text input
+                (pick with {"{ }"}). Botcake shows the answer as a message.
               </p>
               <p>
-                Huling tawag ng Botcake:{" "}
-                {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {lastCallLabel(bcLast.result)}</b> : <b>wala pa</b>}
+                Last Botcake call:{" "}
+                {bcLast ? <b>{formatDateTime(new Date(bcLast.at))} ({bcLast.method}): {lastCallLabel(bcLast.result)}</b> : <b>none yet</b>}
               </p>
               <form action={saveAiFallbackText} className="space-y-1">
-                <label className="label" htmlFor="aiFallbackText">Sagot kapag hindi makasagot ang AI (naabot ang limit, ubos ang credits, o may error)</label>
+                <label className="label" htmlFor="aiFallbackText">Reply when the AI cannot answer (limit reached, out of credits, or an error)</label>
                 <textarea id="aiFallbackText" name="aiFallbackText" rows={4} maxLength={900} className="input w-full" defaultValue={fallbackTemplate(aiFallback)} />
                 <p className="muted">
-                  Puwedeng gamitin ang <code>{"{first_name}"}</code> (pangalan ng pasyente) at <code>{"{link}"}</code> (link para pumili ng petsa). Huwag
-                  maglagay ng presyo na puwedeng magbago nang hindi naa-update dito.
+                  You can use <code>{"{first_name}"}</code> (patient&apos;s name) and <code>{"{link}"}</code> (link to pick a date). Do not
+                  put prices here that might change without being updated.
                 </p>
-                <button className="btn-secondary">I-save ang sagot</button>
+                <button className="btn-secondary">Save reply</button>
               </form>
               <form action={saveOnlineReplyText} className="space-y-1">
-                <label className="label" htmlFor="onlineReplyText">Sagot kapag nagtanong tungkol sa online konsulta (online, video call, hindi makapunta)</label>
+                <label className="label" htmlFor="onlineReplyText">Reply when asked about online consults (online, video call, cannot come in)</label>
                 <textarea id="onlineReplyText" name="onlineReplyText" rows={6} maxLength={900} className="input w-full" defaultValue={onlineReply} />
                 <p className="muted">
-                  Puwedeng gamitin ang <code>{"{first_name}"}</code>, <code>{"{chat_fee}"}</code> at <code>{"{video_fee}"}</code> (mula sa Settings › Online
-                  konsulta), at <code>{"{link}"}</code> (maikling link papunta sa konsulta form). Ginagamit lang ito kapag bukas ang online konsulta.
+                  You can use <code>{"{first_name}"}</code>, <code>{"{chat_fee}"}</code> and <code>{"{video_fee}"}</code> (from Settings › Online
+                  consults), and <code>{"{link}"}</code> (short link to the consult form). Only used when online consults are open.
                 </p>
-                <button className="btn-secondary">I-save ang sagot</button>
+                <button className="btn-secondary">Save reply</button>
               </form>
               <div className="flex gap-2">
-                <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Gumawa ng bagong link</button></form>
-                <form action={setBotcakeLink}><input type="hidden" name="on" value="0" /><button className="btn-secondary">I-off</button></form>
+                <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn-secondary">Make a new link</button></form>
+                <form action={setBotcakeLink}><input type="hidden" name="on" value="0" /><button className="btn-secondary">Turn off</button></form>
               </div>
             </>
           ) : (
-            <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn" disabled={aiOn !== "1" || !aiReady}>Gumawa ng link para sa Botcake</button></form>
+            <form action={setBotcakeLink}><input type="hidden" name="on" value="1" /><button className="btn" disabled={aiOn !== "1" || !aiReady}>Make a link for Botcake</button></form>
           )}
         </section>
 
         <section id="convert" className="card space-y-2 text-sm md:col-span-2">
-          <h2 className="font-semibold">Pag-convert ng leads sa consultation</h2>
+          <h2 className="font-semibold">Converting leads into consultations</h2>
           <p className="muted">
-            Hindi nagbibigay ng presyo ng treatment ang bot: si Doc ang magsasabi pagkatapos ng assessment. Ang malinaw na alok ay ang consultation.
-            Puwedeng gamitin ang <code>{"{first_name}"}</code>, <code>{"{consult_fee}"}</code>, <code>{"{times}"}</code> (pinakamalapit na bakanteng oras),{" "}
-            <code>{"{link}"}</code> (face to face booking) at <code>{"{konsulta_link}"}</code> (online konsulta). Ang linya na walang laman ay hindi isasama.
+            The bot never gives treatment prices: Doc says them after the assessment. The clear offer is the consultation.
+            You can use <code>{"{first_name}"}</code>, <code>{"{consult_fee}"}</code>, <code>{"{times}"}</code> (nearest free times),{" "}
+            <code>{"{link}"}</code> (face-to-face booking) and <code>{"{konsulta_link}"}</code> (online consult). Lines that end up empty are left out.
           </p>
           <form action={saveConvertTexts} className="space-y-1">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="guideEnabled" value="1" defaultChecked={guideEnabled !== "0"} /> Guided chat: bati, tanong tungkol sa concern, 1 o 2
-              tamang impormasyon, tapos Makati o online, at saka isang link lang
+              <input type="checkbox" name="guideEnabled" value="1" defaultChecked={guideEnabled !== "0"} /> Guided chat: greeting, a question about the concern, 1 or 2
+              relevant facts, then Makati or online, and then just one link
             </label>
-            <label className="label" htmlFor="guideTeamGreetingText">Unang bati mula sa team ni Doc</label>
+            <label className="label" htmlFor="guideTeamGreetingText">First greeting from Doc&apos;s team</label>
             <textarea id="guideTeamGreetingText" name="guideTeamGreetingText" rows={4} maxLength={900} className="input w-full" defaultValue={guideTeamGreetingText} />
-            <label className="label" htmlFor="guideDocGreetingText">Unang bati mula mismo kay Doc (gamitin lang kapag aprubado ni Doc ang wording)</label>
+            <label className="label" htmlFor="guideDocGreetingText">First greeting from Doc directly (use only when Doc approved the wording)</label>
             <textarea id="guideDocGreetingText" name="guideDocGreetingText" rows={4} maxLength={900} className="input w-full" defaultValue={guideDocGreetingText} />
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="guideDocGreeting" value="1" defaultChecked={guideDocGreeting === "1"} /> Aprubado ni Doc: lahat ng sagot ng guided chat ay sa boses niya
+              <input type="checkbox" name="guideDocGreeting" value="1" defaultChecked={guideDocGreeting === "1"} /> Approved by Doc: all guided chat replies are in Doc&apos;s voice
             </label>
-            <label className="label" htmlFor="valueReplyText">Sagot kapag nagtanong ng presyo ng treatment, ilang session, o kung kailangang ma-confine</label>
+            <label className="label" htmlFor="valueReplyText">Reply when asked about treatment prices, number of sessions, or confinement</label>
             <textarea id="valueReplyText" name="valueReplyText" rows={8} maxLength={900} className="input w-full" defaultValue={valueReplyText} />
-            <label className="label" htmlFor="valueReplyShortText">Mas maikling sagot kapag naibigay na ang nasa itaas sa parehong chat</label>
+            <label className="label" htmlFor="valueReplyShortText">Shorter reply when the one above was already sent in the same chat</label>
             <textarea id="valueReplyShortText" name="valueReplyShortText" rows={4} maxLength={900} className="input w-full" defaultValue={valueReplyShortText} />
-            <label className="label" htmlFor="leadNudge1Text">1st follow-up sa Messenger (mga 20 oras pagkatapos ng huling message, kung hindi pa nag-book)</label>
+            <label className="label" htmlFor="leadNudge1Text">1st follow-up on Messenger (about 20 hours after the last message, if not booked yet)</label>
             <textarea id="leadNudge1Text" name="leadNudge1Text" rows={4} maxLength={900} className="input w-full" defaultValue={leadNudge1Text} />
-            <label className="label" htmlFor="leadNudge2Text">2nd follow-up sa day 3 (SMS o email lang, kung may number o email)</label>
+            <label className="label" htmlFor="leadNudge2Text">2nd follow-up on day 3 (SMS or email only, if there is a number or email)</label>
             <textarea id="leadNudge2Text" name="leadNudge2Text" rows={4} maxLength={900} className="input w-full" defaultValue={leadNudge2Text} />
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="leadNudgesEnabled" value="1" defaultChecked={leadNudgesEnabled === "1"} /> I-on ang automatic follow-up sa hindi pa nag-book
+              <input type="checkbox" name="leadNudgesEnabled" value="1" defaultChecked={leadNudgesEnabled === "1"} /> Turn on automatic follow-up for leads who have not booked
             </label>
             <p className="muted">
-              Sa Messenger, puwede lang mag-message ang Page sa loob ng 24 oras mula sa huling message ng pasyente, kaya SMS o email ang day 3. Ang mga chat na
-              galing sa Botcake ay hindi pa maaabot ng app hanggang ma-approve ng Meta: i-set up muna ang follow-up sa Botcake (tingnan ang SOP).
+              On Messenger, the Page can only message within 24 hours of the patient&apos;s last message, so day 3 is by SMS or email. Chats
+              that came through Botcake cannot be reached by the app until Meta approves it: set up the follow-up in Botcake for now (see the SOP).
             </p>
-            <button className="btn-secondary">I-save</button>
+            <button className="btn-secondary">Save</button>
           </form>
         </section>
 
         <section className="card space-y-2 text-sm md:col-span-2">
-          <h2>Webhook ng Page</h2>
+          <h2>Page webhook</h2>
           <p>
-            I-click kung hindi dumarating sa Inbox ang mga message, o pagkatapos palitan ang Page. Ise-subscribe ulit ang Page sa
-            messages, postbacks, referrals at echoes.
+            Click this if messages are not arriving in the Inbox, or after changing the Page. It subscribes the Page again to
+            messages, postbacks, referrals and echoes.
           </p>
           <form action={resubscribeWebhooks}>
-            <button className="btn-secondary" disabled={!messengerConfigured()}>I-subscribe ulit ang webhook</button>
+            <button className="btn-secondary" disabled={!messengerConfigured()}>Resubscribe webhook</button>
           </form>
         </section>
 
@@ -344,9 +344,9 @@ export default async function MessengerSettings({ searchParams }: { searchParams
 }
 
 const FALLBACK_LABELS: Record<string, string> = {
-  ai_off: "⚠️ hindi sumagot ang AI: naka-off ang AI replies o walang API key",
-  cap: "⚠️ hindi sumagot ang AI: naabot na ang limit ngayong araw",
-  ai_error: "❌ hindi sumagot ang AI: nagka-error (tingnan ang \"Huling error ng AI\" sa itaas)",
+  ai_off: "⚠️ AI did not answer: AI replies are off or there is no API key",
+  cap: "⚠️ AI did not answer: today's limit was reached",
+  ai_error: "❌ AI did not answer: there was an error (see \"Last AI error\" above)",
 };
 
 function lastCallLabel(result: string): string {
@@ -356,11 +356,11 @@ function lastCallLabel(result: string): string {
 }
 
 const LAST_CALL_LABELS: Record<string, string> = {
-  ok: "✅ sumagot ang AI",
-  wrong_key: "❌ maling key (luma ang link sa Botcake)",
-  missing: "❌ walang laman na variable",
-  rate_limited: "⚠️ sobrang dami ng tawag mula sa iisang tao",
-  error: "❌ nagka-error sa app",
+  ok: "✅ AI answered",
+  wrong_key: "❌ wrong key (the link in Botcake is old)",
+  missing: "❌ empty variable",
+  rate_limited: "⚠️ too many calls from one person",
+  error: "❌ error in the app",
 };
 
 function parseAiError(raw: string): { at: string; reason: string } | null {
@@ -373,11 +373,11 @@ function parseAiError(raw: string): { at: string; reason: string } | null {
 }
 
 function aiErrorLabel(reason: string): string {
-  if (reason === "cap") return "naabot ang limit ngayong araw (taasan ang Max AI replies sa ibaba)";
-  if (/credit balance|billing|insufficient/i.test(reason)) return "ubos na ang credits sa Anthropic account (mag-top up sa console.anthropic.com → Billing)";
-  if (/^api:401|authentication|invalid x-api-key/i.test(reason)) return "mali o expired ang AI API key (palitan sa ibaba)";
-  if (/^api:429|rate.?limit/i.test(reason)) return "sobrang daming request nang sabay (rate limit); kusang babalik";
-  if (/^api:5\d\d|overloaded/i.test(reason)) return "may problema sa AI provider; kusang babalik";
+  if (reason === "cap") return "today's limit was reached (raise Max AI replies below)";
+  if (/credit balance|billing|insufficient/i.test(reason)) return "the Anthropic account is out of credits (top up at console.anthropic.com → Billing)";
+  if (/^api:401|authentication|invalid x-api-key/i.test(reason)) return "the AI API key is wrong or expired (replace it below)";
+  if (/^api:429|rate.?limit/i.test(reason)) return "too many requests at once (rate limit); it recovers on its own";
+  if (/^api:5\d\d|overloaded/i.test(reason)) return "the AI provider has a problem; it recovers on its own";
   return reason;
 }
 
@@ -397,11 +397,11 @@ async function WebhookStatus() {
   if (bad && (!ok || bad > ok)) {
     return (
       <p className="rounded-lg bg-red-50 p-2 text-red-700">
-        May message galing Facebook noong {formatDateTime(bad)} pero tinanggihan dahil mali ang App Secret. I-paste ulit ang tamang
-        App Secret mula sa Meta (App settings → Basic → Show) at i-save.
+        A message from Facebook on {formatDateTime(bad)} was rejected because the App Secret is wrong. Paste the correct
+        App Secret from Meta again (App settings → Basic → Show) and save.
       </p>
     );
   }
-  if (ok) return <p className="rounded-lg bg-emerald-50 p-2 text-emerald-800">Huling message galing Facebook: {formatDateTime(ok)} ✓</p>;
-  return <p className="muted">Wala pang natatanggap na message galing Facebook. Mag-message sa Page para i-test.</p>;
+  if (ok) return <p className="rounded-lg bg-emerald-50 p-2 text-emerald-800">Last message from Facebook: {formatDateTime(ok)} ✓</p>;
+  return <p className="muted">No message received from Facebook yet. Message the Page to test it.</p>;
 }

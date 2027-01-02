@@ -8,11 +8,11 @@ type Lesson = { kind: "RULE" | "FACT"; text: string; saved?: boolean; skipped?: 
 type Line = { from: "owner" | "ai"; text: string; lessons?: Lesson[]; preview?: TrainerTurnResult["preview"] };
 
 const STARTERS = [
-  "Ano na ang alam mo tungkol sa clinic?",
-  "Tanungin mo ako ng mga kulang mong impormasyon",
-  "Paano mo sasagutin ang 'magkano po?'",
-  "Paano mo sasagutin ang 'may diabetes po ako, matutulungan nyo ba ako?'",
-  "Gusto ko mas maikli at mas friendly ang mga sagot mo",
+  "What do you know so far about the clinic?",
+  "Ask me about anything you are missing",
+  "How would you answer 'magkano po?'",
+  "How would you answer 'may diabetes po ako, matutulungan nyo ba ako?'",
+  "I want your replies shorter and friendlier",
 ];
 
 export function TrainerChat() {
@@ -63,8 +63,8 @@ export function TrainerChat() {
       <div className="max-h-[65vh] space-y-3 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
         {lines.length === 0 && (
           <p className="muted">
-            Kausapin ang AI na parang bagong staff. Sabihin ang gusto ninyong tandaan nito, halimbawa: &quot;Tumatanggap kami ng GCash at cash&quot; o
-            &quot;Huwag mong ibigay agad ang presyo, tanungin muna kung ano ang concern&quot;.
+            Talk to the AI like a new staff member. Tell it what you want it to remember, for example: &quot;We accept GCash and cash&quot; or
+            &quot;Don&apos;t give the price right away, ask about the concern first&quot;.
           </p>
         )}
         {lines.map((l, i) => (
@@ -74,29 +74,29 @@ export function TrainerChat() {
             </div>
             {l.preview && (
               <div className="ml-4 max-w-[85%] rounded-lg border border-sky-200 bg-sky-50 p-2">
-                <p className="text-xs text-sky-800">Pasyente: &quot;{l.preview.patientMessage}&quot;</p>
+                <p className="text-xs text-sky-800">Patient: &quot;{l.preview.patientMessage}&quot;</p>
                 {l.preview.reply && <p className="mt-1 whitespace-pre-wrap">{l.preview.reply}</p>}
                 {l.preview.note && <p className="mt-1 text-xs text-amber-700">⚙ {l.preview.note}</p>}
-                <p className="mt-1 text-[11px] text-slate-500">Ganito ang sasabihin ng AI sa Messenger. Kung may gusto kayong baguhin, sabihin lang.</p>
+                <p className="mt-1 text-[11px] text-slate-500">This is what the AI would say on Messenger. If you want anything changed, just say so.</p>
               </div>
             )}
             {l.lessons?.map((x, j) => (
               <div key={j} className="ml-4 flex max-w-[85%] flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2">
-                <span className="rounded bg-white px-1.5 text-[11px] text-emerald-800">{x.kind === "FACT" ? "Impormasyon" : "Paraan ng pagsagot"}</span>
+                <span className="rounded bg-white px-1.5 text-[11px] text-emerald-800">{x.kind === "FACT" ? "Information" : "How to answer"}</span>
                 <span className={`flex-1 ${x.skipped ? "text-slate-400 line-through" : ""}`}>{x.text}</span>
                 {x.saved ? (
-                  <span className="text-emerald-700">✓ Natandaan</span>
+                  <span className="text-emerald-700">✓ Remembered</span>
                 ) : x.skipped ? null : (
                   <>
-                    <button type="button" className="btn" disabled={pending} onClick={() => remember(i, j)}>Tandaan</button>
-                    <button type="button" className="btn-secondary" disabled={pending} onClick={() => remember(i, j, true)}>Huwag</button>
+                    <button type="button" className="btn" disabled={pending} onClick={() => remember(i, j)}>Remember</button>
+                    <button type="button" className="btn-secondary" disabled={pending} onClick={() => remember(i, j, true)}>Skip</button>
                   </>
                 )}
               </div>
             ))}
           </div>
         ))}
-        {pending && <p className="muted">Nag-iisip…</p>}
+        {pending && <p className="muted">Thinking…</p>}
       </div>
 
       <form
@@ -117,7 +117,7 @@ export function TrainerChat() {
               send(text);
             }
           }}
-          placeholder="Turuan ang AI o magtanong…"
+          placeholder="Teach the AI or ask a question…"
           maxLength={2000}
           disabled={pending}
         />
@@ -131,7 +131,7 @@ export function TrainerChat() {
         ))}
         {lines.length > 0 && (
           <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => { setLines([]); setError(null); }}>
-            Bagong usapan
+            New conversation
           </button>
         )}
       </div>

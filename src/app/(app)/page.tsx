@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   return (
     <>
       <PageHeader title={`Hello, ${user.name}`} subtitle={formatDate(now)} />
-      {denied && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Wala kayong access sa page na iyon.</p>}
+      {denied && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">You don&apos;t have access to that page.</p>}
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat tone="sky" label="Today's appointments" value={todays.length} href={`/calendar?date=${today}`} />
@@ -49,7 +49,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <section className="card">
           <h2 className="mb-3 flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-sky-500" />Today</h2>
           {todays.length === 0 ? (
-            <p className="muted">Walang appointment ngayong araw.</p>
+            <p className="muted">No appointments today.</p>
           ) : (
             <ul className="space-y-2">
               {todays.map((a) => (
