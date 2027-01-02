@@ -33,10 +33,10 @@ export default async function AppointmentDetail({
   return (
     <>
       <BackLink href={`/calendar?date=${manilaDateString(appt.startAt)}`} label="Calendar" />
-      {sp.booked && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Booked! Nailagay na rin sa Google Calendar (kung naka-connect).</p>}
+      {sp.booked && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Booked! Also added to Google Calendar (if connected).</p>}
       {sp.rescheduled && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Rescheduled.</p>}
-      {sp.error === "nopatient" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Gawin munang patient record ang lead bago mag-charge.</p>}
-      {sp.error === "taken" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Na-book na ang oras na iyon. Pumili ng iba.</p>}
+      {sp.error === "nopatient" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Turn the lead into a patient record before charging.</p>}
+      {sp.error === "taken" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">That time is already booked. Choose another.</p>}
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -65,7 +65,7 @@ export default async function AppointmentDetail({
                 <Link href={`/patients/${appt.lead.patient.id}/assessments/new?appointmentId=${appt.id}`} className="btn">Start assessment</Link>
               )}
               {can(user.role, "clinical:write") && (
-                <Link href={`/patients/${appt.lead.patient.id}/chart/new?appointmentId=${appt.id}`} className="btn-secondary">Upload sa chart</Link>
+                <Link href={`/patients/${appt.lead.patient.id}/chart/new?appointmentId=${appt.id}`} className="btn-secondary">Upload to chart</Link>
               )}
               {can(user.role, "billing:write") && appt.status === "ATTENDED" && (
                 appt.charges.length ? (
@@ -96,7 +96,7 @@ export default async function AppointmentDetail({
             <h2>Reschedule</h2>
             <form action={`/appointments/${appt.id}`} className="flex gap-2">
               <select name="rdate" className="input" defaultValue={rdate ?? ""}>
-                <option value="" disabled>Pumili ng petsa…</option>
+                <option value="" disabled>Choose a date…</option>
                 {nextDays.map((d) => (
                   <option key={d} value={d}>{formatDate(manilaToUtc(d, "12:00"))}</option>
                 ))}
@@ -105,7 +105,7 @@ export default async function AppointmentDetail({
             </form>
             {rdate && (
               slots.length === 0 ? (
-                <p className="muted">Walang bakanteng oras sa araw na ito.</p>
+                <p className="muted">No free times on this day.</p>
               ) : (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {slots.map((s) => (

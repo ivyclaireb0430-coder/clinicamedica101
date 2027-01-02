@@ -51,16 +51,16 @@ export function PracticeChat({ aiReady }: { aiReady: boolean }) {
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={useAi} disabled={!aiReady} onChange={(e) => setUseAi(e.target.checked)} /> Gamitin ang AI
-          {!aiReady && <span className="muted">(wala pang API key)</span>}
+          <input type="checkbox" checked={useAi} disabled={!aiReady} onChange={(e) => setUseAi(e.target.checked)} /> Use the AI
+          {!aiReady && <span className="muted">(no API key yet)</span>}
         </label>
         <button type="button" className="btn-secondary" onClick={() => { setSession(EMPTY); setNotes([]); setError(null); }}>
-          Bagong usapan
+          New conversation
         </button>
       </div>
 
       <div className="max-h-[60vh] space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
-        {session.lines.length === 0 && <p className="muted">Magsimula na parang bagong pasyente galing sa ad. Halimbawa: &quot;Hi po&quot;.</p>}
+        {session.lines.length === 0 && <p className="muted">Start like a new patient coming from an ad. For example: &quot;Hi po&quot;.</p>}
         {session.lines.map((l, i) => (
           <div key={i}>
             <div className={l.from === "patient" ? "flex justify-end" : "flex justify-start"}>
@@ -94,7 +94,7 @@ export function PracticeChat({ aiReady }: { aiReady: boolean }) {
           if (text.trim()) send({ text });
         }}
       >
-        <input className="input flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Mag-type bilang pasyente…" maxLength={600} disabled={pending} />
+        <input className="input flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type as the patient…" maxLength={600} disabled={pending} />
         <button className="btn" disabled={pending || !text.trim()}>Send</button>
       </form>
       <div className="flex flex-wrap gap-1">

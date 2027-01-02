@@ -22,40 +22,40 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
       <BackLink href="/settings" label="More" />
       <PageHeader
         title="Website"
-        subtitle="Ang public website ng clinic: services, doktor, fees, location at oras. Ang mga Book button ay papunta sa booking form ng landing pages."
-        action={<Link href="/clinic" target="_blank" className="btn-secondary">Tingnan ang website ↗</Link>}
+        subtitle="The clinic's public website: services, doctor, fees, location and hours. The Book buttons go to the landing pages' booking form."
+        action={<Link href="/clinic" target="_blank" className="btn-secondary">View website ↗</Link>}
       />
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
 
       <section className="card mb-4 space-y-2 text-sm">
-        <h2>Address ng website</h2>
+        <h2>Website address</h2>
         <div><span className="label">English (main)</span><code className="block break-all text-xs">{appUrl}/clinic</code></div>
         <div><span className="label">Taglish</span><code className="block break-all text-xs">{appUrl}/clinic/tl</code></div>
         <p className="muted text-xs">
-          Ang doktor, bio, contact number, clinic hours, promo at FAQ ay galing sa <Link href="/settings/landing" className="text-brand-700 underline">Landing page settings</Link>.
-          Ang consultation fees ay galing sa <Link href="/settings/schedule" className="text-brand-700 underline">Schedule, fees & closed dates</Link>.
+          The doctor, bio, contact number, clinic hours, promo and FAQ come from <Link href="/settings/landing" className="text-brand-700 underline">Landing page settings</Link>.
+          Consultation fees come from <Link href="/settings/schedule" className="text-brand-700 underline">Schedule, fees & closed dates</Link>.
         </p>
         <p className="muted text-xs">
-          Ang mga nag-book galing sa website ay may tracking code na <code>website</code>. Para makita sila nang hiwalay sa Dashboard, gumawa ng campaign na may
-          tracking code na <code>website</code> sa <Link href="/settings/campaigns" className="text-brand-700 underline">Campaigns & tracking links</Link>.
+          Bookings from the website get the tracking code <code>website</code>. To see them separately on the Dashboard, create a campaign with
+          the tracking code <code>website</code> in <Link href="/settings/campaigns" className="text-brand-700 underline">Campaigns & tracking links</Link>.
         </p>
       </section>
 
       <form action={saveWebsiteSettings} className="card space-y-3 text-sm">
-        <h2>Laman ng website</h2>
-        <label className="flex items-center gap-2"><input type="checkbox" name="siteEnabled" defaultChecked={v.siteEnabled === "1"} /> Naka-on ang website</label>
-        <label className="block"><span className="label">Headline (Taglish, para sa /clinic/tl)</span><input className="input" name="siteHeadline" maxLength={200} required defaultValue={v.siteHeadline} /></label>
+        <h2>Website content</h2>
+        <label className="flex items-center gap-2"><input type="checkbox" name="siteEnabled" defaultChecked={v.siteEnabled === "1"} /> Website is on</label>
+        <label className="block"><span className="label">Headline (Taglish, for /clinic/tl)</span><input className="input" name="siteHeadline" maxLength={200} required defaultValue={v.siteHeadline} /></label>
         <label className="block"><span className="label">Intro (Taglish)</span><textarea className="input" name="siteIntro" rows={3} maxLength={600} defaultValue={v.siteIntro} /></label>
         <label className="block">
-          <span className="label">Services (Taglish), {count.tl} ngayon. Isa bawat linya: Pangalan | Paliwanag | link</span>
+          <span className="label">Services (Taglish), {count.tl} now. One per line: Name | Description | link</span>
           <textarea className="input font-mono text-xs" name="siteServices" rows={8} maxLength={5000} defaultValue={v.siteServices} />
         </label>
         <label className="block">
-          <span className="label">Treatments (Taglish), {count.treatTl} ngayon. Isa bawat linya: Pangalan | Paliwanag | (optional) mga punto ng &quot;Paano ito gumagana&quot;, hiwalay ng ;</span>
+          <span className="label">Treatments (Taglish), {count.treatTl} now. One per line: Name | Description | (optional) &quot;Paano ito gumagana&quot; (how it works) points, separated by ;</span>
           <textarea className="input font-mono text-xs" name="siteTreatments" rows={10} maxLength={8000} defaultValue={v.siteTreatments} />
         </label>
         <fieldset className="space-y-3 rounded-xl border border-slate-200 p-3">
-          <legend className="px-1 font-medium">English (para sa /clinic, ang main na website)</legend>
+          <legend className="px-1 font-medium">English (for /clinic, the main website)</legend>
           <label className="block"><span className="label">Headline</span><input className="input" name="siteHeadlineEn" maxLength={200} required defaultValue={v.siteHeadlineEn} /></label>
           <label className="block"><span className="label">Intro</span><textarea className="input" name="siteIntroEn" rows={3} maxLength={600} defaultValue={v.siteIntroEn} /></label>
           <label className="block">
@@ -68,11 +68,11 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
           </label>
         </fieldset>
         <p className="muted text-xs">
-          Ang <b>link</b> ang page na bubukas sa Book button ng service: <code>consultation</code>, <code>vector-scan</code>, o <code>start</code> (general page).
-          Kapag blangko, consultation. Halimbawa: <code>Vector Scan | Non-invasive na scan... | vector-scan</code>
+          The <b>link</b> is the page the service&apos;s Book button opens: <code>consultation</code>, <code>vector-scan</code>, or <code>start</code> (general page).
+          When blank, consultation. For example: <code>Vector Scan | Non-invasive na scan... | vector-scan</code>
         </p>
         <p className="muted text-xs">
-          Paalala: iwasan ang mga pangakong &quot;gagaling&quot;, &quot;cure&quot; o &quot;guaranteed&quot;. Hindi ito pinapayagan ng FDA/DOH rules sa health advertising.
+          Reminder: avoid promises like &quot;gagaling&quot;, &quot;cure&quot; or &quot;guaranteed&quot;. The FDA/DOH rules on health advertising do not allow them.
         </p>
         <button className="btn">Save</button>
       </form>

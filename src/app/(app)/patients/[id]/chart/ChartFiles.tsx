@@ -4,12 +4,12 @@ import { ChartFileViewer } from "./ChartFileViewer";
 
 type File = { id: string; kind: string; mimeType: string; filenameEnc: string; textStatus?: string | null };
 
-const AI_STATUS: Record<string, string> = { DONE: "🔎 nabasa ng AI", READING: "⏳ binabasa ng AI", FAILED: "⚠️ hindi nabasa ng AI" };
+const AI_STATUS: Record<string, string> = { DONE: "🔎 read by AI", READING: "⏳ AI is reading", FAILED: "⚠️ AI could not read" };
 
 /** Thumbnails of a chart entry's uploads: photos show as pictures, PDFs as a tile. Tap to view the file inside the app. */
 export function ChartFiles({ files, onDelete, snippets, aiOn }: { files: File[]; onDelete?: (id: string) => React.ReactNode; snippets?: Record<string, string>; aiOn?: boolean }) {
   const groups = (Object.keys(CHART_KINDS) as ChartKind[]).map((k) => [k, files.filter((f) => f.kind === k)] as const).filter(([, fs]) => fs.length);
-  if (!groups.length) return <p className="muted text-sm">Walang file.</p>;
+  if (!groups.length) return <p className="muted text-sm">No files.</p>;
   return (
     <div className="space-y-3">
       {groups.map(([kind, fs]) => (

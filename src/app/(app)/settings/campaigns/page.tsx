@@ -31,7 +31,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <BackLink href="/settings" label="More" />
-      <PageHeader title="Campaigns & tracking links" subtitle="Use the m.me link (Messenger), the landing page link or the online konsulta link in a post, reel or ad, or give it to an affiliate, so every inquiry is tagged to that campaign." />
+      <PageHeader title="Campaigns & tracking links" subtitle="Use the m.me link (Messenger), the landing page link or the online consult link in a post, reel or ad, or give it to an affiliate, so every inquiry is tagged to that campaign." />
       <form action={createCampaign} className="card mb-4 grid gap-2 sm:grid-cols-5">
         <input name="name" className="input" placeholder="Campaign name" required />
         <select name="channel" className="input">
@@ -45,7 +45,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       </form>
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Views/likes saved.</p>}
       <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-        <span className="muted">Konsulta commission for</span>
+        <span className="muted">Online consult commission for</span>
         <Link href={`/settings/campaigns?month=${addMonths(month, -1).slice(0, 7)}&week=${week}`} className="btn-secondary">←</Link>
         <b>{formatMonth(month)}</b>
         <Link href={`/settings/campaigns?month=${addMonths(month, 1).slice(0, 7)}&week=${week}`} className="btn-secondary">→</Link>
@@ -63,18 +63,18 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
               <b>{c.name}</b>
               <span className="flex flex-wrap justify-end gap-1">
                 <span className="badge">{c._count.leads} leads</span>
-                <span className="badge">{c._count.consults} konsulta</span>
+                <span className="badge">{c._count.consults} consults</span>
               </span>
             </div>
             <span className="muted text-xs">Messenger</span>
             <code className="block break-all text-xs text-slate-600">https://m.me/{page}?ref={c.trackingCode}</code>
             <span className="muted text-xs">Landing page</span>
             <code className="block break-all text-xs text-slate-600">{appUrl}/start?c={c.trackingCode}</code>
-            <span className="muted text-xs">Online konsulta (affiliate / referral link)</span>
+            <span className="muted text-xs">Online consult (affiliate / referral link)</span>
             <code className="block break-all text-xs text-slate-600">{appUrl}/konsulta?c={c.trackingCode}</code>
             {(c._count.consults > 0 || c.commissionPct) && (
               <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs">
-                <b>Paid online konsulta</b>
+                <b>Paid online consults</b>
                 {[
                   { label: formatMonth(month), t: thisMonth.get(c.id) ?? zero },
                   { label: "All time", t: allTime.get(c.id) ?? zero },

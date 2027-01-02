@@ -19,31 +19,31 @@ export default async function AiExamplesPage({ searchParams }: { searchParams: P
   return (
     <>
       <BackLink href="/settings/messenger" label="Messenger & reminders" />
-      <PageHeader title="Halimbawang reply para sa AI" />
-      {sp.added && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Nakakuha ng {sp.added} bagong reply na puwedeng i-review.</p>}
+      <PageHeader title="Example replies for the AI" />
+      {sp.added && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Found {sp.added} new replies to review.</p>}
       {sp.fb_error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Facebook: {sp.fb_error}</p>}
 
       <section className="card mb-4 space-y-2 text-sm">
         <p>
-          Ginagaya ng AI ang tono at paraan ng pagsagot sa mga reply na <b>inaprubahan</b> ninyo dito (hanggang 25 na pinakabago).
-          Tono lang ang kinokopya. Ang presyo, promo at oras ay galing pa rin sa Settings. Tinatanggal ang pangalan, mobile number,
-          email at link ng pasyente, at hindi kinukuha ang mga reply ng bot o ang mga reply na may payo tungkol sa gamot.
+          The AI copies the tone and style of the replies you <b>approve</b> here (up to the 25 newest).
+          Only the tone is copied. Prices, promos and hours still come from Settings. Patient names, mobile numbers,
+          emails and links are removed, and bot replies or replies with medicine advice are never collected.
         </p>
         <form action={collectAiExamples} className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2">
             <input type="checkbox" name="facebook" defaultChecked={messengerConfigured()} disabled={!messengerConfigured()} />
-            Isama ang mga lumang usapan sa Facebook Page
+            Include older conversations on the Facebook Page
           </label>
-          <button className="btn">Kunin ang mga dating reply</button>
+          <button className="btn">Collect past replies</button>
         </form>
       </section>
 
       <div className="mb-3 flex gap-2 text-sm">
-        <a href="/settings/messenger/examples" className={showApproved ? "btn-secondary" : "btn"}>I-review ({pendingCount})</a>
-        <a href="/settings/messenger/examples?show=approved" className={showApproved ? "btn" : "btn-secondary"}>Ginagamit ng AI ({approvedCount})</a>
+        <a href="/settings/messenger/examples" className={showApproved ? "btn-secondary" : "btn"}>To review ({pendingCount})</a>
+        <a href="/settings/messenger/examples?show=approved" className={showApproved ? "btn" : "btn-secondary"}>Used by the AI ({approvedCount})</a>
       </div>
 
-      {rows.length === 0 && <p className="muted text-sm">Wala pa dito.</p>}
+      {rows.length === 0 && <p className="muted text-sm">Nothing here yet.</p>}
       <div className="space-y-2">
         {rows.map((r) => {
           const q = decryptOptional(r.questionEnc);
@@ -59,12 +59,12 @@ export default async function AiExamplesPage({ searchParams }: { searchParams: P
                 <form action={setAiExample}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="op" value={r.approved ? "unapprove" : "approve"} />
-                  <button className={r.approved ? "btn-secondary" : "btn"}>{r.approved ? "Huwag nang gamitin" : "Gamitin"}</button>
+                  <button className={r.approved ? "btn-secondary" : "btn"}>{r.approved ? "Stop using" : "Use"}</button>
                 </form>
                 <form action={setAiExample}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="op" value="delete" />
-                  <button className="btn-secondary">Burahin</button>
+                  <button className="btn-secondary">Delete</button>
                 </form>
               </div>
             </div>

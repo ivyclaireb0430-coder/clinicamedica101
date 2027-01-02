@@ -38,7 +38,7 @@ export default async function FollowUpSettings({ searchParams }: { searchParams:
             <span className="label">Header lines (registered name, TIN, address)</span>
             <textarea className="input" name="receiptHeader" rows={4} maxLength={400} defaultValue={v.receiptHeader} placeholder={"Clinica Medica 101 Center for Integrative Medicine\nTIN 000-000-000-000\nCenturia Medical Makati"} />
           </label>
-          <p className="muted text-xs">Ang acknowledgement receipt ay hindi official receipt (OR) ng BIR. Isulat ang OR number sa payment kung nag-issue kayo ng OR.</p>
+          <p className="muted text-xs">The acknowledgement receipt is not a BIR official receipt (OR). Write the OR number on the payment if you issued an OR.</p>
         </section>
         <button className="btn md:col-span-2 md:justify-self-start">Save</button>
       </form>

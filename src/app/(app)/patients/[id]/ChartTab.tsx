@@ -56,15 +56,15 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
 
   return (
     <div className="space-y-3">
-      {canWrite && <Link href={`/patients/${patientId}/chart/new`} className="btn">+ Mag-upload sa chart</Link>}
+      {canWrite && <Link href={`/patients/${patientId}/chart/new`} className="btn">+ Upload to chart</Link>}
       {!hasChart && (
-        <p className="card muted text-sm">Wala pang laman ang chart. I-upload ang picture o PDF ng info sheet, SOAP, lab results, treatment at prescription pagkatapos ng konsulta.</p>
+        <p className="card muted text-sm">The chart is empty. Upload a picture or PDF of the info sheet, SOAP, lab results, treatment and prescription after the consult.</p>
       )}
 
       {hasChart && (
         <section className="card space-y-2">
           <div className="flex gap-1 overflow-x-auto">
-            <Link href={href(null)} className={`badge shrink-0 ${!section ? "bg-brand-600 text-white" : ""}`}>Lahat</Link>
+            <Link href={href(null)} className={`badge shrink-0 ${!section ? "bg-brand-600 text-white" : ""}`}>All</Link>
             {(Object.keys(CHART_KINDS) as ChartKind[]).map((k) => (
               <Link key={k} href={href(k)} className={`badge shrink-0 ${section === k ? "bg-brand-600 text-white" : ""}`}>
                 {CHART_ICONS[k]} {CHART_KINDS[k]} ({counts[k]})
@@ -79,13 +79,13 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
               type="search"
               name="q"
               defaultValue={query}
-              placeholder={aiOn ? `Hanapin sa ${section ? CHART_KINDS[section] : "chart"}: salita sa file, petsa, label…` : `Hanapin sa ${section ? CHART_KINDS[section] : "chart"}: petsa, label, pangalan ng file…`}
+              placeholder={aiOn ? `Search ${section ? CHART_KINDS[section] : "chart"}: words in files, date, label…` : `Search ${section ? CHART_KINDS[section] : "chart"}: date, label, file name…`}
             />
-            <button className="btn-secondary">Hanapin</button>
+            <button className="btn-secondary">Search</button>
           </form>
           {query && (
             <p className="muted text-xs">
-              {shown.reduce((n, e) => n + e.files.length, 0)} file ang tugma sa “{query}”. <Link href={`/patients/${patientId}?tab=chart${section ? `&sec=${section}` : ""}`} className="text-brand-700 underline">Alisin ang search</Link>
+              {shown.reduce((n, e) => n + e.files.length, 0)} file(s) match “{query}”. <Link href={`/patients/${patientId}?tab=chart${section ? `&sec=${section}` : ""}`} className="text-brand-700 underline">Clear search</Link>
             </p>
           )}
         </section>
@@ -95,7 +95,7 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
         {days.map((d, i) => {
           const files = d.entries.flatMap((e) => e.files);
           const kinds = (Object.keys(CHART_KINDS) as ChartKind[]).filter((k) => files.some((f) => f.kind === k) || (k === "ONLINE" && d.consults.length > 0));
-          const labels = [...new Set([...d.entries.map((e) => e.label), ...(d.consults.length ? ["Online konsulta"] : [])].filter(Boolean))];
+          const labels = [...new Set([...d.entries.map((e) => e.label), ...(d.consults.length ? ["Online consult"] : [])].filter(Boolean))];
           const fileCount = files.length + d.consults.reduce((n, c) => n + c.files.length, 0);
           return (
             <li key={d.date} id={`day-${d.date}`} className="scroll-mt-4">
@@ -106,7 +106,7 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
                       <span className="mr-1 inline-block text-slate-400 transition-transform group-open:rotate-90">▸</span>
                       {d.dateLabel}
                     </div>
-                    <div className="muted text-xs">{labels.join(" · ") || "Konsulta"}</div>
+                    <div className="muted text-xs">{labels.join(" · ") || "Consult"}</div>
                   </div>
                   <div className="text-right text-xs text-slate-500">
                     <div>{kinds.map((k) => CHART_ICONS[k]).join(" ")}</div>
@@ -114,7 +114,7 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
                   </div>
                 </summary>
                 <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
-                  <Link href={`/patients/${patientId}/chart/day/${d.date}`} className="btn w-full justify-center sm:w-auto">📖 Tingnan lahat ng file sa araw na ito</Link>
+                  <Link href={`/patients/${patientId}/chart/day/${d.date}`} className="btn w-full justify-center sm:w-auto">📖 View all files from this day</Link>
                   {files.length > 0 && <ChartFiles files={files} snippets={snippets} aiOn={aiOn} />}
                   {d.consults.length > 0 && (
                     <div className="space-y-2">
@@ -126,7 +126,7 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                       {d.entries.map((e, n) => (
                         <Link key={e.id} href={`/patients/${patientId}/chart/${e.id}`} className="text-brand-700 hover:underline">
-                          Edit / dagdag{d.entries.length > 1 ? ` (upload ${d.entries.length - n}${e.label ? `: ${e.label}` : ""})` : ""}
+                          Edit / add{d.entries.length > 1 ? ` (upload ${d.entries.length - n}${e.label ? `: ${e.label}` : ""})` : ""}
                         </Link>
                       ))}
                     </div>
@@ -137,25 +137,25 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
           );
         })}
       </ol>
-      {hasChart && days.length === 0 && <p className="card muted text-sm">Walang tugma. Subukan ang ibang salita o ang “Lahat”.</p>}
+      {hasChart && days.length === 0 && <p className="card muted text-sm">No matches. Try other words or “All”.</p>}
 
       {canManage && (
         <details className="card text-sm">
-          <summary className="cursor-pointer font-medium">🔎 AI search sa loob ng mga file: {aiSetting?.value === "1" ? "ON" : "OFF"}</summary>
+          <summary className="cursor-pointer font-medium">🔎 AI search inside files: {aiSetting?.value === "1" ? "ON" : "OFF"}</summary>
           <form action={setChartAiRead.bind(null, patientId)} className="mt-3 space-y-2">
             <p className="muted">
-              Kapag ON, babasahin ng AI ang bawat chart file (pati sulat-kamay) para mahanap ang mga salitang nakasulat dito, hal. “FBS” o pangalan ng gamot.
-              Ipapadala ang mga file sa Anthropic (ang AI na gamit din ng Messenger at Online konsulta) para mabasa. Naka-encrypt ang nabasang text at para sa search lang.
+              When ON, the AI reads every chart file (including handwriting) so you can search the words written in it, e.g. “FBS” or a medicine name.
+              Files are sent to Anthropic (the same AI used by Messenger and Online consults) to be read. The extracted text is encrypted and used for search only.
             </p>
             {aiSetting?.value === "1" ? (
-              <button name="on" value="0" className="btn-secondary">I-OFF</button>
+              <button name="on" value="0" className="btn-secondary">Turn OFF</button>
             ) : (
               <>
                 <label className="flex items-start gap-2">
                   <input type="checkbox" name="consent" className="mt-1" />
-                  <span>Nakasaad sa privacy notice at pumayag ang mga pasyente na puwedeng iproseso ng AI service provider ang kanilang records.</span>
+                  <span>The privacy notice says, and patients agreed, that an AI service provider may process their records.</span>
                 </label>
-                <button name="on" value="1" className="btn">I-ON</button>
+                <button name="on" value="1" className="btn">Turn ON</button>
               </>
             )}
           </form>
@@ -164,14 +164,14 @@ export async function ChartTab({ patientId, canWrite, canManage, q = "", sec, da
 
       {canWrite && entries.length > 0 && (
         <details className="card text-sm">
-          <summary className="cursor-pointer font-medium text-red-700">Burahin ang buong chart</summary>
+          <summary className="cursor-pointer font-medium text-red-700">Delete the whole chart</summary>
           <form action={deleteWholeChart.bind(null, patientId)} className="mt-3 space-y-2">
             <p className="muted">
-              Mabubura ang lahat ng {entries.length} entry at ang mga file nito (hal. pasyenteng hindi na bumalik). Hindi na ito maibabalik.
-              Mananatili ang patient record, billing, at ibang tab.
+              All {entries.length} entries and their files will be deleted (e.g. a patient who never came back). This cannot be undone.
+              The patient record, billing and other tabs stay.
             </p>
-            <input className="input" name="confirm" placeholder='I-type ang "BURAHIN"' autoComplete="off" />
-            <button className="btn-secondary text-red-700">Burahin ang chart</button>
+            <input className="input" name="confirm" placeholder='Type "DELETE"' autoComplete="off" />
+            <button className="btn-secondary text-red-700">Delete chart</button>
           </form>
         </details>
       )}

@@ -29,16 +29,16 @@ export function BusinessCard() {
           style={{ transform: back ? "rotateY(180deg)" : "none" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={FRONT} alt="Business card ni Dr. Irene Lim, harap" className="absolute inset-0 h-full w-full rounded-xl shadow-lg [backface-visibility:hidden]" />
+          <img src={FRONT} alt="Dr. Irene Lim business card, front" className="absolute inset-0 h-full w-full rounded-xl shadow-lg [backface-visibility:hidden]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={BACK}
-            alt="Business card, likod: mga serbisyo ng Clinica Medica 101 at QR code para mag-book"
+            alt="Business card, back: Clinica Medica 101 services and a QR code to book"
             className="absolute inset-0 h-full w-full rounded-xl shadow-lg [backface-visibility:hidden] [transform:rotateY(180deg)]"
           />
         </div>
       </button>
-      <p className="muted text-center">Pindutin ang card para baliktarin.</p>
+      <p className="muted text-center">Tap the card to flip it.</p>
     </div>
   );
 }

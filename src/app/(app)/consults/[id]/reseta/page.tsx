@@ -20,18 +20,18 @@ export default async function DoctorResetaPage({ params, searchParams }: { param
   const unsigned = (await searchParams).pirma === "wala";
   const s = await db.consultSession.findUnique({ where: { id } });
   if (!s?.prescriptionEnc) notFound();
-  await audit({ userId: user.id, action: "EXPORT", entity: "ConsultSession", entityId: id, detail: unsigned ? "e-reseta (walang pirma)" : "e-reseta" });
+  await audit({ userId: user.id, action: "EXPORT", entity: "ConsultSession", entityId: id, detail: unsigned ? "e-prescription (no signature)" : "e-prescription" });
   const props = await resetaProps(s);
   return (
     <>
       <div className="mb-3 flex items-center justify-between print:hidden">
-        <BackLink href={`/consults/${id}`} label="Konsulta" />
+        <BackLink href={`/consults/${id}`} label="Consult" />
         <PrintButton />
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm print:hidden">
         <Link href={`/consults/${id}/reseta`} className={unsigned ? "btn-secondary" : "btn"} aria-current={unsigned ? undefined : "page"}>✍️ May pirma (online)</Link>
-        <Link href={`/consults/${id}/reseta?pirma=wala`} className={unsigned ? "btn" : "btn-secondary"} aria-current={unsigned ? "page" : undefined}>Walang pirma (pang-clinic)</Link>
-        <span className="muted text-xs">{unsigned ? "I-print at pirmahan ni Doc." : "Ito ang natatanggap ng pasyente."}</span>
+        <Link href={`/consults/${id}/reseta?pirma=wala`} className={unsigned ? "btn" : "btn-secondary"} aria-current={unsigned ? "page" : undefined}>Without signature (clinic copy)</Link>
+        <span className="muted text-xs">{unsigned ? "Print it for Doc to sign." : "This is what the patient receives."}</span>
       </div>
       {unsigned ? <EReseta {...props} signatureSrc={undefined} online={false} /> : <EReseta {...props} />}
     </>

@@ -24,13 +24,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <div className="card mb-4 border-amber-300 bg-amber-50 text-sm">
           {flash.kind === "reset" ? "Password reset for" : "Account created for"} <b>{flash.email}</b>. Temporary password:{" "}
           <code className="font-mono">{flash.temp}</code>
-          <br />Ibigay ito nang personal (hindi sa chat). Pagka-login, papipiliin siya ng bagong password. Hindi na ito ipapakita ulit.
+          <br />Give it in person (not by chat). After logging in, they will choose a new password. It will not be shown again.
         </div>
       )}
       {sp.pw === "ok" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Password changed.</p>}
-      {sp.pw === "wrong" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Mali ang current password.</p>}
-      {sp.pw === "same" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Pumili ng ibang password kaysa sa dati.</p>}
-      {sp.twofa === "reset" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Naka-off na ang 2FA niya. Ipa-set up ulit pagka-login.</p>}
+      {sp.pw === "wrong" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">The current password is wrong.</p>}
+      {sp.pw === "same" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Choose a password different from the old one.</p>}
+      {sp.twofa === "reset" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Their 2FA is now off. They will set it up again after logging in.</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
         {manage && (
@@ -82,8 +82,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <button className="btn-secondary">Change password</button>
           </form>
           <p className="muted text-xs">
-            Nakalimot ng password? Gamitin ang <b>Nakalimutan ang password?</b> sa login page (link sa email). Kung walang
-            dumating na email, ang Owner ang pipindot ng <b>Reset password</b> sa tabi ng pangalan ng staff.
+            Forgot a password? Use <b>Forgot password?</b> on the login page (link by email). If no
+            email arrives, the Owner presses <b>Reset password</b> next to the staff member&apos;s name.
           </p>
         </section>
       </div>

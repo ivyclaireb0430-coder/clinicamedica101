@@ -53,12 +53,12 @@ export default async function ChartDayPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <BackLink href={`/patients/${id}?tab=chart&day=${date}#day-${date}`} label={`Bumalik sa chart ni ${name}`} />
+      <BackLink href={`/patients/${id}?tab=chart&day=${date}#day-${date}`} label={`Back to ${name}'s chart`} />
       <PageHeader title={dateLabel(date)} subtitle={`${name} · ${patient.patientNo}${labels.length ? ` · ${labels.join(" · ")}` : ""}`} />
 
       <nav className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2 text-sm backdrop-blur">
         <Link href={`/patients/${id}?tab=chart&day=${date}#day-${date}`} className="btn">☰ Chart</Link>
-        {older ? <Link href={dayHref(older)} className="btn-secondary">← {dateLabel(older)}</Link> : <span className="btn-secondary opacity-40">← Wala nang mas luma</span>}
+        {older ? <Link href={dayHref(older)} className="btn-secondary">← {dateLabel(older)}</Link> : <span className="btn-secondary opacity-40">← No older visits</span>}
         {newer ? <Link href={dayHref(newer)} className="btn-secondary">{dateLabel(newer)} →</Link> : <span className="btn-secondary opacity-40">Pinakabago</span>}
         <span className="mx-1 hidden h-5 w-px bg-slate-200 sm:inline-block" />
         {sections.map(([k, fs]) => (
@@ -80,7 +80,7 @@ export default async function ChartDayPage({ params }: { params: Promise<{ id: s
                 )}
                 <figcaption className="mt-1 flex flex-wrap justify-between gap-2 px-1 text-xs text-slate-500">
                   <span className="truncate">{f.name}</span>
-                  <a href={`/api/files/${f.id}`} download={f.name} className="text-brand-700 hover:underline">I-download</a>
+                  <a href={`/api/files/${f.id}`} download={f.name} className="text-brand-700 hover:underline">Download</a>
                 </figcaption>
               </figure>
             ))}
@@ -93,7 +93,7 @@ export default async function ChartDayPage({ params }: { params: Promise<{ id: s
         <div className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {entries.map((e, n) => (
             <Link key={e.id} href={`/patients/${id}/chart/${e.id}`} className="text-brand-700 hover:underline">
-              Edit / dagdag{entries.length > 1 ? ` (upload ${n + 1})` : ""}
+              Edit / add{entries.length > 1 ? ` (upload ${n + 1})` : ""}
             </Link>
           ))}
         </div>

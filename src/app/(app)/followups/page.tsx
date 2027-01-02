@@ -28,7 +28,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Follow-up" subtitle="Para walang pasyenteng nakakalimutan" />
+      <PageHeader title="Follow-up" subtitle="So no patient is forgotten" />
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
         {tabs.map((t) => (
           <Link key={t.key} href={`/followups?tab=${t.key}`} className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${tab === t.key ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500"}`}>
@@ -38,7 +38,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
       </div>
       {sp.sent && (
         <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">
-          {sp.sent === "failed" ? "Hindi naipadala: walang available na channel (Messenger 24h, email, o SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
+          {sp.sent === "failed" ? "Not sent: no channel available (Messenger 24h, email, or SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
         </p>
       )}
       {tab === "due" && <DueTab today={today} back={back} canWrite={canWrite} />}
@@ -55,7 +55,7 @@ async function DueTab({ today, back, canWrite }: { today: string; back: string; 
     orderBy: { dueDate: "asc" },
     include: { patient: { include: { lead: { select: { id: true, appointments: { where: { status: { in: ["BOOKED", "CONFIRMED"] }, startAt: { gt: new Date() } }, take: 1, orderBy: { startAt: "asc" } } } } } } },
   });
-  if (!rows.length) return <EmptyState>Walang follow-up na due ngayong linggo. 🎉</EmptyState>;
+  if (!rows.length) return <EmptyState>No follow-ups due this week. 🎉</EmptyState>;
   return (
     <ul className="space-y-2">
       {rows.map((f) => {
@@ -93,8 +93,8 @@ async function MissedTab({ back, canWrite }: { back: string; canWrite: boolean }
   const rows = await stalledPlans();
   return (
     <>
-      <p className="muted mb-3 text-sm">Naka-start na treatment plan na walang session sa loob ng {gap} araw o higit pa, at walang booking.</p>
-      {!rows.length && <EmptyState>Walang na-miss na session.</EmptyState>}
+      <p className="muted mb-3 text-sm">Started treatment plans with no session in {gap} days or more, and no booking.</p>
+      {!rows.length && <EmptyState>No missed sessions.</EmptyState>}
       <ul className="space-y-2">
         {rows.map(({ plan, lastVisit, days }) => (
           <li key={plan.id} className="card flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -115,8 +115,8 @@ async function InactiveTab({ back, canWrite }: { back: string; canWrite: boolean
   const rows = await inactivePatients();
   return (
     <>
-      <p className="muted mb-3 text-sm">Mga pasyenteng hindi bumisita sa loob ng {days} araw at walang booking. Babaguhin ang bilang ng araw sa Settings → Follow-up & billing.</p>
-      {!rows.length && <EmptyState>Walang inactive na pasyente.</EmptyState>}
+      <p className="muted mb-3 text-sm">Patients with no visit in {days} days and no booking. Change the number of days in Settings → Follow-up & billing.</p>
+      {!rows.length && <EmptyState>No inactive patients.</EmptyState>}
       <ul className="space-y-2">
         {rows.map(({ patient, lastVisit, days: d, recall }) => (
           <li key={patient.id} className="card flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -150,7 +150,7 @@ async function FeedbackTab() {
         <div className="card"><div className="muted">Testimonial OK</div><div className="text-2xl font-semibold">{testimonials.length}</div></div>
       </div>
       <p className="muted mb-3 text-sm">
-        {pending} request(s) waiting for an answer. Gamitin lang bilang testimonial ang may &quot;Consent ✓&quot;, gamit ang pangalang pinili ng pasyente, at walang pangakong resulta.
+        {pending} request(s) waiting for an answer. Only use feedback marked &quot;Consent ✓&quot; as a testimonial, with the name the patient chose, and with no promised results.
       </p>
       <ul className="space-y-2">
         {rows.map((f) => (
@@ -175,7 +175,7 @@ async function FeedbackTab() {
             </div>
           </li>
         ))}
-        {!rows.length && <EmptyState>Wala pang feedback.</EmptyState>}
+        {!rows.length && <EmptyState>No feedback yet.</EmptyState>}
       </ul>
     </>
   );

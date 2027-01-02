@@ -18,7 +18,7 @@ export async function notifyDoctor(now = new Date()): Promise<void> {
   const result = await sendEmail(
     to,
     `Clinica Medica 101: ${count} Messenger ${count === 1 ? "conversation needs" : "conversations need"} your reply`,
-    `May ${count} na mensahe sa Messenger na kailangan ng sagot ng doktor.\n\nBuksan ang inbox: ${process.env.APP_URL ?? ""}/inbox\n\n(Walang patient details sa email na ito para sa privacy.)`,
+    `${count} Messenger message(s) need the doctor's reply.\n\nOpen the inbox: ${process.env.APP_URL ?? ""}/inbox\n\n(No patient details in this email, for privacy.)`,
   ).catch(() => ({ ok: false }));
   if (result.ok) await setSetting("lastDoctorNotifyAt", now.toISOString());
 }

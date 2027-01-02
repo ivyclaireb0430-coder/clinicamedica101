@@ -11,11 +11,11 @@ export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = { CHAT: "Chat ko
 export const PAYMENT_STATUSES = ["UNPAID", "PENDING", "CONFIRMED", "REJECTED", "WAIVED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  UNPAID: "Hindi pa bayad",
-  PENDING: "I-check ang GCash",
-  CONFIRMED: "Bayad na",
-  REJECTED: "Hindi tugma ang bayad",
-  WAIVED: "Libre",
+  UNPAID: "Not paid",
+  PENDING: "Check GCash",
+  CONFIRMED: "Paid",
+  REJECTED: "Payment rejected",
+  WAIVED: "Free",
 };
 export const PAYMENT_TONE: Record<PaymentStatus, string> = {
   UNPAID: "bg-slate-100 text-slate-700",

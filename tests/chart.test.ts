@@ -6,8 +6,8 @@ describe("patient chart uploads", () => {
     expect(validateChartUpload({ size: 1000, type: "image/jpeg" })).toBeNull();
     expect(validateChartUpload({ size: 1000, type: "image/png" })).toBeNull();
     expect(validateChartUpload({ size: 1000, type: "application/pdf" })).toBeNull();
-    expect(validateChartUpload({ size: 1000, type: "image/heic" })).toMatch(/JPG, PNG o PDF/);
-    expect(validateChartUpload({ size: 1000, type: "application/msword" })).toMatch(/JPG, PNG o PDF/);
+    expect(validateChartUpload({ size: 1000, type: "image/heic" })).toMatch(/JPG, PNG or PDF/);
+    expect(validateChartUpload({ size: 1000, type: "application/msword" })).toMatch(/JPG, PNG or PDF/);
   });
   it("rejects empty and oversized files", () => {
     expect(validateChartUpload({ size: 0, type: "image/png" })).not.toBeNull();

@@ -12,7 +12,7 @@ export function ServicePriceInputs({ options }: { options: Option[] }) {
     <>
       <input
         className="input col-span-2" name="description" required maxLength={120} list={listId}
-        placeholder="Service (hal. Initial consultation). Walang diagnosis."
+        placeholder="Service (e.g. Initial consultation). No diagnosis."
         onChange={(e) => {
           const hit = options.find((o) => o.value.toLowerCase() === e.target.value.trim().toLowerCase());
           if (hit) setAmount(String(hit.pricePhp));

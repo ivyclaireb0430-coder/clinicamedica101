@@ -11,7 +11,7 @@ export default async function NewLead() {
   return (
     <>
       <BackLink href="/leads" label="Leads" />
-      <PageHeader title="New inquiry" subtitle="Para sa walk-in, tawag, o referral. Messenger leads are created automatically (Phase 2)." />
+      <PageHeader title="New inquiry" subtitle="For walk-ins, calls, or referrals. Messenger leads are created automatically (Phase 2)." />
       <LeadForm action={createLead} campaigns={campaigns} showConcern={can(user.role, "lead_concern:read")} submitLabel="Save inquiry" />
     </>
   );

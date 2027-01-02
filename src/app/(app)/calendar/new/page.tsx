@@ -27,19 +27,19 @@ export default async function NewBooking({
     <>
       <BackLink href="/calendar" label="Calendar" />
       <PageHeader title="Book a consultation" />
-      {sp.error === "taken" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Na-book na ang oras na iyon. Pumili ng iba.</p>}
+      {sp.error === "taken" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">That time is already booked. Choose another.</p>}
 
       <form className="card mb-4 grid gap-3 sm:grid-cols-3" action="/calendar/new">
         <div className="sm:col-span-3">
           <label className="label" htmlFor="leadId">Patient / lead</label>
           <select className="input" id="leadId" name="leadId" defaultValue={lead?.id ?? ""} required>
-            <option value="" disabled>Pumili…</option>
+            <option value="" disabled>Choose…</option>
             {lead && !leads.some((l) => l.id === lead.id) && <option value={lead.id}>{lead.firstName} {lead.lastName}</option>}
             {leads.map((l) => (
               <option key={l.id} value={l.id}>{l.firstName} {l.lastName}{l.mobile ? ` · ${l.mobile}` : ""}</option>
             ))}
           </select>
-          <p className="muted mt-1">Wala sa listahan? <Link href="/leads/new" className="text-brand-700 underline">Add new inquiry</Link> first.</p>
+          <p className="muted mt-1">Not on the list? <Link href="/leads/new" className="text-brand-700 underline">Add new inquiry</Link> first.</p>
         </div>
         <div>
           <label className="label" htmlFor="typeId">Consultation type</label>
@@ -66,7 +66,7 @@ export default async function NewBooking({
         <section className="card">
           <h2 className="mb-3">Open slots · {formatDate(manilaToUtc(date, "12:00"))}</h2>
           {slots.length === 0 ? (
-            <p className="muted">Walang bakanteng oras sa araw na ito. Subukan ang ibang petsa.</p>
+            <p className="muted">No free times on this day. Try another date.</p>
           ) : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots.map((s) => (

@@ -64,7 +64,7 @@ function FunnelTable({ title, rows, total }: { title: string; rows: FunnelRow[];
               <td className="pr-1 text-right">{formatPhp(r.revenue)}</td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={6} className="muted py-2">Walang bagong inquiry sa period na ito.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} className="muted py-2">No new inquiries in this period.</td></tr>}
         </tbody>
       </table>
       <p className="muted mt-2 text-xs">{showVisits && "Page visits = landing page (/start) views; inquiries also include Messenger and other channels. "}Small % = conversion from the previous column. Counts the inquiries that came in during this period and what they did after, up to today.</p>

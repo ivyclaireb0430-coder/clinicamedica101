@@ -27,7 +27,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Messenger inbox" subtitle={automation === "1" ? "Auto-replies are ON" : "Auto-replies are OFF (Settings → Messenger)"} />
       {!messengerConfigured() && (
         <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Hindi pa naka-connect ang Facebook Page. Demo conversations lang ang makikita hanggang ma-setup ang Meta app.
+          The Facebook Page is not connected yet. Only demo conversations show until the Meta app is set up.
         </p>
       )}
       <div className="mb-4 flex gap-2">
@@ -35,7 +35,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <Link href="/inbox?tab=all" className={doctorTab ? "btn-secondary" : "btn"}>All</Link>
       </div>
       {conversations.length === 0 ? (
-        <EmptyState>{doctorTab ? "Walang naghihintay ng sagot ng doktor. 🎉" : "Wala pang conversations."}</EmptyState>
+        <EmptyState>{doctorTab ? "Nothing waiting for the doctor's reply. 🎉" : "No conversations yet."}</EmptyState>
       ) : (
         <ul className="space-y-2">
           {conversations.map((c) => (

@@ -25,19 +25,19 @@ const rxSchema = z.array(
   }),
 ).max(12);
 
-const replySchema = z.object({ note: z.string().trim().min(1, "Isulat ang mensahe ninyo sa pasyente.").max(6000), rx: rxSchema, needsVisit: z.boolean().default(false) });
+const replySchema = z.object({ note: z.string().trim().min(1, "Write your message to the patient.").max(6000), rx: rxSchema, needsVisit: z.boolean().default(false) });
 
 export async function approveConsult(id: string, input: { note: string; rx: unknown; needsVisit?: boolean }): Promise<{ error?: string; channel?: string }> {
   const user = await requirePermission("consult:review");
   const parsed = replySchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0].message || "Paki-check ang reseta: kailangan ang gamot at Sig." };
+  if (!parsed.success) return { error: parsed.error.issues[0].message || "Please check the prescription: each line needs a medicine and Sig." };
   const bad = dangerousDrug(parsed.data.rx);
-  if (bad) return { error: `Hindi puwede ang ${bad} sa online konsulta (dangerous drug, kailangan ng S2 yellow form). Ipa-clinic visit ang pasyente.` };
+  if (bad) return { error: `${bad} is not allowed in online consults (dangerous drug, needs an S2 yellow form). Ask the patient for a clinic visit.` };
   const session = await db.consultSession.findUnique({ where: { id } });
-  if (!session || !["SUBMITTED", "EMERGENCY"].includes(session.status)) return { error: "Hindi na ito naghihintay ng review." };
+  if (!session || !["SUBMITTED", "EMERGENCY"].includes(session.status)) return { error: "This is no longer waiting for review." };
   if (session.status !== "EMERGENCY" && (await payFirst())) {
     const chat = await db.consultPayment.findUnique({ where: { sessionId_kind: { sessionId: id, kind: "CHAT" } } });
-    if (!isSettled(chat)) return { error: "Hindi pa kumpirmado ang bayad sa GCash. I-confirm muna ang bayad (o gawing libre) bago ipadala ang sagot." };
+    if (!isSettled(chat)) return { error: "The GCash payment is not confirmed yet. Confirm it (or make it free) before sending the reply." };
   }
   await db.consultSession.update({
     where: { id },
@@ -58,7 +58,7 @@ export async function approveConsult(id: string, input: { note: string; rx: unkn
   const sent = await notifyPatientConsult(id).catch((e: Error) => ({ ok: false, channel: "FAILED", error: e.message }));
   revalidatePath("/consults");
   revalidatePath(`/consults/${id}`);
-  return { channel: sent.ok ? sent.channel : `hindi naipadala ang abiso (${sent.channel})` };
+  return { channel: sent.ok ? sent.channel : `notice not delivered (${sent.channel})` };
 }
 
 /** Doctor needs more information: her question goes to the patient and the AI chat opens again. */
@@ -211,7 +211,7 @@ export async function editLessonStart(id: string): Promise<{ text?: string; erro
   const s = await db.consultSession.findUnique({ where: { id } });
   const draft = decryptOptional(s?.draftNoteEnc);
   const final = decryptOptional(s?.doctorNoteEnc);
-  if (!s || !draft || !final) return { error: "Walang draft o final na sagot para ikumpara." };
+  if (!s || !draft || !final) return { error: "No draft or final reply to compare." };
   const { editLessonStarter } = await import("@/lib/consult/trainer");
   return { text: editLessonStarter(draft, final, [s.firstName, s.lastName ?? ""]) };
 }

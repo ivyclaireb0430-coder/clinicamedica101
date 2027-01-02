@@ -53,7 +53,7 @@ export function LeadForm({
       {showConcern && (
         <div className="sm:col-span-2">
           <label className="label" htmlFor="concern">Short health concern</label>
-          <input className="input" id="concern" name="concern" maxLength={300} defaultValue={values.concern ?? ""} placeholder="e.g. Recurring headaches, gustong malaman ang root cause" />
+          <input className="input" id="concern" name="concern" maxLength={300} defaultValue={values.concern ?? ""} placeholder="e.g. Recurring headaches, wants to know the root cause" />
           <p className="muted mt-1">Encrypted. Hidden from front desk staff.</p>
         </div>
       )}

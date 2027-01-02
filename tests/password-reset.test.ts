@@ -23,6 +23,6 @@ describe("password reset links", () => {
   it("emails the link with no health information", () => {
     const text = resetEmailText("Dr. Cruz", "https://app.example.org/login/reset?token=abc");
     expect(text).toContain("https://app.example.org/login/reset?token=abc");
-    expect(text).toContain("30 minuto");
+    expect(text).toContain("30 minutes");
   });
 });

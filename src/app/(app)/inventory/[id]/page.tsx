@@ -12,7 +12,7 @@ import { StatusPill } from "../StatusPill";
 
 const MSG: Record<string, string> = {
   created: "Item added.", updated: "Saved.", received: "Delivery recorded.", used: "Recorded as used.", expired: "Recorded as expired / damaged.",
-  counted: "Stock count saved.", countok: "Tama ang bilang, walang binago.", void: "Voided.", archived: "Item archived.", restored: "Item restored.",
+  counted: "Stock count saved.", countok: "Count matches, nothing changed.", void: "Voided.", archived: "Item archived.", restored: "Item restored.",
 };
 
 export default async function ItemPage({ params, searchParams }: {
@@ -64,7 +64,7 @@ export default async function ItemPage({ params, searchParams }: {
               </li>
             ))}
           </ul>
-          <p className="muted mt-2 text-xs">Ipinapalagay na ang mas maagang mag-expire ang unang nagagamit.</p>
+          <p className="muted mt-2 text-xs">Stock that expires first is assumed to be used first.</p>
         </section>
       )}
 
@@ -84,7 +84,7 @@ export default async function ItemPage({ params, searchParams }: {
                 <label><span className="label">Note</span><input className="input" name="note" maxLength={200} /></label>
                 <button className="btn col-span-2">Save delivery</button>
               </form>
-              <p className="muted mt-2 text-xs">Ang total cost ay lalabas sa Accounting bilang inventory purchase.</p>
+              <p className="muted mt-2 text-xs">The total cost shows in Accounting as an inventory purchase.</p>
             </section>
           )}
           <div className="space-y-4">
@@ -93,23 +93,23 @@ export default async function ItemPage({ params, searchParams }: {
               <form action={takeOutStock.bind(null, id)} className="grid grid-cols-2 gap-2">
                 <label><span className="label">What happened</span>
                   <select className="input" name="type" defaultValue="USE">
-                    <option value="USE">Nagamit sa clinic</option>
+                    <option value="USE">Used in the clinic</option>
                     <option value="EXPIRED">Expired / sira</option>
                   </select>
                 </label>
                 <label><span className="label">Quantity ({item.unit})</span><input className="input" name="qty" type="number" min={1} step={1} required defaultValue={1} /></label>
                 <label><span className="label">Date</span><input className="input" name="date" type="date" defaultValue={today} required /></label>
-                <label><span className="label">Note (walang pangalan o sakit ng pasyente)</span><input className="input" name="note" maxLength={200} /></label>
+                <label><span className="label">Note (no patient names or illnesses)</span><input className="input" name="note" maxLength={200} /></label>
                 <button className="btn col-span-2">Save</button>
               </form>
-              <p className="muted mt-2 text-xs">Para ibenta sa pasyente: Patients → pasyente → Billing → Sell product, para kasama sa bill niya.</p>
+              <p className="muted mt-2 text-xs">To sell to a patient: Patients → the patient → Billing → Sell product, so it goes on their bill.</p>
             </section>
             {manage && (
               <section className="card text-sm">
                 <h2 className="mb-2">Stock count</h2>
                 <form action={countStock.bind(null, id)} className="grid grid-cols-2 gap-2">
                   <label><span className="label">Actual count ({item.unit})</span><input className="input" name="counted" type="number" min={0} step={1} required defaultValue={Math.max(qty, 0)} /></label>
-                  <label><span className="label">Note</span><input className="input" name="note" maxLength={200} placeholder="hal. Monthly count" /></label>
+                  <label><span className="label">Note</span><input className="input" name="note" maxLength={200} placeholder="e.g. Monthly count" /></label>
                   <button className="btn-secondary col-span-2">Save count</button>
                 </form>
               </section>
@@ -120,7 +120,7 @@ export default async function ItemPage({ params, searchParams }: {
 
       <section className="card mb-4 overflow-x-auto text-sm">
         <h2 className="mb-2">History</h2>
-        {item.movements.length === 0 ? <p className="muted">Wala pang galaw.</p> : (
+        {item.movements.length === 0 ? <p className="muted">No movements yet.</p> : (
           <table className="w-full">
             <thead className="text-left text-slate-500"><tr><th className="py-1">Date</th><th>What</th><th className="text-right">Qty</th><th>Details</th>{manage && <th />}</tr></thead>
             <tbody>
@@ -133,7 +133,7 @@ export default async function ItemPage({ params, searchParams }: {
                     {[
                       manage && m.totalCostPhp != null && formatPhp(m.totalCostPhp),
                       m.supplierName, m.invoiceNo && `Inv ${m.invoiceNo}`, m.lotNo && `Lot ${m.lotNo}`, m.expiresOn && `Exp ${m.expiresOn}`,
-                      m.type === "SALE" && "sa bill ng pasyente", m.note,
+                      m.type === "SALE" && "on patient's bill", m.note,
                     ].filter(Boolean).join(" · ") || "—"}
                     {m.voidedAt && <div className="text-xs">Void: {m.voidReason}</div>}
                   </td>
@@ -177,7 +177,7 @@ export default async function ItemPage({ params, searchParams }: {
             </form>
           </details>
           <form action={setItemActive.bind(null, id, !item.active)} className="mt-3">
-            <button className="btn-secondary">{item.active ? "Archive item (hindi na ginagamit)" : "Restore item"}</button>
+            <button className="btn-secondary">{item.active ? "Archive item (no longer used)" : "Restore item"}</button>
           </form>
         </section>
       )}

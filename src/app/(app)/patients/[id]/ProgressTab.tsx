@@ -38,7 +38,7 @@ export async function ProgressTab({ patientId, canWrite }: { patientId: string; 
             <input className="input sm:col-span-2" name="notes" placeholder="Notes (optional)" />
             <button className="btn">Save rating</button>
           </form>
-          <p className="muted mt-2 text-xs">Puwede ring mag-rate habang nagla-log ng session sa Treatment tab.</p>
+          <p className="muted mt-2 text-xs">You can also rate while logging a session in the Treatment tab.</p>
         </section>
       )}
 
@@ -55,7 +55,7 @@ export async function ProgressTab({ patientId, canWrite }: { patientId: string; 
                 <td className="whitespace-pre-wrap">{decryptOptional(e.notesEnc) ?? ""}</td>
               </tr>
             ))}
-            {entries.length === 0 && <tr><td colSpan={4} className="muted py-2">Wala pang rating.</td></tr>}
+            {entries.length === 0 && <tr><td colSpan={4} className="muted py-2">No ratings yet.</td></tr>}
           </tbody>
         </table>
       </section>

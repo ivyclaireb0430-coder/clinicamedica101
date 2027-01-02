@@ -31,13 +31,13 @@ export default async function ExportsPage({ searchParams }: { searchParams: Prom
       <PageHeader title="Reports & exports" subtitle="Monday email and CSV downloads" />
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
       {sp.sent === "1" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Weekly summary sent.</p>}
-      {sp.sent && sp.sent !== "1" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Hindi naipadala: {sp.sent}. Kailangang naka-connect ang Google (Gmail) sa Settings → Google Calendar.</p>}
+      {sp.sent && sp.sent !== "1" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Not sent: {sp.sent}. Google (Gmail) must be connected in Settings → Google Calendar.</p>}
       {sp.error === "email" && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Invalid email address.</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card space-y-3 text-sm">
           <h2>Monday summary email</h2>
-          <p className="muted">Every Monday from 7 AM, last week&apos;s numbers go to your Gmail: inquiries, bookings, attendance, treatment, follow-ups, collections, and the channel funnel. Numbers only, walang pangalan o health details ng pasyente.</p>
+          <p className="muted">Every Monday from 7 AM, last week&apos;s numbers go to your Gmail: inquiries, bookings, attendance, treatment, follow-ups, collections, and the channel funnel. Numbers only, no patient names or health details.</p>
           {manage ? (
             <form action={saveWeeklyEmailSettings} className="space-y-2">
               <label className="flex items-center gap-2"><input type="checkbox" name="weeklyEmailEnabled" defaultChecked={enabled === "1"} /> Send every Monday</label>
@@ -76,7 +76,7 @@ export default async function ExportsPage({ searchParams }: { searchParams: Prom
           ) : (
             <p className="muted text-xs">Patient lists can only be downloaded by the Owner.</p>
           )}
-          {exportData && <p className="muted text-xs">May personal data ang mga file na ito. Huwag i-share o i-upload kung saan-saan, at burahin kapag tapos na.</p>}
+          {exportData && <p className="muted text-xs">These files contain personal data. Don&apos;t share or upload them anywhere, and delete them when done.</p>}
         </section>
       </div>
     </>

@@ -70,11 +70,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 .map((a) => ({ key: a.id, at: a.startAt, kind: "appt" as const, href: `/appointments/${a.id}`, text: `${a.lead.firstName} ${a.lead.lastName}`, title: `${a.consultationType.name} · ${appointmentStatusLabel(a.status)}`, cancelled: a.status === "CANCELLED" || a.status === "NO_SHOW" })),
               ...videoCalls
                 .filter((v) => v.videoAt && manilaDateString(v.videoAt) === d)
-                .map((v) => ({ key: v.id, at: v.videoAt!, kind: "video" as const, href: `/consults/${v.id}`, text: `📹 ${v.firstName} ${v.lastName}`, title: "Online konsulta video call" })),
+                .map((v) => ({ key: v.id, at: v.videoAt!, kind: "video" as const, href: `/consults/${v.id}`, text: `📹 ${v.firstName} ${v.lastName}`, title: "Online consult video call" })),
               ...offers.flatMap((o) =>
                 parseVideoOptions(o.videoOptions)
                   .filter((t) => manilaDateString(t) === d)
-                  .map((t) => ({ key: `${o.id}-${t.toISOString()}`, at: t, kind: "hold" as const, href: `/consults/${o.id}`, text: `📹 Hold: ${o.firstName}`, title: `Naka-hold: video call na inalok kay ${o.firstName}, hinihintay pumili` })),
+                  .map((t) => ({ key: `${o.id}-${t.toISOString()}`, at: t, kind: "hold" as const, href: `/consults/${o.id}`, text: `📹 Hold: ${o.firstName}`, title: `Held: video call offered to ${o.firstName}, waiting for them to pick` })),
               ),
               ...busy
                 .filter((b) => manilaDateString(b.startAt) === d)
@@ -124,14 +124,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                       <div>
                         {v.firstName} {v.lastName}
                       </div>
-                      <div className="muted text-xs">📹 Online konsulta video call</div>
+                      <div className="muted text-xs">📹 Online consult video call</div>
                     </Link>
                   </li>
                 ))}
                 {dayHolds.map((h) => (
                   <li key={`${h.id}-${h.at.toISOString()}`}>
                     <Link href={`/consults/${h.id}`} className="block rounded-lg border border-dashed border-sky-300 p-2 text-xs text-sky-800">
-                      {formatTime(h.at)} · 📹 Naka-hold: video call na inalok kay {h.firstName}, hinihintay pumili
+                      {formatTime(h.at)} · 📹 Held: video call offered to {h.firstName}, waiting for them to pick
                     </Link>
                   </li>
                 ))}
@@ -140,7 +140,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     {formatTime(b.startAt)}–{formatTime(b.endAt)} · Busy (Google Calendar)
                   </li>
                 ))}
-                {!week && dayAppts.length === 0 && dayBusy.length === 0 && dayVideo.length === 0 && dayHolds.length === 0 && <li className="muted">Walang appointments.</li>}
+                {!week && dayAppts.length === 0 && dayBusy.length === 0 && dayVideo.length === 0 && dayHolds.length === 0 && <li className="muted">No appointments.</li>}
               </ul>
             </div>
           );
@@ -244,7 +244,7 @@ function MonthGrid({ days, month, today, dayHref, entriesFor }: {
                 {extra > 0 && (
                   <li>
                     <Link href={dayHref(d)} className="block px-1 text-[11px] font-medium text-sky-700 hover:underline">
-                      +{extra} pa
+                      +{extra} more
                     </Link>
                   </li>
                 )}

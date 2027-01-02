@@ -10,7 +10,7 @@ export const META_FIELDS = {
   META_APP_SECRET: "App Secret",
   META_PAGE_ID: "Page ID",
   META_PAGE_ACCESS_TOKEN: "Page access token",
-  FB_PAGE_USERNAME: "Page username (hal. clinicamedica101)",
+  FB_PAGE_USERNAME: "Page username (e.g. clinicamedica101)",
 } as const;
 export type MetaField = keyof typeof META_FIELDS;
 export const SECRET_FIELDS: MetaField[] = ["META_APP_SECRET", "META_PAGE_ACCESS_TOKEN"];

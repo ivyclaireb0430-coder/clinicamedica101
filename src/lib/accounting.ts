@@ -22,32 +22,32 @@ export const EXPENSE_CATEGORIES = [
   // Cost of service
   // Owner, Jan 1 2027: doctor and nurse are paid a fixed daily rate, not per service. Which line they go on is a setting
   // (STAFF_LINE_SETTING_KEY) until the accountant decides.
-  { key: "DOCTOR_NURSE_DAILY", label: "Doctor at nurse (fixed daily rate)", fn: "COST_OF_SERVICE", ewt: 10 },
-  { key: "MEDICAL_SUPPLIES", label: "Medical supplies at lab na hindi stock (cost of service)", fn: "COST_OF_SERVICE", ewt: null },
-  { key: "OTHER_COST_OF_SERVICE", label: "Iba pang cost of service", fn: "COST_OF_SERVICE", ewt: null },
+  { key: "DOCTOR_NURSE_DAILY", label: "Doctor and nurse (fixed daily rate)", fn: "COST_OF_SERVICE", ewt: 10 },
+  { key: "MEDICAL_SUPPLIES", label: "Medical supplies and lab, not from stock (cost of service)", fn: "COST_OF_SERVICE", ewt: null },
+  { key: "OTHER_COST_OF_SERVICE", label: "Other cost of service", fn: "COST_OF_SERVICE", ewt: null },
   // Administrative expenses (same lines as the audited statements, Note 14)
   { key: "SALARIES", label: "Salaries and wages", fn: "ADMIN", ewt: null },
-  { key: "GOVT_CONTRIBUTIONS", label: "SSS, PhilHealth at HDMF (Pag-IBIG) contribution", fn: "ADMIN", ewt: null },
+  { key: "GOVT_CONTRIBUTIONS", label: "SSS, PhilHealth and HDMF (Pag-IBIG) contributions", fn: "ADMIN", ewt: null },
   { key: "ASSOCIATION_DUES", label: "Association dues", fn: "ADMIN", ewt: null },
-  { key: "UTILITIES", label: "Light and water (kuryente at tubig)", fn: "ADMIN", ewt: null },
+  { key: "UTILITIES", label: "Light and water", fn: "ADMIN", ewt: null },
   { key: "TAXES_LICENSES", label: "Taxes and licenses (mayor's permit, real property tax)", fn: "ADMIN", ewt: null },
   { key: "PROFESSIONAL_FEES", label: "Professional fee (accountant, auditor, lawyer)", fn: "ADMIN", ewt: 10 },
-  { key: "COMMUNICATION", label: "Telephone at internet", fn: "ADMIN", ewt: null },
+  { key: "COMMUNICATION", label: "Telephone and internet", fn: "ADMIN", ewt: null },
   { key: "PARKING", label: "Parking dues", fn: "ADMIN", ewt: null },
   { key: "INSURANCE", label: "Insurance", fn: "ADMIN", ewt: null },
-  { key: "MARKETING", label: "Marketing at ads (Facebook ads, printing)", fn: "ADMIN", ewt: null },
+  { key: "MARKETING", label: "Marketing and ads (Facebook ads, printing)", fn: "ADMIN", ewt: null },
   { key: "OFFICE_SUPPLIES", label: "Office supplies", fn: "ADMIN", ewt: null },
-  { key: "REPAIRS", label: "Repairs at maintenance", fn: "ADMIN", ewt: 2 },
-  { key: "RENT", label: "Renta (rent)", fn: "ADMIN", ewt: 5 },
-  { key: "TRANSPORT", label: "Transportation at delivery", fn: "ADMIN", ewt: null },
-  { key: "BANK_FEES", label: "Bank at GCash fees", fn: "ADMIN", ewt: null },
-  { key: "SOFTWARE", label: "Software at subscriptions", fn: "ADMIN", ewt: null },
-  { key: "OTHER", label: "Iba pang administrative expense", fn: "ADMIN", ewt: null },
+  { key: "REPAIRS", label: "Repairs and maintenance", fn: "ADMIN", ewt: 2 },
+  { key: "RENT", label: "Rent", fn: "ADMIN", ewt: 5 },
+  { key: "TRANSPORT", label: "Transportation and delivery", fn: "ADMIN", ewt: null },
+  { key: "BANK_FEES", label: "Bank and GCash fees", fn: "ADMIN", ewt: null },
+  { key: "SOFTWARE", label: "Software and subscriptions", fn: "ADMIN", ewt: null },
+  { key: "OTHER", label: "Other administrative expenses", fn: "ADMIN", ewt: null },
   // Property and equipment: not an expense when bought; depreciated monthly
-  { key: "EQUIPMENT", label: "Computer at office equipment (5 taon na depreciation)", fn: "CAPITAL", ewt: null },
-  { key: "FURNITURE", label: "Furniture at fixtures (5 taon na depreciation)", fn: "CAPITAL", ewt: null },
+  { key: "EQUIPMENT", label: "Computer and office equipment (5-year depreciation)", fn: "CAPITAL", ewt: null },
+  { key: "FURNITURE", label: "Furniture and fixtures (5-year depreciation)", fn: "CAPITAL", ewt: null },
   // Cash out that is not an expense
-  { key: "BIR_REMITTANCE", label: "Bayad sa BIR (VAT, withholding, income tax): hindi gastos", fn: "NONE", ewt: null },
+  { key: "BIR_REMITTANCE", label: "BIR payments (VAT, withholding, income tax): not an expense", fn: "NONE", ewt: null },
 ] as const satisfies readonly { key: string; label: string; fn: ExpenseFunction; ewt: number | null }[];
 export const EXPENSE_CATEGORY_KEYS = EXPENSE_CATEGORIES.map((c) => c.key) as [string, ...string[]];
 export const expenseCategoryLabel = (k: string) => (k === "DEPRECIATION" ? "Depreciation" : EXPENSE_CATEGORIES.find((c) => c.key === k)?.label ?? k);
@@ -71,7 +71,7 @@ export const EXPENSE_METHODS = [
   { key: "CHEQUE", label: "Cheque" },
   { key: "CARD", label: "Card" },
   // The clinic's books carry these as "Advances from stockholders" (a liability), so no clinic cash went out.
-  { key: "STOCKHOLDER", label: "Binayaran ng stockholder (advance)" },
+  { key: "STOCKHOLDER", label: "Paid by a stockholder (advance)" },
 ] as const;
 export const EXPENSE_METHOD_KEYS = EXPENSE_METHODS.map((m) => m.key) as [string, ...string[]];
 export const expenseMethodLabel = (k: string) => EXPENSE_METHODS.find((m) => m.key === k)?.label ?? k;
@@ -81,10 +81,10 @@ export const RCIT_RATE = 20;
 export const MCIT_RATE = 2;
 
 export const VAT_CLASSES = [
-  { key: "VATABLE", label: "May VAT (VAT invoice)" },
+  { key: "VATABLE", label: "With VAT (VAT invoice)" },
   { key: "EXEMPT", label: "VAT-exempt" },
   { key: "ZERO", label: "Zero-rated" },
-  { key: "NONE", label: "Walang VAT (non-VAT supplier o walang invoice)" },
+  { key: "NONE", label: "No VAT (non-VAT supplier or no invoice)" },
 ] as const;
 export type VatClass = (typeof VAT_CLASSES)[number]["key"];
 export const VAT_CLASS_KEYS = VAT_CLASSES.map((v) => v.key) as [VatClass, ...VatClass[]];
@@ -98,17 +98,17 @@ export const vatClassLabel = (k: string) => VAT_CLASSES.find((v) => v.key === k)
  */
 export type SalesVatClass = "INCLUSIVE" | "EXCLUSIVE" | "EXEMPT" | "UNSET";
 export const SALES_VAT_CLASSES: { key: SalesVatClass; label: string }[] = [
-  { key: "INCLUSIVE", label: "May VAT, kasama na sa presyo" },
-  { key: "EXCLUSIVE", label: "May VAT, dagdag sa presyo (net of VAT)" },
-  { key: "EXEMPT", label: "Walang VAT (exempt)" },
-  { key: "UNSET", label: "Hindi pa alam" },
+  { key: "INCLUSIVE", label: "With VAT, included in the price" },
+  { key: "EXCLUSIVE", label: "With VAT, added to the price (price is net of VAT)" },
+  { key: "EXEMPT", label: "No VAT (exempt)" },
+  { key: "UNSET", label: "Not known yet" },
 ];
 
 /** Fee groups for VAT: Billing's charge categories, plus online konsulta and senior/PWD fees split out. */
 export const SALES_GROUPS = [
-  { key: "ONLINE_KONSULTA", label: "Online konsulta (chat at video)" },
+  { key: "ONLINE_KONSULTA", label: "Online consults (chat and video)" },
   { key: "CONSULTATION", label: "Face to face consultation" },
-  { key: "SENIOR_PWD", label: "Senior citizen at PWD (kahit anong serbisyo)" },
+  { key: "SENIOR_PWD", label: "Senior citizen and PWD (any service)" },
   ...CHARGE_CATEGORIES.filter((c) => c.key !== "CONSULTATION").map((c) => ({ key: c.key as string, label: c.label as string })),
 ];
 export const salesGroupLabel = (k: string) => SALES_GROUPS.find((g) => g.key === k)?.label ?? k;
@@ -198,11 +198,11 @@ export function incomeTaxEstimate(profitBeforeTax: number, grossProfit: number) 
 
 /** Checks for an expense entry. Returns an error message in Taglish, or null. */
 export function checkExpense(e: ExpenseLike & { ewtRate?: number | null }): string | null {
-  if (e.grossCentavos <= 0) return "Dapat higit sa ₱0 ang halaga.";
-  if (e.inputVatCentavos < 0 || e.ewtCentavos < 0) return "Hindi puwedeng negative ang VAT o withholding.";
-  if (e.vatClass !== "VATABLE" && e.inputVatCentavos > 0) return "May input VAT lang kapag VAT invoice ang resibo.";
-  if (e.inputVatCentavos > vatInGross(e.grossCentavos) + 1) return "Mas malaki ang input VAT kaysa 12/112 ng halaga. Pakitingnan ulit.";
-  if (e.ewtCentavos >= e.grossCentavos) return "Mas malaki ang withholding kaysa halaga.";
+  if (e.grossCentavos <= 0) return "The amount must be more than ₱0.";
+  if (e.inputVatCentavos < 0 || e.ewtCentavos < 0) return "VAT and withholding cannot be negative.";
+  if (e.vatClass !== "VATABLE" && e.inputVatCentavos > 0) return "Input VAT only applies when the receipt is a VAT invoice.";
+  if (e.inputVatCentavos > vatInGross(e.grossCentavos) + 1) return "Input VAT is more than 12/112 of the amount. Please check again.";
+  if (e.ewtCentavos >= e.grossCentavos) return "The withholding is more than the amount.";
   return null;
 }
 

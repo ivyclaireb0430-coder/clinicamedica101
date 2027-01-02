@@ -24,7 +24,7 @@ export function SignatureUpload({ current }: { current?: string }) {
       setCleaned(png);
       setPreview(png);
     } catch {
-      setError("Hindi mabasa ang picture. Subukan ang JPG o PNG na kuha sa phone.");
+      setError("Could not read the picture. Try a JPG or PNG taken with a phone.");
     } finally {
       setBusy(false);
     }
@@ -36,20 +36,20 @@ export function SignatureUpload({ current }: { current?: string }) {
       <div className="flex h-28 w-56 shrink-0 items-end justify-center rounded-lg border border-slate-200 bg-white px-2 pb-2">
         {shown ? (
           <div className="w-full border-b border-slate-500 text-center">
-            <img src={shown} alt="Pirma ni Doc" className="mx-auto -mb-2 h-20 max-w-full object-contain object-bottom" />
+            <img src={shown} alt="Doc's signature" className="mx-auto -mb-2 h-20 max-w-full object-contain object-bottom" />
           </div>
         ) : (
-          <p className="pb-6 text-xs text-slate-500">Wala pang pirma</p>
+          <p className="pb-6 text-xs text-slate-500">No signature yet</p>
         )}
       </div>
       <div className="space-y-2">
         <input className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onFile(e.target.files?.[0])} />
         <input type="hidden" name="signaturePng" value={cleaned} />
-        {busy && <p className="muted text-xs">Nililinis ang picture…</p>}
+        {busy && <p className="muted text-xs">Cleaning up the picture…</p>}
         {error && <p className="text-xs text-red-700">{error}</p>}
-        {preview && <p className="text-xs text-emerald-700">Ganito ang lalabas sa e-reseta. Pindutin ang Save para gamitin.</p>}
+        {preview && <p className="text-xs text-emerald-700">This is how it will look on the e-prescription. Press Save to use it.</p>}
         {current && !preview && (
-          <label className="flex items-center gap-2"><input type="checkbox" name="removeSignature" /> Tanggalin ang pirma</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="removeSignature" /> Remove signature</label>
         )}
       </div>
     </div>

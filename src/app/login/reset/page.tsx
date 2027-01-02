@@ -16,9 +16,9 @@ async function reset(formData: FormData) {
 }
 
 const ERRORS: Record<string, string> = {
-  short: "Dapat 12 characters o higit pa ang password.",
-  mismatch: "Hindi magkapareho ang dalawang password.",
-  code: "Mali ang 2FA code. Subukan ulit.",
+  short: "The password must be 12 characters or more.",
+  mismatch: "The two passwords do not match.",
+  code: "Wrong 2FA code. Try again.",
 };
 
 export const metadata = { referrer: "no-referrer" };
@@ -30,25 +30,25 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
     <main className="flex min-h-screen items-center justify-center p-4">
       {!check ? (
         <div className="card w-full max-w-sm space-y-4">
-          <h1>Hindi na gumagana ang link</h1>
-          <p className="text-sm text-slate-700">Nagamit na, nag-expire (30 minuto), o mali ang link. Humingi ng bago.</p>
-          <a href="/login/forgot" className="btn block w-full text-center">Humingi ng bagong link</a>
+          <h1>This link no longer works</h1>
+          <p className="text-sm text-slate-700">It was already used, it expired (30 minutes), or the link is wrong. Ask for a new one.</p>
+          <a href="/login/forgot" className="btn block w-full text-center">Get a new link</a>
         </div>
       ) : (
         <form action={reset} className="card w-full max-w-sm space-y-4">
-          <h1>Pumili ng bagong password</h1>
+          <h1>Choose a new password</h1>
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[error] ?? ERRORS.short}</p>}
           <input type="hidden" name="token" value={token} />
-          <input name="next" type="password" className="input" placeholder="Bagong password (12+ characters)" minLength={12} autoComplete="new-password" required />
-          <input name="confirm" type="password" className="input" placeholder="Ulitin ang bagong password" minLength={12} autoComplete="new-password" required />
+          <input name="next" type="password" className="input" placeholder="New password (12+ characters)" minLength={12} autoComplete="new-password" required />
+          <input name="confirm" type="password" className="input" placeholder="Repeat the new password" minLength={12} autoComplete="new-password" required />
           {check.needs2fa && (
             <div>
               <label className="label" htmlFor="code">2FA code</label>
-              <input className="input text-center tracking-widest" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code mula sa authenticator" required />
-              <p className="muted mt-1 text-xs">Nawala ang phone? Owner ang magre-reset ng 2FA mo (o ang server script kung Owner ka).</p>
+              <input className="input text-center tracking-widest" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code from the authenticator" required />
+              <p className="muted mt-1 text-xs">Lost your phone? The Owner can reset your 2FA (or the server script if you are the Owner).</p>
             </div>
           )}
-          <button className="btn w-full">I-save ang password</button>
+          <button className="btn w-full">Save password</button>
         </form>
       )}
     </main>

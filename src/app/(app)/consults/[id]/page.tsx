@@ -16,12 +16,12 @@ import { DoctorReplyForm } from "./DoctorReplyForm";
 import { CopyText } from "@/components/CopyText";
 
 const RESETA_NOTICES: Record<string, { tone: string; text: string }> = {
-  sent: { tone: "bg-emerald-50 text-emerald-800", text: "✓ Naipadala ang reseta. Naabisuhan ang pasyente." },
-  nonotice: { tone: "bg-amber-50 text-amber-900", text: "Naipadala ang reseta, pero hindi naipadala ang text o email sa pasyente." },
-  nofile: { tone: "bg-red-50 text-red-700", text: "Pumili po ng picture o PDF ng reseta." },
-  type: { tone: "bg-red-50 text-red-700", text: "Picture (JPG, PNG, HEIC) o PDF lang po, hanggang 10 MB." },
-  unpaid: { tone: "bg-red-50 text-red-700", text: "Hindi pa kumpirmado ang bayad. I-confirm muna ang GCash (o gawing libre)." },
-  closed: { tone: "bg-red-50 text-red-700", text: "Sarado na ang konsultang ito." },
+  sent: { tone: "bg-emerald-50 text-emerald-800", text: "✓ Prescription sent. The patient was notified." },
+  nonotice: { tone: "bg-amber-50 text-amber-900", text: "Prescription sent, but the text or email to the patient did not go through." },
+  nofile: { tone: "bg-red-50 text-red-700", text: "Choose a picture or PDF of the prescription." },
+  type: { tone: "bg-red-50 text-red-700", text: "Picture (JPG, PNG, HEIC) or PDF only, up to 10 MB." },
+  unpaid: { tone: "bg-red-50 text-red-700", text: "Payment not confirmed yet. Confirm the GCash payment first (or make it free)." },
+  closed: { tone: "bg-red-50 text-red-700", text: "This consult is already closed." },
 };
 import { ConsultPaymentRow } from "@/components/ConsultPaymentRow";
 import { consultFees, isSettled, payFirst, peso } from "@/lib/consult/payment";
@@ -47,14 +47,14 @@ function Field({ title, text }: { title: string; text: string }) {
 }
 
 const VIDEO_NOTICES: Record<string, string> = {
-  invalid: "Paki-check ang petsa at oras ng video call.",
-  past: "Lumipas na ang oras na iyon. Pumili ng oras ngayon o mamaya.",
-  link: "Hindi tama ang link. Dapat nagsisimula sa https://",
-  nolink: "Wala pang naka-save na link para diyan. Ilagay muna sa More → Online konsulta settings, o pumili ng Jitsi.",
-  "notify-failed": "Naka-schedule na, pero hindi naipadala ang abiso. Tawagan o i-text ang pasyente.",
-  overlap: "Nagpapatong ang mga oras na inalok. Pumili ng magkakahiwalay na oras.",
-  nomessenger: "Walang Messenger chat ang pasyenteng ito sa Page, kaya hindi siya matatawagan doon. Pumili ng Zoom, Meet o Jitsi.",
-  taken: "May naka-book na sa oras na iyon (face-to-face na pasyente, Google Calendar, o ibang video call). Pumili ng ibang oras.",
+  invalid: "Please check the date and time of the video call.",
+  past: "That time has passed. Choose a time later today or after.",
+  link: "The link is not valid. It must start with https://",
+  nolink: "No saved link for that yet. Add it in More → Online consults settings, or choose Jitsi.",
+  "notify-failed": "Scheduled, but the notice did not go through. Call or text the patient.",
+  overlap: "The offered times overlap. Choose separate times.",
+  nomessenger: "This patient has no Messenger chat with the Page, so they cannot be called there. Choose Zoom, Meet or Jitsi.",
+  taken: "That time is already booked (face-to-face patient, Google Calendar, or another video call). Choose another time.",
 };
 
 export default async function ConsultDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ video?: string; followup?: string; reseta?: string; ask?: string }> }) {
@@ -102,7 +102,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
 
   return (
     <>
-      <BackLink href="/consults" label="Online konsulta" />
+      <BackLink href="/consults" label="Online consults" />
       <PageHeader
         title={`${s.firstName} ${s.lastName ?? ""}`.trim()}
         subtitle={`${age ?? "?"} y/o · ${s.sex?.toLowerCase() ?? "?"} · ${CONSULT_STATUS_LABELS[s.status] ?? s.status}`}
@@ -114,7 +114,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
             ) : (
               s.leadId && (s.status === "SENT" || s.status === "CLOSED") && (
                 <form action={openConsultChart.bind(null, s.id)}>
-                  <button className="btn-secondary">📁 Gumawa ng chart</button>
+                  <button className="btn-secondary">📁 Create chart</button>
                 </form>
               )
             )}
@@ -124,8 +124,8 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
 
       {s.status === "EMERGENCY" && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          ⚠️ Posibleng emergency ({s.emergencyAt ? formatDateTime(s.emergencyAt) : ""}). Sinabihan na ang pasyente na pumunta sa ER o tumawag sa 911, at tumigil
-          na ang AI. Tawagan ang pasyente kung kailangan: <a className="underline" href={`tel:${s.mobile}`}>{s.mobile}</a>.
+          ⚠️ Possible emergency ({s.emergencyAt ? formatDateTime(s.emergencyAt) : ""}). The patient was told to go to the ER or call 911, and the AI
+          has stopped. Call the patient if needed: <a className="underline" href={`tel:${s.mobile}`}>{s.mobile}</a>.
         </p>
       )}
 
@@ -133,20 +133,20 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
         // Owner, Dec 8 2026: one button when it's time to call the patient on Messenger.
         <section id="tawag" className="card mb-3 space-y-2 border-sky-300 bg-sky-50 text-sm text-sky-950">
           <p className="font-semibold">
-            📹 Video call sa Messenger: <b>{formatDateTime(s.videoAt)}</b>
+            📹 Messenger video call: <b>{formatDateTime(s.videoAt)}</b>
             {videoEndAt && <> – {formatTime(videoEndAt)}</>}
           </p>
           {messengerName && (
             <p className="flex flex-wrap items-center gap-2">
-              👤 Pangalan sa Messenger: <b className="select-all">{messengerName}</b> <CopyText text={messengerName} />
+              👤 Name on Messenger: <b className="select-all">{messengerName}</b> <CopyText text={messengerName} />
             </p>
           )}
           <a className="btn w-full py-3 text-base" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">
-            📹 Tawagan sa Messenger
+            📹 Call on Messenger
           </a>
           <p className="muted">
-            Bubukas ang Messenger inbox ng Page (sa phone: ang Meta Business Suite app). Hanapin ang pangalan ng pasyente, buksan ang chat, at pindutin ang video
-            call icon. Hindi pinapayagan ng Messenger na direktang tumawag mula sa ibang app, kaya isang pindot pa sa loob ng Messenger.
+            This opens the Page's Messenger inbox (on a phone: the Meta Business Suite app). Find the patient's name, open the chat, and tap the video
+            call icon. Messenger does not allow calls to start from another app, so it takes one more tap inside Messenger.
           </p>
         </section>
       )}
@@ -155,11 +155,11 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
         <div className="space-y-4">
           <section className="card space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">AI summary para kay Doc</h2>
-              <span className="badge bg-violet-100 text-violet-800">AI draft, i-verify</span>
+              <h2 className="font-semibold">AI summary for Doc</h2>
+              <span className="badge bg-violet-100 text-violet-800">AI draft, verify</span>
             </div>
             {!summary ? (
-              <p className="muted">Walang AI summary (hindi pa naipapadala, o hindi sumagot ang AI). Basahin ang buong usapan.</p>
+              <p className="muted">No AI summary (not submitted yet, or the AI did not answer). Read the full conversation.</p>
             ) : (
               <>
                 <Field title="Chief complaint" text={summary.chiefComplaint} />
@@ -174,18 +174,18 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                   <div className="rounded-lg bg-red-50 p-2 text-red-900"><List title="⚠️ Red flags" items={summary.redFlags} /></div>
                 )}
                 <div className="rounded-lg bg-violet-50 p-2">
-                  <List title="Possible assessments (suggestion lang)" items={summary.possibleAssessments} />
-                  <Field title="Suggested plan (suggestion lang)" text={summary.suggestedPlan} />
+                  <List title="Possible assessments (suggestion only)" items={summary.possibleAssessments} />
+                  <Field title="Suggested plan (suggestion only)" text={summary.suggestedPlan} />
                 </div>
-                <List title="Puwede pang itanong" items={summary.questionsToClarify} />
-                {summary.recommendInPerson && <p className="rounded bg-amber-50 p-2 text-amber-900">AI suggestion: kailangan ng in-clinic visit bago mag-treatment.</p>}
+                <List title="Questions to clarify" items={summary.questionsToClarify} />
+                {summary.recommendInPerson && <p className="rounded bg-amber-50 p-2 text-amber-900">AI suggestion: needs an in-clinic visit before treatment.</p>}
               </>
             )}
           </section>
 
           {s.files.some((f) => !f.byDoctor) && (
             <section className="card text-sm">
-              <h2 className="mb-2 font-semibold">Files mula sa pasyente</h2>
+              <h2 className="mb-2 font-semibold">Files from the patient</h2>
               <ul className="space-y-1">
                 {s.files.filter((f) => !f.byDoctor).map((f) => (
                   <li key={f.id}>
@@ -200,18 +200,18 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
           {s.newInfoAt && (
             <section className="card space-y-2 border-amber-300 bg-amber-50 text-sm text-amber-950">
               <p>
-                📝 <b>May sagot o idinagdag ang pasyente</b> ({formatDateTime(s.newInfoAt)}). Basahin ang mga may &quot;Dagdag&quot; sa usapan sa ibaba.
+                📝 <b>The patient answered or added something</b> ({formatDateTime(s.newInfoAt)}). Read the messages marked &quot;Added&quot; in the conversation below.
               </p>
               {(s.status === "SENT" || s.status === "SUBMITTED") && (
                 <form action={markInfoSeen.bind(null, s.id)}>
-                  <button className="btn-secondary">Nabasa ko na, walang isasagot</button>
+                  <button className="btn-secondary">Read it, no reply needed</button>
                 </form>
               )}
             </section>
           )}
 
           <section className="card text-sm">
-            <h2 className="mb-2 font-semibold">Buong usapan</h2>
+            <h2 className="mb-2 font-semibold">Full conversation</h2>
             <div className="max-h-[60vh] space-y-2 overflow-y-auto">
               {s.messages.map((m) => {
                 const added = m.sender === "PATIENT" && s.submittedAt && m.createdAt > s.submittedAt;
@@ -223,8 +223,8 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     } ${added ? "ring-2 ring-amber-400" : ""}`}
                   >
                     <p className="text-[11px] text-slate-500">
-                      {added && <b className="text-amber-700">Dagdag · </b>}
-                      {m.sender === "PATIENT" ? "Pasyente" : m.sender === "SYSTEM" ? "Emergency notice" : m.sender === "DOCTOR" ? doctor : "AI assistant"} · {formatDateTime(m.createdAt)}
+                      {added && <b className="text-amber-700">Added · </b>}
+                      {m.sender === "PATIENT" ? "Patient" : m.sender === "SYSTEM" ? "Emergency notice" : m.sender === "DOCTOR" ? doctor : "AI assistant"} · {formatDateTime(m.createdAt)}
                     </p>
                     {decrypt(m.textEnc)}
                   </div>
@@ -238,7 +238,7 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
         <div className="space-y-4">
           {s.payments.length > 0 && (
             <section className="card space-y-2 text-sm">
-              <h2 className="font-semibold">💳 Bayad sa GCash</h2>
+              <h2 className="font-semibold">💳 GCash payment</h2>
               {s.payments.map((p) => (
                 <ConsultPaymentRow key={p.id} p={p} back={`/consults/${s.id}`} canWrite={can(user.role, "billing:write")} canWaive />
               ))}
@@ -246,16 +246,16 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
           )}
           {s.status === "SUBMITTED" && (
             <form action={askPatient.bind(null, s.id)} id="tanong" className="card space-y-2 border-2 border-amber-300 text-sm">
-              <h2 className="font-semibold">❓ Magtanong pa sa pasyente (history)</h2>
-              {ask === "sent" && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naipadala ang tanong. Naabisuhan ang pasyente; babalik dito ang sagot niya.</p>}
-              {ask === "nonotice" && <p className="rounded bg-amber-50 p-2 text-amber-900">Naipadala ang tanong sa konsulta page, pero hindi naipadala ang text o email. Mag-message sa pasyente.</p>}
-              {awaitingAnswer && <p className="rounded bg-sky-50 p-2 text-sky-900">⏳ Hinihintay pa ang sagot ng pasyente sa huling tanong ninyo. Puwede pa rin kayong magdagdag ng tanong.</p>}
+              <h2 className="font-semibold">❓ Ask the patient more (history)</h2>
+              {ask === "sent" && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Question sent. The patient was notified; their answer will come back here.</p>}
+              {ask === "nonotice" && <p className="rounded bg-amber-50 p-2 text-amber-900">The question is on the consult page, but the text or email did not go through. Message the patient.</p>}
+              {awaitingAnswer && <p className="rounded bg-sky-50 p-2 text-sky-900">⏳ Still waiting for the patient's answer to your last question. You can still add another question.</p>}
               <p className="muted">
-                Makikita ito ng pasyente sa konsulta page niya at ite-text o ie-email siya. Ilang beses man, puwedeng magtanong. Kapag kumpleto na, i-upload
-                ang reseta o isulat ang sagot sa ibaba.
+                The patient sees this on their consult page and gets a text or email. You can ask as many times as needed. When you have enough, upload
+                the prescription or write your reply below.
               </p>
-              <textarea className="input" name="question" rows={4} required maxLength={2000} placeholder={"Hal.\n1. Ilang araw na po ang lagnat, at gaano kataas?\n2. May iniinom po ba kayong gamot ngayon?\n3. May allergy po ba kayo sa gamot?"} />
-              <button className="btn">Ipadala ang tanong</button>
+              <textarea className="input" name="question" rows={4} required maxLength={2000} placeholder={"E.g.\n1. Ilang araw na po ang lagnat, at gaano kataas?\n2. May iniinom po ba kayong gamot ngayon?\n3. May allergy po ba kayo sa gamot?"} />
+              <button className="btn">Send question</button>
             </form>
           )}
 
@@ -263,8 +263,8 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
             // Owner, Dec 8 2026: one obvious button for Doc to upload her reseta (photo or PDF) for the patient to download.
             <form id="reseta" action={uploadReseta.bind(null, s.id)} className="card space-y-2 border-brand-300 bg-brand-50/50 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold">📷 I-upload ang reseta</h2>
-                <Link href={`/rx?consult=${s.id}`} className="btn-secondary text-xs">℞ Gumawa ng printable na reseta</Link>
+                <h2 className="font-semibold">📷 Upload prescription</h2>
+                <Link href={`/rx?consult=${s.id}`} className="btn-secondary text-xs">℞ Make a printable prescription</Link>
               </div>
               {reseta && RESETA_NOTICES[reseta] && <p className={`rounded p-2 ${RESETA_NOTICES[reseta].tone}`}>{RESETA_NOTICES[reseta].text}</p>}
               {s.files.some((f) => f.byDoctor) && (
@@ -272,117 +272,117 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                   {s.files.filter((f) => f.byDoctor).map((f) => (
                     <li key={f.id}>
                       ✅ <a className="text-brand-700 underline" href={`/api/consult-files/${f.id}`} target="_blank">{decrypt(f.filenameEnc)}</a>
-                      <span className="muted"> · naipadala {formatDateTime(f.createdAt)}</span>
+                      <span className="muted"> · sent {formatDateTime(f.createdAt)}</span>
                     </li>
                   ))}
                 </ul>
               )}
               <p className="muted">
-                Kunan ng picture ang reseta o pumili ng PDF. Mada-download ito ng pasyente sa kanyang konsulta page, at ite-text namin siya.
-                {s.status === "SUBMITTED" ? " Ipapadala rin ito bilang inyong sagot." : ""}
+                Take a picture of the prescription or choose a PDF. The patient can download it on their consult page, and we will text them.
+                {s.status === "SUBMITTED" ? " It is also sent as your reply." : ""}
               </p>
-              <input className="input" type="file" name="file" required accept="image/*,application/pdf" aria-label="Reseta (picture o PDF)" />
-              <textarea className="input" name="note" rows={2} maxLength={2000} placeholder="Maikling mensahe (optional), hal. Inumin po pagkatapos kumain." />
-              <button className="btn w-full py-3 text-base">📤 I-upload at ipadala sa pasyente</button>
+              <input className="input" type="file" name="file" required accept="image/*,application/pdf" aria-label="Prescription (picture or PDF)" />
+              <textarea className="input" name="note" rows={2} maxLength={2000} placeholder="Short message (optional), e.g. Inumin po pagkatapos kumain." />
+              <button className="btn w-full py-3 text-base">📤 Upload and send to patient</button>
             </form>
           )}
           {canReply ? (
             <section className="card space-y-3 text-sm">
-              <h2 className="font-semibold">Sagot ni {doctor}</h2>
+              <h2 className="font-semibold">Reply from {doctor}</h2>
               {replyLocked && (
                 <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-900">
-                  Hindi pa kumpirmado ang bayad. Puwede ninyong basahin at ihanda ang sagot, pero maipapadala lang ito kapag na-confirm na ang GCash (o ginawang libre).
+                  Payment not confirmed yet. You can read and prepare the reply, but it can only be sent once the GCash payment is confirmed (or made free).
                 </p>
               )}
               {!replyLocked && !isSettled(chatPayment) && s.status !== "EMERGENCY" && (
-                <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Paalala: hindi pa kumpirmado ang bayad sa GCash ng konsultang ito.</p>
+                <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Reminder: the GCash payment for this consult is not confirmed yet.</p>
               )}
               {replyDue && (
                 <p className={`rounded-lg p-2 ${replyDue < new Date() ? "bg-red-50 text-red-800" : "bg-sky-50 text-sky-900"}`}>
-                  ⏰ Sinabihan ang pasyente na darating ang sagot at e-reseta bago mag-<b>{formatDateTime(replyDue)}</b> ({replyPromiseText(timing.hours, timing.allHours)}
-                  {s.videoAt ? " matapos ang video call" : " matapos ma-confirm ang bayad"}).{replyDue < new Date() ? " Lampas na po ito." : ""}
+                  ⏰ The patient was told the reply and e-prescription will arrive by <b>{formatDateTime(replyDue)}</b> ({replyPromiseText(timing.hours, timing.allHours)}
+                  {s.videoAt ? " after the video call" : " after payment is confirmed"}).{replyDue < new Date() ? " This is now overdue." : ""}
                 </p>
               )}
               <p className="muted">
-                Ito lang ang makikita ng pasyente, pagkatapos ninyong pindutin ang <b>Approve &amp; ipadala</b>. Ang AI summary sa kaliwa ay para sa inyo lang.
+                Only this is shown to the patient, after you press <b>Approve &amp; send</b>. The AI summary on the left is for you only.
               </p>
               <DoctorReplyForm id={s.id} draft={draft ?? ""} suggestVisit={Boolean(summary?.recommendInPerson)} />
             </section>
           ) : s.status === "SENT" ? (
             <section className="card space-y-2 text-sm">
-              <h2 className="font-semibold">Naipadala ({s.sentAt ? formatDateTime(s.sentAt) : ""})</h2>
+              <h2 className="font-semibold">Sent ({s.sentAt ? formatDateTime(s.sentAt) : ""})</h2>
               <p className="whitespace-pre-wrap">{sentNote}</p>
-              {s.needsVisit && <p className="rounded bg-amber-50 p-2 text-amber-900">🏥 Pinapupunta sa clinic para sa physical exam.</p>}
+              {s.needsVisit && <p className="rounded bg-amber-50 p-2 text-amber-900">🏥 Asked to come to the clinic for a physical exam.</p>}
               {rx.length > 0 && (
                 <>
                   <ol className="list-decimal pl-5">{rx.map((r, i) => <li key={i}><b>{r.drug}</b> {r.form} {r.qty && `#${r.qty}`} · Sig: {r.sig}</li>)}</ol>
                   <div className="flex flex-wrap gap-2">
-                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta`}>Tingnan ang e-Reseta</Link>
-                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta?pirma=wala`}>Walang pirma (pang-clinic)</Link>
+                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta`}>View e-prescription</Link>
+                    <Link className="btn-secondary" href={`/consults/${s.id}/reseta?pirma=wala`}>Without signature (clinic copy)</Link>
                   </div>
                 </>
               )}
               {draft && sentNote && draft.trim() !== sentNote.trim() && can(user.role, "consult:train") && (
-                <Link className="btn-secondary w-full" href={`/consults/train?from=${s.id}`}>🎓 Turuan ang AI mula sa edit ko</Link>
+                <Link className="btn-secondary w-full" href={`/consults/train?from=${s.id}`}>🎓 Teach the AI from my edit</Link>
               )}
             </section>
           ) : s.status === "ACTIVE" ? (
-            <section className="card text-sm">Kausap pa ng pasyente ang AI. Lalabas ito sa &quot;Para kay Doc&quot; kapag pinindot niya ang &quot;Ipadala kay Doc&quot;.</section>
+            <section className="card text-sm">The patient is still talking to the AI. This moves to &quot;For Doc&quot; when they press &quot;Ipadala kay Doc&quot; (send to Doc).</section>
           ) : null}
 
           {canVideo && (
             <section className="card space-y-2 text-sm">
               <h2 className="font-semibold">📹 Video call</h2>
               {s.wantsVideo && !s.videoStatus && (
-                <p className="rounded-lg bg-sky-50 p-2 text-sky-900">Pinili ng pasyente ang <b>video call</b>. Mag-alok ng mga oras sa ibaba.</p>
+                <p className="rounded-lg bg-sky-50 p-2 text-sky-900">The patient chose a <b>video call</b>. Offer times below.</p>
               )}
-              {video?.startsWith("sent-") && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naabisuhan ang pasyente ({video.slice(5)}).</p>}
+              {video?.startsWith("sent-") && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Patient notified ({video.slice(5)}).</p>}
               {video && VIDEO_NOTICES[video] && <p className="rounded bg-red-50 p-2 text-red-700">{VIDEO_NOTICES[video]}</p>}
               {s.videoStatus === "CONFIRMED" && s.videoAt && (videoUrl || messengerCall) ? (
                 <>
                   <p className="rounded bg-emerald-50 p-2 text-emerald-900">
-                    ✅ Pumayag ang pasyente: <b>{formatDateTime(s.videoAt)}</b>
+                    ✅ The patient accepted: <b>{formatDateTime(s.videoAt)}</b>
                     {videoEndAt && <> – <b>{formatTime(videoEndAt)}</b></>}
-                    {messengerCall && <> · sa <b>Messenger</b></>}
+                    {messengerCall && <> · on <b>Messenger</b></>}
                   </p>
                   {messengerName && (
                     <p className="rounded bg-sky-50 p-2 text-sky-950">
-                      👤 Pangalan sa Messenger: <b className="select-all">{messengerName}</b>
+                      👤 Name on Messenger: <b className="select-all">{messengerName}</b>
                     </p>
                   )}
                   {messengerCall && (
                     <div className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-sky-950">
-                      <p className="font-semibold">Paano tumawag sa Messenger</p>
+                      <p className="font-semibold">How to call on Messenger</p>
                       <ol className="list-decimal pl-5">
-                        <li>Sa oras ng call, buksan ang chat ng pasyente bilang Page (Meta Business Suite o Facebook Page app sa phone).</li>
-                        <li>Pindutin ang video call icon. Kung hindi pa siya pumapayag tumanggap ng tawag, magpadala muna ng call request at hintaying i-tap niya ang Allow.</li>
-                        <li>Puwede ring ang pasyente ang tumawag sa Page: nasabihan na siya.</li>
+                        <li>At call time, open the patient's chat as the Page (Meta Business Suite or the Facebook Page app on a phone).</li>
+                        <li>Tap the video call icon. If they have not allowed calls yet, send a call request first and wait for them to tap Allow.</li>
+                        <li>The patient can also call the Page: they have been told.</li>
                       </ol>
-                      <p className="muted mt-1">Kailangang naka-on ang <b>Receive and make calls</b> sa Page settings.</p>
+                      <p className="muted mt-1"><b>Receive and make calls</b> must be on in the Page settings.</p>
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {messengerCall ? (
                       <>
-                        <a className="btn" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">Buksan ang inbox ng Page</a>
-                        {conversation && <Link className="btn-secondary" href={`/inbox/${conversation.id}`}>Chat sa app</Link>}
+                        <a className="btn" href="https://business.facebook.com/latest/inbox/messenger" target="_blank" rel="noopener noreferrer">Open the Page inbox</a>
+                        {conversation && <Link className="btn-secondary" href={`/inbox/${conversation.id}`}>Chat in the app</Link>}
                       </>
                     ) : (
-                      <a className="btn" href={videoUrl ?? "#"} target="_blank" rel="noopener noreferrer">Simulan / sumali</a>
+                      <a className="btn" href={videoUrl ?? "#"} target="_blank" rel="noopener noreferrer">Start / join</a>
                     )}
                     <form action={cancelVideoCall.bind(null, s.id)}>
-                      <button className="btn-secondary">I-cancel</button>
+                      <button className="btn-secondary">Cancel</button>
                     </form>
                   </div>
                   <p className="muted">
-                    Nakaharang ang oras na ito sa Calendar, kaya walang face-to-face na booking na sasabay. May paalala sa pasyente mga 1 oras bago ang call. Para
-                    baguhin ang oras, i-cancel at mag-alok ulit.
+                    This time is blocked on the Calendar, so no face-to-face booking can overlap. The patient gets a reminder about 1 hour before the call. To
+                    change the time, cancel and offer again.
                   </p>
                 </>
               ) : s.videoStatus === "PROPOSED" ? (
                 <>
                   <p className="rounded bg-amber-50 p-2 text-amber-900">
-                    ⏳ Hinihintay pumili ang pasyente sa mga oras na inalok ninyo{s.videoKind && VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS] ? <> ({VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS]})</> : null}:
+                    ⏳ Waiting for the patient to pick one of the times you offered{s.videoKind && VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS] ? <> ({VIDEO_LABELS[s.videoKind as keyof typeof VIDEO_LABELS]})</> : null}:
                   </p>
                   <ul className="list-disc pl-5">
                     {offered.map((d) => (
@@ -392,40 +392,40 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                     ))}
                   </ul>
                   <p className="muted">
-                    Naka-hold ang mga oras na ito sa Calendar habang naghihintay. Kapag pumili na ang pasyente, iyon lang ang mabo-book at mare-release ang iba.
-                    Ie-email kayo kapag sumagot siya.
+                    These times are held on the Calendar while waiting. When the patient picks one, only that one is booked and the rest are released.
+                    You will get an email when they answer.
                   </p>
                   <form action={cancelVideoCall.bind(null, s.id)}>
-                    <button className="btn-secondary">Bawiin ang alok</button>
+                    <button className="btn-secondary">Withdraw offer</button>
                   </form>
                 </>
               ) : (
                 <form action={proposeVideoCall.bind(null, s.id)} className="space-y-2">
                   {s.videoStatus === "DECLINED" && (
                     <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-950">
-                      <p className="font-semibold">Hindi puwede ang pasyente sa mga inalok na oras.</p>
-                      {patientVideoNote && <p className="whitespace-pre-wrap">Sabi niya: &quot;{patientVideoNote}&quot;</p>}
-                      <p>Mag-alok ng ibang oras sa ibaba.</p>
+                      <p className="font-semibold">The patient cannot make any of the offered times.</p>
+                      {patientVideoNote && <p className="whitespace-pre-wrap">They said: &quot;{patientVideoNote}&quot;</p>}
+                      <p>Offer other times below.</p>
                     </div>
                   )}
                   <p className="muted">
-                    Para sa pasyenteng malayo at hindi makakapunta sa clinic. Hindi nito napapalitan ang physical exam. Dapat payag kayong dalawa: mag-alok ng hanggang 3
-                    oras, pipili ang pasyente sa konsulta page niya (o sasabihin kung kailan siya puwede). Kapag pumili na siya, saka lang ito mabo-book at ite-text sa
-                    kanya ang petsa at oras.
+                    For patients who are far away and cannot come to the clinic. It does not replace a physical exam. Both of you must agree: offer up to 3
+                    times, the patient picks one on their consult page (or says when they are free). Only when they pick is it booked, and they get a text
+                    with the date and time.
                   </p>
                   {fees.videoAddon > 0 && !s.payments.some((p) => p.kind === "VIDEO") && (
                     <p className="rounded bg-sky-50 p-2 text-sky-900">
-                      💳 Kapag pumayag ang pasyente, hihingan siya ng dagdag na <b>{peso(fees.videoAddon)}</b> sa GCash (video konsulta {peso(fees.video)} lahat).
-                      {mustPayFirst ? " Lalabas ang join button sa kanya kapag na-confirm na ang bayad." : ""} Puwede itong gawing libre sa Bayad sa GCash.
+                      💳 When the patient accepts, they are asked for an extra <b>{peso(fees.videoAddon)}</b> by GCash (video consult {peso(fees.video)} in total).
+                      {mustPayFirst ? " Their join button appears once the payment is confirmed." : ""} You can make it free under GCash payment.
                     </p>
                   )}
                   {[1, 2, 3].map((n) => (
                     <div key={n}>
                       <label className="label" htmlFor={`video-slot${n}`}>
-                        Oras {n} {n === 1 ? `(${slots.minutes} minuto)` : "(optional)"}
+                        Time {n} {n === 1 ? `(${slots.minutes} minutes)` : "(optional)"}
                       </label>
                       <select className="input" id={`video-slot${n}`} name={`slot${n}`} required={n === 1} defaultValue={n === 1 ? (slots.days[0]?.slots[0] ?? "custom") : ""}>
-                        {n > 1 && <option value="">Wala</option>}
+                        {n > 1 && <option value="">None</option>}
                         {slots.days.map((d) => (
                           <optgroup key={d.date} label={formatDate(manilaToUtc(d.date, "12:00"))}>
                             {d.slots.map((iso) => (
@@ -435,20 +435,20 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                             ))}
                           </optgroup>
                         ))}
-                        <option value="custom">Ibang oras (ilagay sa ibaba)</option>
+                        <option value="custom">Other time (enter below)</option>
                       </select>
                     </div>
                   ))}
                   <p className="muted">
-                    Galing sa clinic schedule (Settings → Schedule), tinanggal na ang mga oras na may face-to-face na pasyente, Google Calendar event, o ibang video
-                    call.{!slots.days.length && " Walang bakanteng oras sa susunod na 14 na araw."}
+                    From the clinic schedule (Settings → Schedule), minus times with a face-to-face patient, a Google Calendar event, or another video
+                    call.{!slots.days.length && " No free times in the next 14 days."}
                   </p>
                   <details className="rounded-lg border border-slate-200 p-2" open={!slots.days.length}>
-                    <summary className="cursor-pointer">Ibang oras (hal. labas sa clinic hours)</summary>
-                    <p className="muted my-1">Piliin ang &quot;Ibang oras&quot; sa isa sa itaas. Iche-check pa rin na walang kasabay na booking.</p>
+                    <summary className="cursor-pointer">Other time (e.g. outside clinic hours)</summary>
+                    <p className="muted my-1">Choose &quot;Other time&quot; in one of the above. It still checks that nothing else is booked then.</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <input className="input" type="date" name="date" defaultValue={todayManila()} min={todayManila()} aria-label="Petsa" />
-                      <input className="input" type="time" name="time" defaultValue={manilaTimeString(nextHour)} aria-label="Oras" />
+                      <input className="input" type="date" name="date" defaultValue={todayManila()} min={todayManila()} aria-label="Date" />
+                      <input className="input" type="time" name="time" defaultValue={manilaTimeString(nextHour)} aria-label="Time" />
                     </div>
                   </details>
                   <fieldset className="space-y-1">
@@ -457,16 +457,16 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
                         <input type="radio" name="kind" value={k} required disabled={k === "MESSENGER" && !hasMessenger} defaultChecked={k === startKind} />
                         <span>
                           {VIDEO_LABELS[k]}
-                          {k === "MESSENGER" && !hasMessenger && <span className="muted"> (walang Messenger chat ang pasyenteng ito)</span>}
-                          {k === "MESSENGER" && hasMessenger && !pageMessengerUrl() && <span className="muted"> (walang Page username sa settings, kaya walang link ng Page sa mensahe)</span>}
-                          {k === "MEET" && !meetLink && <span className="muted"> (wala pang link sa settings)</span>}
-                          {k === "ZOOM" && !zoomLink && <span className="muted"> (wala pang link sa settings)</span>}
+                          {k === "MESSENGER" && !hasMessenger && <span className="muted"> (this patient has no Messenger chat)</span>}
+                          {k === "MESSENGER" && hasMessenger && !pageMessengerUrl() && <span className="muted"> (no Page username in settings, so the message has no Page link)</span>}
+                          {k === "MEET" && !meetLink && <span className="muted"> (no link in settings yet)</span>}
+                          {k === "ZOOM" && !zoomLink && <span className="muted"> (no link in settings yet)</span>}
                         </span>
                       </label>
                     ))}
                   </fieldset>
-                  <input className="input" name="link" type="url" maxLength={500} placeholder="Kung Ibang link: i-paste dito (https://…)" />
-                  <button className="btn-secondary w-full">Ialok ang mga oras sa pasyente</button>
+                  <input className="input" name="link" type="url" maxLength={500} placeholder="If Other link: paste it here (https://…)" />
+                  <button className="btn-secondary w-full">Offer these times to the patient</button>
                 </form>
               )}
             </section>
@@ -474,24 +474,24 @@ export default async function ConsultDetailPage({ params, searchParams }: { para
 
           {s.status === "SENT" && (
             <form action={sendFollowUp.bind(null, s.id)} className="card space-y-2 text-sm">
-              <h2 className="font-semibold">Mensahe sa pasyente</h2>
-              {followup === "sent" && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Naipadala at naabisuhan ang pasyente.</p>}
-              <p className="muted">Para sa sagot sa idinagdag o itinanong ng pasyente. Makikita niya ito sa konsulta page niya, at aabisuhan siya.</p>
-              <textarea className="input" name="text" rows={3} required maxLength={4000} placeholder="Hal. Salamat po sa dagdag na info. Ituloy lang po ang…" />
-              <button className="btn-secondary">Ipadala sa pasyente</button>
+              <h2 className="font-semibold">Message to patient</h2>
+              {followup === "sent" && <p className="rounded bg-emerald-50 p-2 text-emerald-800">✓ Sent, and the patient was notified.</p>}
+              <p className="muted">For replying to what the patient added or asked. They see it on their consult page and get notified.</p>
+              <textarea className="input" name="text" rows={3} required maxLength={4000} placeholder="E.g. Salamat po sa dagdag na info. Ituloy lang po ang…" />
+              <button className="btn-secondary">Send to patient</button>
             </form>
           )}
 
           {s.status !== "CLOSED" && (
             <form action={closeConsult.bind(null, s.id)} className="card space-y-2 text-sm">
-              <h2 className="font-semibold">{s.status === "SENT" ? "Isara ang konsulta" : "Isara nang walang sagot"}</h2>
+              <h2 className="font-semibold">{s.status === "SENT" ? "Close consult" : "Close without reply"}</h2>
               <p className="muted">
                 {s.status === "SENT"
-                  ? "Kayo lang ang makakapagsara. Bukas ang usapan hanggang isara ninyo. Pagkasara, hindi na makakapagdagdag ang pasyente, pero makikita pa rin niya ang sagot at reseta ninyo."
-                  : "Hal. na-handle na sa telepono o sa ER, o duplicate. Walang ipapadala sa pasyente."}
+                  ? "Only you can close it. The conversation stays open until you close it. After closing, the patient can no longer add anything, but can still see your reply and prescription."
+                  : "E.g. already handled by phone or at the ER, or a duplicate. Nothing is sent to the patient."}
               </p>
-              <input className="input" name="reason" maxLength={200} placeholder="Dahilan (optional)" />
-              <button className="btn-secondary">Isara</button>
+              <input className="input" name="reason" maxLength={200} placeholder="Reason (optional)" />
+              <button className="btn-secondary">Close</button>
             </form>
           )}
 

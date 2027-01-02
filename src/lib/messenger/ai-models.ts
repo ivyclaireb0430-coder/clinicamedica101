@@ -2,9 +2,9 @@
 
 /** Models the owner can pick for Messenger replies (Settings → Messenger), cheapest first. */
 export const MESSENGER_AI_MODELS = [
-  { id: "claude-haiku-5-5", label: "Haiku 5.5 (pinakamura, mga ₱0.01 kada reply)" },
-  { id: "claude-sonnet-5-5", label: "Sonnet 5.5 (mga ₱0.10 kada reply)" },
-  { id: "claude-opus-5-5", label: "Opus 5.5 (pinakamagaling, mga ₱0.20 kada reply)" },
+  { id: "claude-haiku-5-5", label: "Haiku 5.5 (cheapest, about ₱0.01 per reply)" },
+  { id: "claude-sonnet-5-5", label: "Sonnet 5.5 (about ₱0.10 per reply)" },
+  { id: "claude-opus-5-5", label: "Opus 5.5 (best, about ₱0.20 per reply)" },
 ] as const;
 export const DEFAULT_MESSENGER_MODEL = "claude-opus-5-5";
 

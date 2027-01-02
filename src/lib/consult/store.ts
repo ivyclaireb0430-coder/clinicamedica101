@@ -13,11 +13,11 @@ import { ageFromBirthDate, CONSULT_LESSON_KINDS, type ConsultLessonKind, type Co
 
 export const CONSULT_STATUSES = ["ACTIVE", "EMERGENCY", "SUBMITTED", "SENT", "CLOSED"] as const;
 export const CONSULT_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: "Kausap pa ang AI",
+  ACTIVE: "Still with AI",
   EMERGENCY: "Emergency",
-  SUBMITTED: "Para kay Doc",
-  SENT: "Nasagot na ni Doc",
-  CLOSED: "Sarado",
+  SUBMITTED: "For Doc",
+  SENT: "Answered by Doc",
+  CLOSED: "Closed",
 };
 
 export type RxLine = { drug: string; form: string; sig: string; qty: string; brand?: string };
@@ -191,11 +191,11 @@ export async function notifyDoctorConsult(opts: { emergency?: boolean } = {}, no
 export const VIDEO_KINDS = ["MESSENGER", "MEET", "ZOOM", "JITSI", "OTHER"] as const;
 export type VideoKind = (typeof VIDEO_KINDS)[number];
 export const VIDEO_LABELS: Record<VideoKind, string> = {
-  MESSENGER: "Messenger video call (Facebook Page ng clinic)",
+  MESSENGER: "Messenger video call (clinic's Facebook Page)",
   MEET: "Google Meet",
   ZOOM: "Zoom",
-  JITSI: "Jitsi (bagong room)",
-  OTHER: "Ibang link",
+  JITSI: "Jitsi (new room)",
+  OTHER: "Other link",
 };
 
 /** Owner, Dec 6 2026: Doc can video call the patient in Messenger, from the clinic's Facebook Page, instead of a Zoom link. */

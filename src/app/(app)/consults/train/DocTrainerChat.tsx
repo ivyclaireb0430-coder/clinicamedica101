@@ -7,17 +7,17 @@ import { saveDocLesson, trainDocAiTurn, type DocTurnResult } from "./actions";
 
 type Kind = "STYLE" | "QUESTION" | "DIAGNOSIS" | "ADVICE" | "FACT";
 type Lesson = { kind: Kind; text: string; saved?: boolean; skipped?: boolean };
-const KIND_LABELS: Record<Kind, string> = { STYLE: "Estilo ni Doc", QUESTION: "Tanong ni Doc", DIAGNOSIS: "Diagnosis ni Doc", ADVICE: "General advice", FACT: "Impormasyon" };
+const KIND_LABELS: Record<Kind, string> = { STYLE: "Doc's style", QUESTION: "Doc's question", DIAGNOSIS: "Doc's diagnosis", ADVICE: "General advice", FACT: "Information" };
 type Line = { from: "doctor" | "ai"; text: string; lessons?: Lesson[]; preview?: DocTurnResult["preview"] };
 
 const STARTERS = [
-  "Ano na ang alam mo tungkol sa estilo ko?",
-  "Tanungin mo ako para matutunan mo kung paano ako mag-consult",
-  "Ganito ako bumati sa pasyente: ...",
-  "Kapag may ubo ang pasyente, lagi kong tinatanong ang ...",
-  "Ganito ako mag-diagnose kapag ...",
-  "Paano mo sasagutin ang 'Doc, 3 araw na po akong may lagnat at ubo'?",
-  "Paano mo sasagutin ang 'anong gamot po ang iinumin ko?'",
+  "What do you know so far about my style?",
+  "Ask me questions so you can learn how I consult",
+  "This is how I greet patients: ...",
+  "When a patient has a cough, I always ask ...",
+  "This is how I diagnose when ...",
+  "How would you answer 'Doc, 3 araw na po akong may lagnat at ubo'?",
+  "How would you answer 'anong gamot po ang iinumin ko?'",
 ];
 
 export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: string }) {
@@ -76,8 +76,8 @@ export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: 
       <div className="max-h-[65vh] space-y-3 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
         {lines.length === 0 && (
           <p className="muted">
-            Kausapin ang AI na parang bagong resident ni {doctor}. I-paste ang sample replies ni Doc, o sabihin halimbawa: &quot;Lagi kong tinatanong kung ilang oras ang tulog&quot; o
-            &quot;Tinatawag ko ang pasyente na Ma&apos;am o Sir, at nagsisimula ako sa &apos;Kumusta po kayo?&apos;&quot;.
+            Talk to the AI like a new resident of {doctor}. Paste Doc&apos;s sample replies, or say for example: &quot;I always ask how many hours they sleep&quot; or
+            &quot;I call patients Ma&apos;am or Sir, and I start with &apos;Kumusta po kayo?&apos;&quot;.
           </p>
         )}
         {lines.map((l, i) => (
@@ -87,10 +87,10 @@ export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: 
             </div>
             {l.preview && (
               <div className="ml-4 max-w-[85%] rounded-lg border border-sky-200 bg-sky-50 p-2">
-                <p className="text-xs text-sky-800">Pasyente: &quot;{l.preview.patientMessage}&quot;</p>
+                <p className="text-xs text-sky-800">Patient: &quot;{l.preview.patientMessage}&quot;</p>
                 {l.preview.reply && <p className="mt-1 whitespace-pre-wrap">{l.preview.reply}</p>}
                 {l.preview.note && <p className="mt-1 text-xs text-amber-700">⚙ {l.preview.note}</p>}
-                <p className="mt-1 text-[11px] text-slate-500">Ganito ang sasabihin ng AI sa pasyente sa online konsulta. Kung may gusto kayong baguhin, sabihin lang.</p>
+                <p className="mt-1 text-[11px] text-slate-500">This is what the AI would tell a patient in an online consult. If you want anything changed, just say so.</p>
               </div>
             )}
             {l.lessons?.map((x, j) => (
@@ -98,18 +98,18 @@ export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: 
                 <span className="rounded bg-white px-1.5 text-[11px] text-emerald-800">{KIND_LABELS[x.kind] ?? x.kind}</span>
                 <span className={`flex-1 ${x.skipped ? "text-slate-400 line-through" : ""}`}>{x.text}</span>
                 {x.saved ? (
-                  <span className="text-emerald-700">✓ Natandaan</span>
+                  <span className="text-emerald-700">✓ Remembered</span>
                 ) : x.skipped ? null : (
                   <>
-                    <button type="button" className="btn" disabled={pending} onClick={() => remember(i, j)}>Tandaan</button>
-                    <button type="button" className="btn-secondary" disabled={pending} onClick={() => remember(i, j, true)}>Huwag</button>
+                    <button type="button" className="btn" disabled={pending} onClick={() => remember(i, j)}>Remember</button>
+                    <button type="button" className="btn-secondary" disabled={pending} onClick={() => remember(i, j, true)}>Skip</button>
                   </>
                 )}
               </div>
             ))}
           </div>
         ))}
-        {pending && <p className="muted">Nag-iisip…</p>}
+        {pending && <p className="muted">Thinking…</p>}
       </div>
 
       <form
@@ -130,7 +130,7 @@ export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: 
               send(text);
             }
           }}
-          placeholder="Turuan si Doc AI o magtanong… (o pindutin ang 🎤 at magsalita)"
+          placeholder="Teach Doc AI or ask a question… (or tap 🎤 and speak)"
           maxLength={2000}
           disabled={pending}
         />
@@ -147,7 +147,7 @@ export function DocTrainerChat({ doctor, starter }: { doctor: string; starter?: 
         ))}
         {lines.length > 0 && (
           <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => { setLines([]); setError(null); }}>
-            Bagong usapan
+            New conversation
           </button>
         )}
       </div>

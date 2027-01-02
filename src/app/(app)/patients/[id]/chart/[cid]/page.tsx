@@ -29,19 +29,19 @@ export default async function ChartEntryPage({ params, searchParams }: { params:
 
   return (
     <>
-      <BackLink href={`/patients/${id}?tab=chart&day=${entry.date}#day-${entry.date}`} label={`Bumalik sa chart ni ${patient.firstName} ${patient.lastName ?? ""}`.trim()} />
+      <BackLink href={`/patients/${id}?tab=chart&day=${entry.date}#day-${entry.date}`} label={`Back to ${patient.firstName} ${patient.lastName ?? ""}'s chart`.trim()} />
       <PageHeader title="Chart entry" subtitle={`${patient.patientNo} · last updated ${formatDateTime(entry.updatedAt)}`} />
       {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
 
       <section className="card mb-4">
-        <h2 className="mb-2">Mga file</h2>
+        <h2 className="mb-2">Files</h2>
         <ChartFiles
           files={entry.attachments}
           aiOn={aiOn}
           onDelete={(fileId) => (
             <form action={deleteChartFile.bind(null, id, cid, fileId)}>
-              <button className="text-xs text-red-600 hover:underline">Alisin</button>
+              <button className="text-xs text-red-600 hover:underline">Remove</button>
             </form>
           )}
         />
@@ -49,20 +49,20 @@ export default async function ChartEntryPage({ params, searchParams }: { params:
 
       {aiOn && entry.attachments.length > 0 && (
         <section className="card mb-4 space-y-2 text-sm">
-          <h2>🔎 Nabasa ng AI</h2>
-          <p className="muted text-xs">Para sa search lang. Ang file mismo pa rin ang basehan; puwedeng may maling basa ang AI.</p>
+          <h2>🔎 Read by the AI</h2>
+          <p className="muted text-xs">For search only. The file itself is still the record; the AI may misread things.</p>
           {entry.attachments.map((f) => {
             const text = decryptOptional(f.textEnc);
             return (
               <details key={f.id} className="rounded-lg border border-slate-200 p-2">
                 <summary className="cursor-pointer">
                   {CHART_KINDS[f.kind as ChartKind] ?? f.kind} · {decrypt(f.filenameEnc)}{" "}
-                  <span className="muted text-xs">{f.textStatus === "DONE" ? "" : f.textStatus === "FAILED" ? "(hindi nabasa)" : "(binabasa pa)"}</span>
+                  <span className="muted text-xs">{f.textStatus === "DONE" ? "" : f.textStatus === "FAILED" ? "(could not read)" : "(still reading)"}</span>
                 </summary>
                 {text && <pre className="mt-2 whitespace-pre-wrap font-sans text-xs">{text}</pre>}
                 {f.textStatus !== "DONE" && (
                   <form action={rereadChartFile.bind(null, id, cid, f.id)} className="mt-2">
-                    <button className="text-xs text-brand-700 underline">Basahin ulit</button>
+                    <button className="text-xs text-brand-700 underline">Read again</button>
                   </form>
                 )}
               </details>
@@ -71,7 +71,7 @@ export default async function ChartEntryPage({ params, searchParams }: { params:
         </section>
       )}
 
-      <p className="mb-2 text-sm font-medium text-slate-600">Baguhin ang detalye o magdagdag ng file</p>
+      <p className="mb-2 text-sm font-medium text-slate-600">Change details or add files</p>
       <ChartEntryForm
         action={saveChartEntry.bind(null, id, cid)}
         date={entry.date}
@@ -82,11 +82,11 @@ export default async function ChartEntryPage({ params, searchParams }: { params:
       />
 
       <details className="card mt-4 text-sm">
-        <summary className="cursor-pointer font-medium text-red-700">Burahin ang buong entry</summary>
+        <summary className="cursor-pointer font-medium text-red-700">Delete the whole entry</summary>
         <form action={deleteChartEntry.bind(null, id, cid)} className="mt-3 space-y-2">
-          <p className="muted">Para lang sa maling upload (hal. ibang pasyente). Mabubura rin ang lahat ng file nito.</p>
-          <input className="input" name="confirm" placeholder='I-type ang "BURAHIN"' autoComplete="off" />
-          <button className="btn-secondary text-red-700">Burahin</button>
+          <p className="muted">Only for wrong uploads (e.g. the wrong patient). All its files are deleted too.</p>
+          <input className="input" name="confirm" placeholder='Type "DELETE"' autoComplete="off" />
+          <button className="btn-secondary text-red-700">Delete</button>
         </form>
       </details>
     </>

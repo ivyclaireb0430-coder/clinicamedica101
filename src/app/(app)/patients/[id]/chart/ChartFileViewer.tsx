@@ -45,7 +45,7 @@ export function ChartFileViewer({ id, name, mimeType, src: fileSrc, children }: 
           <div className="flex items-center gap-3 px-3 py-2 text-white" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
             <button type="button" onClick={close} className="rounded-lg bg-white/15 px-3 py-2 text-sm font-medium hover:bg-white/25">← Bumalik sa chart</button>
             <span className="min-w-0 flex-1 truncate text-sm text-white/80">{name}</span>
-            <a href={src} download={name} className="shrink-0 text-sm text-white/80 underline">I-download</a>
+            <a href={src} download={name} className="shrink-0 text-sm text-white/80 underline">Download</a>
           </div>
           <div className="flex-1 overflow-auto p-2" onClick={(e) => e.target === e.currentTarget && close()}>
             {mimeType.startsWith("image/") ? (

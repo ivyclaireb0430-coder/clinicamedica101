@@ -11,29 +11,29 @@ export default async function EmailSettings({ searchParams }: { searchParams: Pr
   return (
     <>
       <BackLink href="/settings" label="Settings" />
-      <PageHeader title="Email (pagpapadala ng paalala)" />
-      {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Na-save. Subukan sa ibaba gamit ang test email.</p>}
-      {sp.test === "ok" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Naipadala ang test email. Tingnan ang inbox.</p>}
+      <PageHeader title="Email (sending reminders)" />
+      {sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved. Try it below with a test email.</p>}
+      {sp.test === "ok" && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Test email sent. Check the inbox.</p>}
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
 
       <section className="card mb-4 space-y-3 text-sm">
         <p>
-          Dito manggagaling ang mga email sa pasyente (paalala ng appointment) at ang mga abiso sa doktor. Kapag naka-set ito, ito ang
-          gagamitin. Kung wala, ang naka-connect na Google account ang gagamitin.
+          Emails to patients (appointment reminders) and alerts to the doctor are sent from here. When this is set, it is
+          used. If not, the connected Google account is used.
         </p>
-        <div>Status: <b>{brevo ? `Brevo ang ginagamit: ${brevo.from}` : cfg ? `Naka-set: ${cfg.user} (${cfg.host}:${cfg.port})` : "Hindi pa naka-set"}</b></div>
+        <div>Status: <b>{brevo ? `Using Brevo: ${brevo.from}` : cfg ? `Set: ${cfg.user} (${cfg.host}:${cfg.port})` : "Not set yet"}</b></div>
         <p className="muted">
-          Hinaharangan ng DigitalOcean ang ports 25, 465 at 587. Para sa GoDaddy, piliin ang &quot;Iba&quot; at gamitin ang
-          smtpout.secureserver.net port <b>3535</b>. Kung ayaw pa rin, gamitin ang Brevo sa ibaba.
+          DigitalOcean blocks ports 25, 465 and 587. For GoDaddy, choose &quot;Other&quot; and use
+          smtpout.secureserver.net port <b>3535</b>. If it still fails, use Brevo below.
         </p>
         <form action={saveSmtpSettings} className="grid gap-2 md:grid-cols-2">
           <div className="md:col-span-2">
-            <label className="label" htmlFor="preset">Saan naka-host ang email</label>
+            <label className="label" htmlFor="preset">Where the email is hosted</label>
             <select id="preset" name="preset" className="input" defaultValue={cfg ? (cfg.host === SMTP_PRESETS.godaddy.host ? "godaddy" : cfg.host === SMTP_PRESETS.godaddy365.host ? "godaddy365" : "custom") : "godaddy365"}>
               {Object.entries(SMTP_PRESETS).map(([k, p]) => (
                 <option key={k} value={k}>{p.label}</option>
               ))}
-              <option value="custom">Iba (ilagay ang server at port sa ibaba)</option>
+              <option value="custom">Other (enter the server and port below)</option>
             </select>
           </div>
           <div>
@@ -41,16 +41,16 @@ export default async function EmailSettings({ searchParams }: { searchParams: Pr
             <input id="user" name="user" type="email" className="input" autoComplete="off" defaultValue={cfg?.user ?? "doctor@clinicamedica101.org"} required />
           </div>
           <div>
-            <label className="label" htmlFor="pass">Password ng email {cfg ? "(iwanang blangko para hindi palitan)" : ""}</label>
+            <label className="label" htmlFor="pass">Email password {cfg ? "(leave blank to keep)" : ""}</label>
             <input id="pass" name="pass" type="text" className="input" autoComplete="off" spellCheck={false} style={{ WebkitTextSecurity: "disc" } as React.CSSProperties} data-1p-ignore data-lpignore="true" />
           </div>
           <div>
-            <label className="label" htmlFor="fromName">Pangalan ng sender</label>
+            <label className="label" htmlFor="fromName">Sender name</label>
             <input id="fromName" name="fromName" className="input" defaultValue={cfg?.fromName ?? "Clinica Medica 101"} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="label" htmlFor="host">Server (kung &quot;Iba&quot;)</label>
+              <label className="label" htmlFor="host">Server (if &quot;Other&quot;)</label>
               <input id="host" name="host" className="input" defaultValue={cfg?.host ?? ""} placeholder="smtp.example.com" />
             </div>
             <div>
@@ -59,18 +59,18 @@ export default async function EmailSettings({ searchParams }: { searchParams: Pr
             </div>
           </div>
           <div className="flex flex-wrap gap-2 md:col-span-2">
-            <button className="btn">I-save</button>
-            {cfg && <button className="btn-secondary" name="clear" value="1" formNoValidate>Alisin</button>}
+            <button className="btn">Save</button>
+            {cfg && <button className="btn-secondary" name="clear" value="1" formNoValidate>Remove</button>}
           </div>
         </form>
-        <p className="muted text-xs">Naka-encrypt ang password at hindi na ipinapakita ulit.</p>
+        <p className="muted text-xs">The password is encrypted and never shown again.</p>
       </section>
 
       <section className="card mb-4 space-y-3 text-sm">
-        <h2>Brevo (kung naharang ang SMTP)</h2>
+        <h2>Brevo (if SMTP is blocked)</h2>
         <p>
-          Libreng email service (hanggang 300 email bawat araw) na dumadaan sa HTTPS, kaya hindi ito naharang ng DigitalOcean.
-          doctor@clinicamedica101.org pa rin ang sender kapag na-verify ang domain sa Brevo. Kapag naka-set ito, ito ang gagamitin.
+          A free email service (up to 300 emails a day) that goes over HTTPS, so DigitalOcean does not block it.
+          The sender stays doctor@clinicamedica101.org once the domain is verified in Brevo. When this is set, it is used.
         </p>
         <form action={saveBrevoSettings} className="grid gap-2 md:grid-cols-2">
           <div>
@@ -78,39 +78,39 @@ export default async function EmailSettings({ searchParams }: { searchParams: Pr
             <input id="from" name="from" type="email" className="input" defaultValue={brevo?.from ?? "doctor@clinicamedica101.org"} required />
           </div>
           <div>
-            <label className="label" htmlFor="brevoName">Pangalan ng sender</label>
+            <label className="label" htmlFor="brevoName">Sender name</label>
             <input id="brevoName" name="fromName" className="input" defaultValue={brevo?.fromName ?? "Clinica Medica 101"} />
           </div>
           <div className="md:col-span-2">
-            <label className="label" htmlFor="apiKey">Brevo API key (nagsisimula sa xkeysib-) {brevo ? "(iwanang blangko para hindi palitan)" : ""}</label>
+            <label className="label" htmlFor="apiKey">Brevo API key (starts with xkeysib-) {brevo ? "(leave blank to keep)" : ""}</label>
             <input id="apiKey" name="apiKey" type="text" className="input" autoComplete="off" spellCheck={false} style={{ WebkitTextSecurity: "disc" } as React.CSSProperties} data-1p-ignore data-lpignore="true" />
           </div>
           <div className="flex gap-2 md:col-span-2">
-            <button className="btn">I-save ang Brevo</button>
-            {brevo && <button className="btn-secondary" name="clear" value="1" formNoValidate>Alisin</button>}
+            <button className="btn">Save Brevo</button>
+            {brevo && <button className="btn-secondary" name="clear" value="1" formNoValidate>Remove</button>}
           </div>
         </form>
       </section>
 
       {(cfg || brevo) && (
         <section className="card mb-4 space-y-2 text-sm">
-          <h2>Subukan</h2>
+          <h2>Test</h2>
           <form action={sendTestEmail} className="flex flex-wrap items-end gap-2">
             <div className="min-w-64 flex-1">
-              <label className="label" htmlFor="to">Ipadala ang test email sa</label>
-              <input id="to" name="to" type="email" className="input" required placeholder="inyong personal na email" />
+              <label className="label" htmlFor="to">Send the test email to</label>
+              <input id="to" name="to" type="email" className="input" required placeholder="your personal email" />
             </div>
-            <button className="btn-secondary">Magpadala ng test</button>
+            <button className="btn-secondary">Send test</button>
           </form>
         </section>
       )}
 
       <section className="card space-y-1 text-sm">
-        <h2>Kung ayaw gumana (GoDaddy Microsoft 365)</h2>
+        <h2>If it does not work (GoDaddy Microsoft 365)</h2>
         <p>
-          Kadalasang naka-off ang SMTP sa Microsoft 365 na binili sa GoDaddy. Kapag &quot;Naka-off ang SMTP&quot; ang error, kailangang i-on ang
-          <b> Authenticated SMTP</b> para sa mailbox na ito sa Microsoft 365 admin center (Users → piliin ang mailbox → Mail → Manage email
-          apps). Kung naka-on ang 2-step verification, gumawa ng <b>app password</b> at iyon ang ilagay dito.
+          SMTP is usually off for Microsoft 365 bought through GoDaddy. When the error says SMTP is off, turn on
+          <b> Authenticated SMTP</b> for this mailbox in the Microsoft 365 admin center (Users → choose the mailbox → Mail → Manage email
+          apps). If 2-step verification is on, create an <b>app password</b> and enter that here.
         </p>
       </section>
     </>

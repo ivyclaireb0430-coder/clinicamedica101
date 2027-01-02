@@ -30,13 +30,13 @@ export function resetEmailText(name: string, link: string): string {
   return [
     `Hi ${name},`,
     "",
-    "May humiling na i-reset ang password mo sa Clinica Medica 101.",
-    `Buksan ang link na ito sa loob ng ${RESET_TTL_MINUTES} minuto para pumili ng bagong password:`,
+    "Someone asked to reset your Clinica Medica 101 password.",
+    `Open this link within ${RESET_TTL_MINUTES} minutes to choose a new password:`,
     "",
     link,
     "",
-    "Kung hindi ikaw ang humiling, huwag pansinin ang email na ito. Hindi magbabago ang password mo.",
-    "Huwag i-forward ang link na ito kahit kanino.",
+    "If you did not ask for this, ignore this email. Your password will not change.",
+    "Do not forward this link to anyone.",
   ].join("\n");
 }
 
@@ -53,7 +53,7 @@ export async function requestPasswordReset(rawEmail: string, appUrl = process.en
   if (recent >= MAX_RESETS_PER_HOUR) return;
   const { token, tokenHash } = newResetToken();
   await db.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000) } });
-  const sent = await sendEmail(user.email, "I-reset ang password mo (Clinica Medica 101)", resetEmailText(user.name, `${appUrl}/login/reset?token=${token}`)).catch(() => ({ ok: false }));
+  const sent = await sendEmail(user.email, "Reset your password (Clinica Medica 101)", resetEmailText(user.name, `${appUrl}/login/reset?token=${token}`)).catch(() => ({ ok: false }));
   await audit({ userId: user.id, action: "PASSWORD_RESET_REQUESTED", entity: "User", entityId: user.id, detail: sent.ok ? "email sent" : "email failed" });
 }
 

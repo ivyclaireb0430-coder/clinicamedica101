@@ -31,7 +31,7 @@ export function ReplyBox({
       </select>
       <textarea name="text" className="input" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a reply…" required disabled={disabled} />
       <button className="btn w-full sm:w-auto" disabled={disabled}>Send via Messenger</button>
-      <p className="muted text-xs">Sending a personal reply pauses the auto-replies for this conversation. Huwag maglagay ng clinical notes dito.</p>
+      <p className="muted text-xs">Sending a personal reply pauses the auto-replies for this conversation. Do not put clinical notes here.</p>
     </form>
   );
 }

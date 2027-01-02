@@ -35,7 +35,7 @@ describe("VAT and withholding", () => {
   it("rejects impossible entries", () => {
     const ok = { grossCentavos: 112000, inputVatCentavos: 12000, ewtCentavos: 0, vatClass: "VATABLE" };
     expect(checkExpense(ok)).toBeNull();
-    expect(checkExpense({ ...ok, grossCentavos: 0 })).toMatch(/higit/);
+    expect(checkExpense({ ...ok, grossCentavos: 0 })).toMatch(/more than ₱0/);
     expect(checkExpense({ ...ok, vatClass: "NONE" })).toMatch(/VAT invoice/);
     expect(checkExpense({ ...ok, inputVatCentavos: 20000 })).toMatch(/12\/112/);
     expect(checkExpense({ ...ok, ewtCentavos: 112000 })).toMatch(/withholding/);

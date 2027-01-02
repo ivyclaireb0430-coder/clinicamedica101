@@ -51,7 +51,7 @@ export function CameraCapture({ name }: { name: string }) {
     <div className="mt-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
       <label className="btn-secondary inline-flex cursor-pointer items-center gap-1">
-        📷 {pages.length ? "Dagdag na pahina" : "Kunan ng picture"}
+        📷 {pages.length ? "Add a page" : "Take a picture"}
         <input
           type="file"
           accept="image/*"
@@ -63,7 +63,7 @@ export function CameraCapture({ name }: { name: string }) {
       </label>
       {/* Pictures from the phone's gallery join the same pages (shrunk the same way) and become part of the PDF. */}
       <label className="btn-secondary inline-flex cursor-pointer items-center gap-1">
-        🖼️ Mula sa gallery
+        🖼️ From gallery
         <input
           type="file"
           accept="image/jpeg,image/png"
@@ -73,7 +73,7 @@ export function CameraCapture({ name }: { name: string }) {
           disabled={busy || pages.length >= MAX_PAGES}
         />
       </label>
-      {busy && <span className="muted text-xs">Inaayos ang picture…</span>}
+      {busy && <span className="muted text-xs">Processing the picture…</span>}
       </div>
       <input ref={hidden} type="file" name={name} multiple className="hidden" tabIndex={-1} aria-hidden="true" />
       {pages.length > 0 && (
@@ -95,7 +95,7 @@ export function CameraCapture({ name }: { name: string }) {
               </div>
             ))}
           </div>
-          <p className="muted text-xs">{pages.length} pahina → magiging 1 PDF pag-save.</p>
+          <p className="muted text-xs">{pages.length} page(s) → saved as 1 PDF.</p>
         </>
       )}
     </div>

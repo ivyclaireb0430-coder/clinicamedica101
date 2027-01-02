@@ -30,8 +30,8 @@ const TABS = [
 const INTAKE_MSG: Record<string, string> = {
   created: "Intake link created. Copy it below and send it to the patient.",
   sent: "Intake link sent via Messenger.",
-  nowindow: "Lampas 24 oras na mula sa huling message ng pasyente, kaya hindi ito maipapadala sa Messenger. I-copy ang link at i-text o i-email.",
-  failed: "Hindi naipadala sa Messenger. I-copy na lang ang link sa ibaba.",
+  nowindow: "It has been over 24 hours since the patient's last message, so this cannot be sent on Messenger. Copy the link and text or email it.",
+  failed: "Not sent on Messenger. Copy the link below instead.",
 };
 
 function age(birthDate: string | null) {
@@ -84,8 +84,8 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
           {patient.privacyConsent ? " · privacy consent ✓" : " · no privacy consent yet"}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {can(user.role, "chart:add") && <Link href={`/patients/${patient.id}/chart/new`} className="btn">+ Add sa chart</Link>}
-          {can(user.role, "consult:review") && <Link href={`/rx?patient=${patient.id}`} className="btn-secondary">℞ Reseta</Link>}
+          {can(user.role, "chart:add") && <Link href={`/patients/${patient.id}/chart/new`} className="btn">+ Add to chart</Link>}
+          {can(user.role, "consult:review") && <Link href={`/rx?patient=${patient.id}`} className="btn-secondary">℞ Prescription</Link>}
           <Link href={`/patients/chart-form?patient=${patient.id}`} className="btn-secondary">🖨 Patient chart + waiver</Link>
         </div>
       </div>
@@ -104,13 +104,13 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
 
       {tab !== "billing" && sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
       {tab !== "billing" && sp.saved && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Saved.</p>}
-      {tab === "chart" && sp.deleted && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">{sp.deleted === "all" ? "Nabura ang buong chart." : "Nabura ang entry."}</p>}
+      {tab === "chart" && sp.deleted && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">{sp.deleted === "all" ? "The whole chart was deleted." : "The entry was deleted."}</p>}
       {sp.sent && (
         <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">
-          {sp.sent === "failed" ? "Hindi naipadala: walang available na channel (Messenger 24h, email, o SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
+          {sp.sent === "failed" ? "Not sent: no channel available (Messenger 24h, email, or SMS)." : `Sent via ${sp.sent.toLowerCase().replace("_", " ")}.`}
         </p>
       )}
-      {sp.chartAdded && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Naidagdag sa chart ({sp.chartAdded} file). Si Doc ang makakakita nito.</p>}
+      {sp.chartAdded && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Added to the chart ({sp.chartAdded} file(s)). Only Doc can see it.</p>}
       {sp.intake && <p className="mb-3 rounded-lg bg-slate-100 p-3 text-sm">{INTAKE_MSG[sp.intake] ?? ""}</p>}
 
       {tab === "overview" && (

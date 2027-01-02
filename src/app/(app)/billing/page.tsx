@@ -24,7 +24,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const tabs = [
     { key: "today", label: "Daily collections" },
     ...(reports ? [{ key: "receivables", label: "Receivables" }, { key: "monthly", label: "Monthly report" }] : []),
-    { key: "konsulta", label: `Konsulta GCash${pendingGcash ? ` · ${pendingGcash}` : ""}` },
+    { key: "konsulta", label: `Consult GCash${pendingGcash ? ` · ${pendingGcash}` : ""}` },
   ];
   const tab = tabs.find((t) => t.key === sp.tab)?.key ?? "today";
   await audit({ userId: user.id, action: "VIEW", entity: "Report", detail: `billing:${tab}` });
@@ -63,7 +63,7 @@ async function Collections({ date }: { date: string }) {
           <div key={m.key}><div className="muted">{m.label}</div><div className="font-medium">{formatPhp(r.byMethod[m.key] ?? 0)}</div></div>
         ))}
       </section>
-      {r.payments.length === 0 ? <EmptyState>Walang payment sa araw na ito.</EmptyState> : (
+      {r.payments.length === 0 ? <EmptyState>No payments on this day.</EmptyState> : (
         <section className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500"><tr><th className="py-1">Receipt</th><th>Patient</th><th>Method</th><th>Ref / OR</th><th className="text-right">Amount</th></tr></thead>
@@ -96,7 +96,7 @@ async function Receivables() {
           <div key={b}><div className="muted">{b} days</div><div className="font-medium">{formatPhp(r.totals[b])}</div></div>
         ))}
       </section>
-      {r.rows.length === 0 ? <EmptyState>Walang utang na balanse. 🎉</EmptyState> : (
+      {r.rows.length === 0 ? <EmptyState>No unpaid balances. 🎉</EmptyState> : (
         <section className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500">
@@ -211,37 +211,37 @@ async function KonsultaGcash({ canWrite, canWaive, canOpen }: { canWrite: boolea
   const who = (p: (typeof waiting)[number]) => (
     <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-sm">
       <span className="font-medium">{name(p.session)} <span className="muted font-normal">· {p.session.mobile}</span></span>
-      {canOpen && <Link className="text-brand-700 underline" href={`/consults/${p.session.id}`}>Buksan ang konsulta</Link>}
+      {canOpen && <Link className="text-brand-700 underline" href={`/consults/${p.session.id}`}>Open consult</Link>}
     </div>
   );
   return (
     <div className="space-y-4">
       <section className="card grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        <div><div className="muted">I-check sa GCash</div><div className="text-2xl font-semibold">{pending.length}</div></div>
-        <div><div className="muted">Na-confirm ngayong buwan</div><div className="text-2xl font-semibold">{peso(month._sum.amountPhp ?? 0)}</div><div className="muted text-xs">{month._count} bayad</div></div>
-        <div className="col-span-2 sm:col-span-1"><div className="muted">GCash ng clinic</div><div className="font-medium">{gcash.number || "Wala pa (Settings → Online konsulta)"}</div></div>
+        <div><div className="muted">To check in GCash</div><div className="text-2xl font-semibold">{pending.length}</div></div>
+        <div><div className="muted">Confirmed this month</div><div className="text-2xl font-semibold">{peso(month._sum.amountPhp ?? 0)}</div><div className="muted text-xs">{month._count} payment{month._count === 1 ? "" : "s"}</div></div>
+        <div className="col-span-2 sm:col-span-1"><div className="muted">Clinic GCash</div><div className="font-medium">{gcash.number || "Not set (Settings → Online consults)"}</div></div>
       </section>
       <p className="muted text-sm">
-        Buksan ang GCash app ng clinic, hanapin ang reference no. at amount, saka pindutin ang <b>I-confirm</b>. Kung may patient record ang pasyente, papasok din ito
-        sa Billing na may acknowledgement receipt.
+        Open the clinic&apos;s GCash app, find the reference no. and amount, then press <b>Confirm</b>. If the patient has a patient record, it also goes
+        into Billing with an acknowledgement receipt.
       </p>
-      <h2 className="font-semibold">I-check sa GCash</h2>
-      {pending.length === 0 ? <EmptyState>Walang naghihintay na i-check. 🎉</EmptyState> : (
+      <h2 className="font-semibold">To check in GCash</h2>
+      {pending.length === 0 ? <EmptyState>Nothing waiting to be checked. 🎉</EmptyState> : (
         <ul className="space-y-2">{pending.map((p) => <li key={p.id} className="card p-3">{who(p)}<ConsultPaymentRow p={p} back="/billing?tab=konsulta" canWrite={canWrite} canWaive={canWaive} /></li>)}</ul>
       )}
       {notYet.length > 0 && (
         <details className="card text-sm">
-          <summary className="cursor-pointer font-semibold">Hindi pa nagbabayad · {notYet.length}</summary>
+          <summary className="cursor-pointer font-semibold">Not paid yet · {notYet.length}</summary>
           <ul className="mt-2 space-y-2">{notYet.map((p) => <li key={p.id}>{who(p)}<ConsultPaymentRow p={p} back="/billing?tab=konsulta" canWrite={canWrite} canWaive={canWaive} /></li>)}</ul>
         </details>
       )}
       {recent.length > 0 && (
         <details className="card text-sm">
-          <summary className="cursor-pointer font-semibold">Huling na-confirm</summary>
+          <summary className="cursor-pointer font-semibold">Recently confirmed</summary>
           <ul className="mt-2 divide-y divide-slate-100">
             {recent.map((p) => (
               <li key={p.id} className="flex justify-between gap-2 py-1.5">
-                <span>{name(p.session)} · {p.status === "WAIVED" ? "libre" : peso(p.amountPhp)}{p.reference ? ` · ref ${p.reference}` : ""}</span>
+                <span>{name(p.session)} · {p.status === "WAIVED" ? "free" : peso(p.amountPhp)}{p.reference ? ` · ref ${p.reference}` : ""}</span>
                 <span className="muted">{p.reviewedAt ? p.reviewedAt.toISOString().slice(0, 10) : ""}</span>
               </li>
             ))}

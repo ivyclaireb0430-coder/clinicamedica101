@@ -56,7 +56,7 @@ export default async function PatientChartFormPage({ searchParams }: { searchPar
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <BackLink href={back.href} label={back.label} />
         <div className="flex items-center gap-3">
-          <p className="muted hidden sm:block">A4, isang pahina. Pirmahan ng pasyente ang waiver sa baba.</p>
+          <p className="muted hidden sm:block">A4, one page. The patient signs the waiver at the bottom.</p>
           <PrintButton label="🖨 Print / Save as PDF" />
         </div>
       </div>

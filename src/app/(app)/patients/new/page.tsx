@@ -20,15 +20,15 @@ export default async function NewPatientChart({ searchParams }: { searchParams: 
   return (
     <>
       <BackLink href="/patients" label="Patients" />
-      <PageHeader title="Bagong patient chart" subtitle="Para sa pasyenteng wala pa sa app (walk-in o lumang papel na chart). Susunod: i-upload ang chart." />
+      <PageHeader title="New patient chart" subtitle="For patients not in the app yet (walk-in or an old paper chart). Next: upload the chart." />
       {sp.error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
       {dup && (
         <div className="mb-3 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           <p>
-            May pasyente na pong <b>{dup.firstName} {dup.lastName}</b> ({dup.patientNo}{dup.birthDate ? `, ${dup.birthDate}` : ""}{dup.mobile ? `, ${dup.mobile}` : ""}).
-            Kung siya rin ito, doon na lang mag-upload para iisa ang chart niya.
+            There is already a patient <b>{dup.firstName} {dup.lastName}</b> ({dup.patientNo}{dup.birthDate ? `, ${dup.birthDate}` : ""}{dup.mobile ? `, ${dup.mobile}` : ""}).
+            If this is the same person, upload there so they keep one chart.
           </p>
-          <Link href={`/patients/${dup.id}/chart/new`} className="btn">I-upload sa chart ni {dup.firstName}</Link>
+          <Link href={`/patients/${dup.id}/chart/new`} className="btn">Upload to {dup.firstName}&apos;s chart</Link>
         </div>
       )}
       <form action={createPatientForChart} className="card grid gap-3 sm:grid-cols-2">
@@ -49,11 +49,11 @@ export default async function NewPatientChart({ searchParams }: { searchParams: 
         {f("address", "Address")}
         <label className="flex items-start gap-2 text-sm sm:col-span-2">
           <input type="checkbox" name="privacyConsent" className="mt-1" />
-          <span>Pumirma/pumayag ang pasyente sa privacy consent ng clinic.</span>
+          <span>The patient signed / agreed to the clinic&apos;s privacy consent.</span>
         </label>
         {dup && <input type="hidden" name="force" value="1" />}
         <div className="sm:col-span-2">
-          <button className="btn">{dup ? "Ibang pasyente ito, gumawa ng bago" : "Susunod: i-upload ang chart"}</button>
+          <button className="btn">{dup ? "This is a different patient, create new" : "Next: upload the chart"}</button>
         </div>
       </form>
     </>

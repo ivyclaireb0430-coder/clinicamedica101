@@ -116,11 +116,11 @@ export async function notifyWebInquiry(now = new Date()): Promise<void> {
     to,
     `Clinica Medica 101: website — ${booked} online ${booked === 1 ? "booking" : "bookings"}, ${count} ${count === 1 ? "inquiry" : "inquiries"} to call`,
     [
-      `Galing sa landing page:`,
-      `- ${booked} online booking sa nakaraang 24 oras (i-confirm sa pasyente): ${app}/calendar`,
-      `- ${count} inquiry na hindi pa natatawagan: ${app}/leads?stage=NEW`,
+      `From the landing page:`,
+      `- ${booked} online booking(s) in the last 24 hours (confirm with the patient): ${app}/calendar`,
+      `- ${count} inquiry(ies) not called yet: ${app}/leads?stage=NEW`,
       ``,
-      `(Walang patient details sa email na ito para sa privacy.)`,
+      `(No patient details in this email, for privacy.)`,
     ].join("\n"),
   ).catch(() => ({ ok: false }));
   if (result.ok) await setSetting("lastWebLeadNotifyAt", now.toISOString());
